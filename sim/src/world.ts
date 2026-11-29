@@ -11,6 +11,7 @@ import {
   type MarketMods,
   marketPrice,
   markets,
+  applyEventShock,
   noiseStep,
   pickEvent,
   refStock,
@@ -423,14 +424,16 @@ export class World {
         }
       }
     }
-    // 1. Ereignisse (F-ECO-09)
+    // 1. Ereignisse (F-ECO-09). Domain-marketTick (T-103) bündelt Ereignis und Bestandsschritt je Markt;
+    //    die NPC-Flüsse liegen laut npc.md §5 dazwischen, deshalb hier getrennt mit denselben
+    //    Domain-Bausteinen und RNG-Schlüsseln (`<stadt>/<ware>` 0 = Ereignis, 1 = Rauschen).
     for (const m of this.markets.values()) {
       if (m.event === null) {
         const ev = pickEvent(p, uniform(o.seed, t, m.key, 0));
         if (ev) {
           m.event = ev;
           m.r = p.events[ev]!.duration;
-          m.S *= p.events[ev]!.stock_shock;
+          m.S = applyEventShock(p, m.S, ev);
           this.events++;
         }
       }

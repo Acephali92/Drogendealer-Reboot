@@ -9,6 +9,9 @@ import { buyCost, maxOrder, sellRevenue } from '../src/model/trade.js';
 import { loadParams, loadProposals, paramsAvailable } from '../src/params.js';
 import { runSeed, type Scenario } from '../src/run.js';
 import { hasAdr023 } from '../src/model/laundering.js';
+import { marketTick } from '../../backend/src/domain/economy.js';
+import { gp } from '../src/model/economy.js';
+import { World } from '../src/world.js';
 
 const ready = paramsAvailable();
 
@@ -34,7 +37,8 @@ describe.skipIf(!ready)('Invarianten', () => {
   it('E-05: n kleine Orders kosten mindestens so viel wie eine große (kein Splitting-Vorteil)', () => {
     for (const [c, g] of markets(p, 'earth')) {
       const S0 = targetStock(p, c, g);
-      const q = Math.max(10, Math.floor(maxOrder(p, S0) * 0.3));
+      // Gesamtmenge durch 10 teilbar: Ordermengen sind ganzzahlig (trade.md §5, Domain-RangeError)
+      const q = Math.max(10, Math.floor((maxOrder(p, S0) * 0.3) / 10) * 10);
       const one = buyCost(p, c, g, { S: S0, x: 0 }, q).cost;
       let S = S0;
       let many = 0;
@@ -90,6 +94,27 @@ describe.skipIf(!ready)('Invarianten', () => {
     const rate = p.travel.vehicle_resale_rate ?? 0.6;
     expect(rate).toBeLessThan(1);
     for (const v of Object.values(p.vehicles)) expect(Math.floor(v.price * rate)).toBeLessThan(v.price);
+  });
+
+  it('T-103: Markt-Tick der Simulation = Domain-marketTick (ohne Spieler, ohne NPC, 1 000 Ticks)', () => {
+    const w = new World(p, pr, { seed: 'tick-eq', days: 7, economyExt: false, npc: false, npcIntensity: 0, safetyNet: false });
+    const keys = ['rotterdam/kokain', 'amsterdam/gras', 'muenchen/heroin'];
+    const state = new Map(keys.map((k) => [k, { stock: w.markets.get(k)!.S, noise: 0, activeEvent: null as string | null, eventTicksLeft: 0 }]));
+    let events = 0;
+    for (let t = 0; t < 1000; t++) {
+      w.tick();
+      for (const k of keys) {
+        const [city, good] = k.split('/') as [string, string];
+        const r = marketTick(gp(p), 'tick-eq', t, city, good, state.get(k)!);
+        state.set(k, r);
+        const m = w.markets.get(k)!;
+        expect(m.S, `${k} t=${t}`).toBeCloseTo(r.stock, 9);
+        expect(m.x, `${k} t=${t}`).toBeCloseTo(r.noise, 12);
+        expect(m.event).toBe(r.activeEvent);
+        if (r.activeEvent !== null && r.eventTicksLeft === p.events[r.activeEvent]!.duration - 1) events++;
+      }
+    }
+    expect(events, 'mindestens ein Marktereignis im Vergleich').toBeGreaterThan(0);
   });
 
   it.skipIf(!hasAdr023(p))('ADR-023: Geldbilanz mit Bankkonto, Wäsche, Beschlagnahme und Kredithai bleibt exakt', () => {
