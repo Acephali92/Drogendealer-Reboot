@@ -123,6 +123,9 @@ Was dabei passiert (ADR-017, Details in `docs/database/DATA_MODEL.md` §5):
   - `referencePrice` ist der Gleichgewichtspreis P* nach F-ECO-07 in Cent (String, kaufmännisch gerundet). Er dient nur zur Anzeige.
   - Kauf- und Verkaufspreise für eine konkrete Menge berechnen `buyCost`/`sellRevenue` (T-103). Ausgeliefert werden sie mit T-106.
 - **GET `/market/overview`**: Antwort `{ commodities: [{ commodity, lowestPrice: { city, referencePrice }, highestPrice: { city, referencePrice } }] }`.
+- **GET `/world/clock`** (neu mit T-104, additiv): Antwort `{ tick, lastProcessedTick, tickStartedAt, nextTickAt, tickMinutes }`.
+  - `tick` ist der Tick der Weltuhr (vor dem Weltbeginn `null`), `lastProcessedTick` der zuletzt verarbeitete Tick oder `null`.
+  - `nextTickAt` ist die nächste Tick-Grenze (ISO-Zeitpunkt), geeignet für Countdowns. Märkte ändern sich nur an Tick-Grenzen.
 
 ## Besitz
 

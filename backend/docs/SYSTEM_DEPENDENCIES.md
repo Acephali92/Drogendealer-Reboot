@@ -23,7 +23,7 @@
  Domain-Basis ✅ ──► Regelfunktionen (T-103) ✅ ──► Seed-Daten (T-102)
  (rng, money, time)          │                        │
                              ▼                        ▼
-            Zeit/Tick-System (T-104) ◄── WorldTick-Schema (A5)
+            Zeit/Tick-System (T-104) ✅
                     │
        ┌────────────┼────────────────┬─────────────────────┐
        ▼            ▼                ▼                     ▼

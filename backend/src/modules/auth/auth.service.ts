@@ -5,7 +5,8 @@ import { generateRefreshToken, hashRefreshToken } from '../../lib/tokens.js';
 import type { GameParameters } from '../../domain/index.js';
 import type { AccessTokenPayload } from '../../plugins/auth.js';
 import { createPlayerForUser } from '../player/player.service.js';
-import { currentTick, setJournalContext } from '../journal/context.js';
+import { setJournalContext } from '../journal/context.js';
+import { currentTick } from '../world/world-clock.js';
 import type { LoginInput, RegisterInput } from './auth.schemas.js';
 
 export interface ClientMeta {
@@ -121,7 +122,7 @@ export function createAuthService({
             },
           });
           // One action: the start capital is granted by the system (TD-022).
-          await setJournalContext(tx, { tick: currentTick(), actor: { type: 'SYSTEM' } });
+          await setJournalContext(tx, { tick: await currentTick(tx), actor: { type: 'SYSTEM' } });
           const player = await createPlayerForUser(tx, user.id, input.username, gameParams);
           return issueTokens(tx, { ...user, player }, meta);
         });

@@ -12,6 +12,7 @@ import {
   createUser,
   inJournal,
   setMarket,
+  startTick,
 } from './fixtures.js';
 
 let app: FastifyInstance;
@@ -42,6 +43,7 @@ describe('market state journal (T-105, fail-closed per TD-022)', () => {
     const corr = '11111111-1111-4111-8111-111111111111';
     const city = await createCity(app, 'berlin');
     const commodity = await createCommodity(app, 'gras');
+    await startTick(app, 12);
     await inJournal(
       app,
       (tx) => tx.marketState.create({ data: { cityId: city.id, commodityId: commodity.id, stock: 500 } }),
@@ -71,6 +73,7 @@ describe('market state journal (T-105, fail-closed per TD-022)', () => {
   it('records old/new state with cause, reference, detail and tick; versions are gapless', async () => {
     const { state } = await seedMarket();
     const detail = { from: 'berlin', to: 'hamburg', q: 12.5, margin: 0.3, theta: 0.45, f: 0.1, k: 1 };
+    await startTick(app, 4321);
     await inJournal(
       app,
       async (tx) => {
@@ -178,6 +181,7 @@ describe('journal context (TD-022: tick, correlationId, actor, seq)', () => {
 
   it('stores the acting player and checks the actor shape', async () => {
     const user = await createUser(app);
+    await startTick(app, 3);
     const corr = await app.prisma.$transaction(async (tx) => {
       const id = await setJournalContext(tx, { tick: 3, actor: { type: 'PLAYER', playerId: user.playerId } });
       await bookMoney(tx, { playerId: user.playerId, account: 'CASH', amount: -1n, reason: 'BRIBE' });
