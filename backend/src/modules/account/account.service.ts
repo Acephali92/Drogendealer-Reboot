@@ -3,7 +3,8 @@ import { sha256Hex } from '../../domain/index.js';
 import { AppError, notFound } from '../../lib/errors.js';
 import { verifyPassword } from '../../lib/password.js';
 import { serialize } from '../../lib/serialize.js';
-import { currentTick, setJournalContext } from '../journal/context.js';
+import { setJournalContext } from '../journal/context.js';
+import { currentTick } from '../world/world-clock.js';
 import { bookMoney } from '../money/ledger.js';
 
 const slug = { select: { slug: true } } as const;
@@ -100,7 +101,7 @@ export async function deleteAccount(prisma: PrismaClient, userId: string, passwo
     if (user.player) {
       // One action, initiated by the player: all journal rows share one correlationId (TD-022).
       await setJournalContext(tx, {
-        tick: currentTick(),
+        tick: await currentTick(tx),
         actor: { type: 'PLAYER', playerId: user.player.id },
       });
       await forfeitPlayer(tx, user.player.id);

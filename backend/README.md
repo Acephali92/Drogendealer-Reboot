@@ -24,6 +24,13 @@ npm run dev
 
 Der Server läuft dann unter `http://localhost:3000/api/v1`.
 
+**Weltuhr (T-104):**
+
+- Beim ersten Start legt der Server die Welt an: Startzeitpunkt `WORLD_EPOCH` und Fingerabdruck von `GAME_SEED`. Danach verarbeitet er alle 10 Minuten einen Tick (Märkte).
+- In der Entwicklung gelten feste Standardwerte mit Warnung im Log; in Produktion sind beide Variablen Pflicht.
+- Beide Werte dürfen sich danach **nie** ändern. Bei einer Abweichung bricht der Start ab (ADR-016, TD-023).
+- `TICK_SCHEDULER=off` schaltet den Tick-Job aus (Tests).
+
 ### Dokumentation
 
 | Dokument                                                     | Inhalt                                                                                  |
@@ -59,7 +66,7 @@ Die vollständige Referenz mit allen Antwortformaten steht in [`docs/api/API-CON
 - **Mit Bearer-Token:**
   - Spieler: `/players/me`, `/players/me/transactions`, `/players/online`
   - Konto: `GET /players/me/export` (Datenexport), `DELETE /players/me` (Konto löschen, mit Passwort)
-  - Welt und Markt: `/cities`, `/cities/:slug`, `/cities/:slug/market`, `/market/overview`
+  - Welt und Markt: `/cities`, `/cities/:slug`, `/cities/:slug/market`, `/market/overview`, `/world/clock`
   - Besitz: `/inventory`, `/vehicle-types`, `/vehicles`, `/equipment-types`, `/equipment`, `/travel/current`
   - Clans und Soziales: `/clans`, `/clans/:id`, `/clan-invites`, `/rankings`, `/notifications` (inkl. Gelesen-Markierung), `/ticker`
 

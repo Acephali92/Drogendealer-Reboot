@@ -226,3 +226,33 @@
   - `truncateAll()` braucht `app.allow_truncate`.
   - Der Export (`formatVersion` 3) enthält den Journalkopf.
   - Für G-8 (Projektionsprüfung) ist entschieden: Kette plus aufgeschobene Prüfung, nicht Journal-first (DATA_MODEL.md §7). Umsetzung mit T-106.
+
+## TD-023 – Weltuhr, Seed und Tick-Job im Backend-Prozess (T-104)
+
+- **Kontext:** Bisher fehlten eine Weltuhr und ein Server-Seed; `currentTick()` lieferte immer 0. Die Märkte sollen sich alle 10 Minuten nach economy.md §5 bewegen. Tageslimits (T-121) brauchen einen Spieltag, das Glücksspiel den geheimen Seed (F-GLB-01). Die Welt ist dauerhaft (ADR-016).
+- **Entscheidung:**
+  - **Weltuhr:** `WORLD_EPOCH` ist der Beginn von Tick 0, die Tick-Länge kommt aus `meta.tick_minutes`. Das Mapping liefert `domain/time.ts` (`createTickClock`, `tickAt`, `dueTicks`).
+  - **Seed:** `GAME_SEED` ist geheim, mindestens 32 Zeichen, nie im Repo. In Produktion sind beide Werte Pflicht; in Entwicklung und Test gelten feste Dev-Werte mit Warnung.
+  - **Schutz der Welt:** Die Tabelle `World` (genau eine Zeile) speichert Epoch und SHA-256 des Seeds. Weichen ENV und DB ab, bricht der Start ab. Ein anderer Epoch oder Seed würde jeden Tick und jeden Wurf verschieben.
+  - **`ParameterSet`:** speichert den exakten Text jeder geladenen `parameters.toml` (Hash = SHA-256). Jeder `WorldTick` verweist auf die gültige Fassung (G-7).
+  - **`WorldTick`:**
+    - Eine Zeile je begonnenem Tick; sie ist der Idempotenzschlüssel. `processTick` nimmt `pg_advisory_xact_lock`, fügt die Zeile mit `ON CONFLICT DO NOTHING` ein und verarbeitet den Tick nur, wenn sie neu ist. Alles läuft in einer Transaktion.
+    - Tick 0 ist die Welterzeugung und wird nie verarbeitet.
+    - Journalzeilen verweisen per FK auf `WorldTick`. Spieleraktionen tragen den zuletzt begonnenen Tick (`currentTick(tx)`).
+  - **Schritte:** game-design README §4. Umgesetzt sind 1 (Ereignisse) und 2 (Märkte) über `marketTickSteps()` aus `domain/economy.ts`. Ein Ereignisstart wird als `EVENT` journalisiert, der Tick-Schritt als `TICK`, beide mit `detail`-Schlüsseln wie in `verify.py`. Weitere Schritte hängen sich in derselben Reihenfolge ein.
+  - **Scheduler:** läuft im Backend-Prozess (eine Instanz nach ADR-014; das Advisory-Lock sichert mehrere ab).
+    - Beim Start holt er alle verpassten Ticks der Reihe nach auf. In einer frischen Welt beginnt er beim aktuellen Tick.
+    - Danach plant er per `setTimeout` bis zur nächsten Tick-Grenze. Bei einem Fehler gibt es ein Log und eine Wiederholung nach 10 s.
+    - `preClose` stoppt ihn und wartet einen laufenden Tick ab.
+    - `TICK_SCHEDULER=off` schaltet ihn aus (Tests).
+  - **Märkte:** Fehlende Märkte aus `parameters.toml` legt das Backend beim Start mit dem Zielbestand an (Ursache `INITIAL`). Vorhandene Märkte bleiben unverändert (Teil von T-102).
+  - **Exakte Floats:**
+    - Prisma 6 überträgt `Float` in **beiden Richtungen** mit nur etwa 16 signifikanten Stellen, sowohl bei Parametern als auch bei Model-Reads. Gemessen: `10477.376814272295` wird zu `10477.37681427229`.
+    - Für deterministischen Spielzustand würde die Welt dadurch jeden Tick vom reinen Regelmodell (`verify.py`, Simulation) abdriften.
+    - Deshalb gilt: Spielzustand-Floats werden per Raw-SQL geschrieben (`exactFloat()`, Text mit `::float8`-Cast) und gelesen (`readMarketStates()`).
+    - Lesende Anzeigen (z. B. Bestand im Markt-Endpunkt) dürfen weiter den Prisma-Client nutzen.
+- **Konsequenzen:**
+  - Der Markt-Tick ist bit-genau gleich dem reinen `marketTick` (Test über 200 Ticks mit Ereignis).
+  - T-121 (Tageslimits, Glücksspiel), T-202 (Reiseauflösung) und T-506 (NPC) können auf Weltuhr, Seed und Tick-Job aufbauen.
+  - `GET /world/clock` liefert dem Frontend Tick und nächste Tick-Grenze.
+  - Wer neue Float-Zustände schreibt (Heat, NPC-Intensität), nutzt `exactFloat()` und liest per Raw-SQL.

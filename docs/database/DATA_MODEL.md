@@ -116,25 +116,25 @@ Die Regeln für Wäsche und Beschlagnahme legt T-120 fest (Agent 2 + Agent 5). D
 
 Das Review aus der früheren Database-Architect-Session ist Input für Agent 3 (ADR-022). Umgesetzt wurde nach Entscheidung des Product Owners zuerst der Kern, der vor T-104 und T-106 stehen muss. Der Rest kommt mit der Aufgabe, die ihn braucht.
 
-| Befund | Inhalt                                                                   | Stand                                                                                              |
-| ------ | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| G-1    | Tick an allen Journalen                                                  | ✅ Spalte und Kontext (Migration `…_journal_context`, TD-022). `WorldTick` und FK folgen mit T-104 |
-| G-2    | `correlationId` je Aktion                                                | ✅                                                                                                 |
-| G-3    | Marktjournal fail-closed, Version, `detail`, Restdauer                   | ✅ inkl. Pflichtschlüssel je Ursache (REVIEW §5, Agent 5)                                          |
-| G-3b   | Reihenfolge `seq`                                                        | ✅                                                                                                 |
-| G-3c   | TRUNCATE-Schutz                                                          | ✅                                                                                                 |
-| G-4    | Wäsche- und Ereignisjournal (`LaunderingEntry`, `GameEvent` mit p und U) | mit T-121, nach T-120 (PR #34)                                                                     |
-| G-5    | Wahl, Stimmen, Kassensperre                                              | mit T-309, nach den Wahlregeln von Agent 2                                                         |
-| G-6    | Akteur                                                                   | ✅ zusammen mit G-1/G-2, weil es denselben Kontext nutzt                                           |
-| G-7    | `ParameterSet`                                                           | mit T-104                                                                                          |
-| G-8    | Saldo-Kette und Projektionsprüfung in der DB                             | mit T-106, siehe die Entscheidung unten                                                            |
-| G-9    | Besitzjournal Fahrzeuge/Ausrüstung                                       | mit T-204 bzw. T-121 (Notkredit)                                                                   |
-| G-10a  | Löschstatus als CHECK                                                    | ✅ L-1                                                                                             |
-| G-10b  | IDs statt Namen in Ticker und Kampflog                                   | mit T-401 bzw. dem Ticker-Schreibweg                                                               |
-| G-11   | `CommandLog`                                                             | mit T-106                                                                                          |
-| G-12   | Löschfristen IP/User-Agent                                               | T-605, Entscheidung des Product Owners offen                                                       |
-| G-13   | Archiv-Prüfsumme                                                         | mit T-507                                                                                          |
-| G-14   | Vermögens-Schnappschüsse (laut Agent 5 jetzt P2)                         | mit T-508 bzw. dem Tick-Job                                                                        |
+| Befund | Inhalt                                                                   | Stand                                                                                                   |
+| ------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| G-1    | Tick an allen Journalen                                                  | ✅ Spalte und Kontext (`…_journal_context`, TD-022); `WorldTick` mit FK (`…_world_tick`, T-104, TD-023) |
+| G-2    | `correlationId` je Aktion                                                | ✅                                                                                                      |
+| G-3    | Marktjournal fail-closed, Version, `detail`, Restdauer                   | ✅ inkl. Pflichtschlüssel je Ursache (REVIEW §5, Agent 5)                                               |
+| G-3b   | Reihenfolge `seq`                                                        | ✅                                                                                                      |
+| G-3c   | TRUNCATE-Schutz                                                          | ✅                                                                                                      |
+| G-4    | Wäsche- und Ereignisjournal (`LaunderingEntry`, `GameEvent` mit p und U) | mit T-121, nach T-120 (PR #34)                                                                          |
+| G-5    | Wahl, Stimmen, Kassensperre                                              | mit T-309, nach den Wahlregeln von Agent 2                                                              |
+| G-6    | Akteur                                                                   | ✅ zusammen mit G-1/G-2, weil es denselben Kontext nutzt                                                |
+| G-7    | `ParameterSet`                                                           | ✅ `…_world_tick` (T-104): exakter Text jeder geladenen `parameters.toml`, `WorldTick` verweist darauf  |
+| G-8    | Saldo-Kette und Projektionsprüfung in der DB                             | mit T-106, siehe die Entscheidung unten                                                                 |
+| G-9    | Besitzjournal Fahrzeuge/Ausrüstung                                       | mit T-204 bzw. T-121 (Notkredit)                                                                        |
+| G-10a  | Löschstatus als CHECK                                                    | ✅ L-1                                                                                                  |
+| G-10b  | IDs statt Namen in Ticker und Kampflog                                   | mit T-401 bzw. dem Ticker-Schreibweg                                                                    |
+| G-11   | `CommandLog`                                                             | mit T-106                                                                                               |
+| G-12   | Löschfristen IP/User-Agent                                               | T-605, Entscheidung des Product Owners offen                                                            |
+| G-13   | Archiv-Prüfsumme                                                         | mit T-507                                                                                               |
+| G-14   | Vermögens-Schnappschüsse (laut Agent 5 jetzt P2)                         | mit T-508 bzw. dem Tick-Job                                                                             |
 
 **Entscheidung zu G-8 (Frage an Agent 3 in REVIEW §4):** Kette plus aufgeschobene Projektionsprüfung, **nicht** Journal-first.
 

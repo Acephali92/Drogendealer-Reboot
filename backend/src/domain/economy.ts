@@ -204,31 +204,69 @@ export interface MarketTickResult extends MarketTickState {
   readonly price: number;
 }
 
+/** An event that started in this tick (F-ECO-09), with the values the market journal records. */
+export interface MarketEventStart {
+  readonly event: string;
+  /** The uniform draw U(seed, t, "<city>/<good>", 0) that selected the event. */
+  readonly u: number;
+  readonly shock: number;
+  readonly duration: number;
+  /** Stock right after the shock, before the tick step (F-ECO-04). */
+  readonly stockAfterShock: number;
+}
+
+/** The intermediate values of one market tick (names as in verify.py, journal detail TICK). */
+export interface MarketTickStep {
+  readonly S_before: number;
+  readonly S_target: number;
+  readonly x_before: number;
+  readonly z: number;
+  readonly x_after: number;
+}
+
+export interface MarketTickSteps {
+  /** The event that started in this tick, or null. */
+  readonly eventStart: MarketEventStart | null;
+  readonly step: MarketTickStep;
+  readonly result: MarketTickResult;
+}
+
 /**
- * One tick of one market (economy.md §5), as in verify.py (inv_monte_carlo):
+ * One tick of one market (economy.md §5) with all intermediate values, as in verify.py
+ * (inv_monte_carlo):
  * 1. Without an active event: roll U(seed, t, "<city>/<good>", 0); a new event shocks the stock.
  * 2. An active event sets M_s, M_d for this tick and counts down; at 0 it ends after this tick.
  * 3. Noise x with Z(seed, t, "<city>/<good>", 1) (F-ECO-05), stock towards S_target(M_s) (F-ECO-04).
  * Pure and deterministic: the same inputs give the same state on every server (F-GLB-01/02).
  * Not included: NPC trader flows (F-NPC-01), which run before F-ECO-04 (game design README §4);
- * they follow with T-506.
+ * they follow with T-506. The tick job (T-104) journals eventStart as cause EVENT and step as TICK.
  */
-export function marketTick(
+export function marketTickSteps(
   p: GameParameters,
   seed: string,
   tick: number,
   cid: string,
   g: string,
   state: MarketTickState,
-): MarketTickResult {
+): MarketTickSteps {
   const entity = `${cid}/${g}`;
   let { stock, activeEvent, eventTicksLeft } = state;
+  let eventStart: MarketEventStart | null = null;
   if (activeEvent === null) {
-    const started = pickEvent(p, uniform(seed, tick, entity, 0));
+    const u = uniform(seed, tick, entity, 0);
+    const started = pickEvent(p, u);
     if (started !== null) {
+      const ev = marketEvent(p, started);
       activeEvent = started;
-      eventTicksLeft = marketEvent(p, started).duration;
+      eventTicksLeft = ev.duration;
       stock = applyEventShock(p, stock, started);
+      eventStart = {
+        event: started,
+        u,
+        shock: ev.stock_shock,
+        duration: ev.duration,
+        stockAfterShock: stock,
+      };
     }
   }
   let mods: MarketMods = {};
@@ -241,7 +279,26 @@ export function marketTick(
       eventTicksLeft = 0;
     }
   }
-  const noise = noiseStep(p, state.noise, good(p, g).volatility, normal(seed, tick, entity, 1));
-  stock = stockStep(p, stock, targetStock(p, cid, g, mods));
-  return { stock, noise, activeEvent, eventTicksLeft, price: marketPrice(p, cid, g, stock, noise, mods) };
+  const z = normal(seed, tick, entity, 1);
+  const noise = noiseStep(p, state.noise, good(p, g).volatility, z);
+  const sTarget = targetStock(p, cid, g, mods);
+  const sBefore = stock;
+  stock = stockStep(p, stock, sTarget);
+  return {
+    eventStart,
+    step: { S_before: sBefore, S_target: sTarget, x_before: state.noise, z, x_after: noise },
+    result: { stock, noise, activeEvent, eventTicksLeft, price: marketPrice(p, cid, g, stock, noise, mods) },
+  };
+}
+
+/** One tick of one market (economy.md §5); see marketTickSteps for the intermediate values. */
+export function marketTick(
+  p: GameParameters,
+  seed: string,
+  tick: number,
+  cid: string,
+  g: string,
+  state: MarketTickState,
+): MarketTickResult {
+  return marketTickSteps(p, seed, tick, cid, g, state).result;
 }

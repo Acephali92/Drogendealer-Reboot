@@ -32,12 +32,3 @@ export async function setJournalContext(tx: Prisma.TransactionClient, ctx: Journ
     SELECT set_journal_context(${ctx.tick}::integer, ${correlationId}::uuid, ${ctx.actor.type}, ${playerId})::text`;
   return correlationId;
 }
-
-/**
- * The current world tick for journal rows. The only place that decides it: until the tick system
- * exists (T-104, WorldTick) every action belongs to tick 0 (world creation). T-104 replaces this
- * with the last started WorldTick.
- */
-export function currentTick(): number {
-  return 0;
-}

@@ -67,13 +67,14 @@ backend/
 
 ## 5. Zeit- und Tick-Modell
 
-**Stand:** Nur die reinen Bausteine existieren (`src/domain/time.ts`). Es gibt noch keinen Scheduler und keine Tick-Tabelle.
+**Stand (T-104, TD-023):** Weltuhr, `WorldTick` und Markt-Tick sind umgesetzt (`src/modules/world/world-clock.ts`).
 
 - **Spielzeit** wird in Ticks gezählt. Eine Umrechnung aus Serverzeit erfolgt nur über eine `TickClock` (`epochMs`, `tickLengthMs`). Die Tick-Länge ist ein Parameter von Agent 2 und kein Code-Wert.
 - **Domain-Code** bekommt die Zeit immer übergeben. So vermischen sich Spielzeit und Serverzeit nicht unkontrolliert.
-- **Geplant (T-104),** abhängig vom Schema-Review durch Agent 5:
-  - Ein Scheduler im Backend bestimmt mit `dueTicks(clock, lastProcessedTick, now)` die fälligen Ticks.
-  - Jeder Tick läuft in einer Transaktion, mit der Tick-Nummer als Primärschlüssel in einer `WorldTick`-Tabelle. Bei einem Neustart wird damit kein Tick doppelt und keiner ausgelassen.
+- **Weltuhr:** `WORLD_EPOCH` und `GAME_SEED` stehen in der Tabelle `World` fest. Bei einer Abweichung bricht der Start ab (ADR-016).
+- **Scheduler** im Backend-Prozess: bestimmt mit `dueTicks(clock, lastProcessedTick, now)` die fälligen Ticks und holt nach einem Neustart alle verpassten auf.
+- **Ein Tick, eine Transaktion:** Die Tick-Nummer ist Primärschlüssel in `WorldTick`, zusätzlich gibt es ein Advisory-Lock. So wird kein Tick doppelt verarbeitet und keiner ausgelassen.
+- **Schritte:** game-design README §4. Bisher umgesetzt sind 1 (Ereignisse) und 2 (Märkte); die übrigen folgen mit ihren Aufgaben.
 - **Aktionen mit Dauer** (Reise, Status) speichern einen Endzeitpunkt. Aufgelöst werden sie beim nächsten Zugriff oder im Tick (ADR-006). Diese Auflösung fehlt noch, siehe B-2.
 
 ---
@@ -123,7 +124,7 @@ Es zählt nur, was im Code existiert. Belege sind als Datei:Zeile angegeben. Tes
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
 | C-1  | Schreibende Spielaktionen: Kaufen/Verkaufen, Reise starten, Fahrzeug/Ausrüstung kaufen, Startstadt, Kampf, Clan-Aktionen                                                                                          | Regeln A2, Schema A5            |
 | C-3  | ✅ Preis- und Handelsformeln als Domain-Funktionen (T-103): `domain/economy.ts` (F-ECO-01…09, `marketTick`), `domain/trade.ts` (F-TRD-01…06). Reise-, Städte-, Kampf- und Wäscheformeln folgen mit ihren Aufgaben | Formeln + Golden Vectors von A2 |
-| C-4  | Tick-Scheduler, `WorldTick`, Markt-Tick (T-104)                                                                                                                                                                   | C-2, C-3, Schema A5             |
+| C-4  | ✅ Tick-Scheduler, `WorldTick`, Markt-Tick (T-104, TD-023). Weitere Tick-Schritte (Reisen, Heat, NPC, Betriebe, Clans) folgen mit ihren Aufgaben                                                                  | C-2, C-3, Schema A5             |
 | C-5  | Idempotenz-Schlüssel für Spielzüge (Schutz vor doppelter Ausführung)                                                                                                                                              | Schema A5                       |
 | C-6  | Inventarjournal (Ein- und Ausgänge nachvollziehbar)                                                                                                                                                               | Schema A5                       |
 | C-7  | NPC- und Händlersystem, NPC-Intensität k (T-506)                                                                                                                                                                  | Regeln A2/A6, Schema A5         |

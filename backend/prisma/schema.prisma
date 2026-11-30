@@ -198,6 +198,47 @@ model EquipmentType {
 
 /// Zustand eines Marktes (Ort × Ware), economy.md §2. Preise werden nicht gespeichert,
 /// sondern aus Bestand, Rauschen und Ereignis per Formel berechnet.
+// ───────────────────────── Weltuhr (T-104, TD-023) ─────────────────────────
+
+/// Die Welt (genau eine Zeile): Weltuhr und Seed-Fingerabdruck sind für ihre Lebensdauer fest (ADR-016).
+model World {
+  id              Int      @id @default(1)
+  /// Beginn von Tick 0 (Unix-ms), aus WORLD_EPOCH.
+  epochMs         BigInt
+  /// SHA-256 des geheimen Server-Seeds (nie der Seed selbst).
+  seedFingerprint String
+  createdAt       DateTime @default(now())
+}
+
+/// Jede geladene Fassung von parameters.toml (append-only, G-7). hash = SHA-256 des Dateitextes.
+model ParameterSet {
+  hash     String   @id
+  version  String
+  /// Originaltext der Datei; damit ist jede historische Formel exakt reproduzierbar.
+  content  String
+  loadedAt DateTime @default(now())
+
+  ticks WorldTick[]
+}
+
+/// Eine Zeile je begonnenem Tick (T-104). Tick 0 ist die Welterzeugung und wird nie verarbeitet.
+model WorldTick {
+  tick             Int       @id
+  startedAt        DateTime  @default(now())
+  finishedAt       DateTime?
+  parameterSetHash String
+
+  parameterSet ParameterSet @relation(fields: [parameterSetHash], references: [hash], onDelete: Restrict)
+
+  moneyTransactions        MoneyTransaction[]
+  inventoryMovements       InventoryMovement[]
+  tradeTransactions        TradeTransaction[]
+  clanTreasuryTransactions ClanTreasuryTransaction[]
+  marketStateChanges       MarketStateChange[]
+
+  @@index([parameterSetHash])
+}
+
 model MarketState {
   id             String   @id @default(cuid())
   cityId         String
@@ -257,6 +298,7 @@ model MarketStateChange {
   seq               BigInt            @unique @default(autoincrement())
   createdAt         DateTime          @default(now())
 
+  worldTick WorldTick @relation(fields: [tick], references: [tick], onDelete: Restrict)
   city      City      @relation(fields: [cityId], references: [id], onDelete: Restrict)
   commodity Commodity @relation(fields: [commodityId], references: [id], onDelete: Restrict)
 
@@ -332,8 +374,9 @@ model MoneyTransaction {
   actorType     ActorType              @default(dbgenerated("(journal_context('app.actor_type'::text))::\"ActorType\""))
   actorPlayerId String? // per Trigger aus app.actor_player_id (TD-022)
 
-  player Player  @relation("MoneyTransactionPlayer", fields: [playerId], references: [id], onDelete: Restrict)
-  actor  Player? @relation("MoneyTransactionActor", fields: [actorPlayerId], references: [id], onDelete: Restrict)
+  worldTick WorldTick @relation(fields: [tick], references: [tick], onDelete: Restrict)
+  player    Player    @relation("MoneyTransactionPlayer", fields: [playerId], references: [id], onDelete: Restrict)
+  actor     Player?   @relation("MoneyTransactionActor", fields: [actorPlayerId], references: [id], onDelete: Restrict)
 
   @@index([playerId, createdAt])
   @@index([playerId, account])
@@ -392,6 +435,7 @@ model InventoryMovement {
   actorType     ActorType               @default(dbgenerated("(journal_context('app.actor_type'::text))::\"ActorType\""))
   actorPlayerId String? // per Trigger aus app.actor_player_id (TD-022)
 
+  worldTick WorldTick @relation(fields: [tick], references: [tick], onDelete: Restrict)
   player    Player    @relation("InventoryMovementPlayer", fields: [playerId], references: [id], onDelete: Restrict)
   actor     Player?   @relation("InventoryMovementActor", fields: [actorPlayerId], references: [id], onDelete: Restrict)
   commodity Commodity @relation(fields: [commodityId], references: [id], onDelete: Restrict)
@@ -427,6 +471,7 @@ model TradeTransaction {
   actorType     ActorType @default(dbgenerated("(journal_context('app.actor_type'::text))::\"ActorType\""))
   actorPlayerId String? // per Trigger aus app.actor_player_id (TD-022)
 
+  worldTick WorldTick @relation(fields: [tick], references: [tick], onDelete: Restrict)
   player    Player    @relation("TradeTransactionPlayer", fields: [playerId], references: [id], onDelete: Restrict)
   actor     Player?   @relation("TradeTransactionActor", fields: [actorPlayerId], references: [id], onDelete: Restrict)
   city      City      @relation(fields: [cityId], references: [id], onDelete: Restrict)
@@ -605,9 +650,10 @@ model ClanTreasuryTransaction {
   actorType     ActorType          @default(dbgenerated("(journal_context('app.actor_type'::text))::\"ActorType\""))
   actorPlayerId String? // per Trigger aus app.actor_player_id (TD-022)
 
-  clan   Clan    @relation(fields: [clanId], references: [id], onDelete: Restrict)
-  player Player? @relation("ClanTreasuryTransactionPlayer", fields: [playerId], references: [id], onDelete: Restrict)
-  actor  Player? @relation("ClanTreasuryTransactionActor", fields: [actorPlayerId], references: [id], onDelete: Restrict)
+  worldTick WorldTick @relation(fields: [tick], references: [tick], onDelete: Restrict)
+  clan      Clan      @relation(fields: [clanId], references: [id], onDelete: Restrict)
+  player    Player?   @relation("ClanTreasuryTransactionPlayer", fields: [playerId], references: [id], onDelete: Restrict)
+  actor     Player?   @relation("ClanTreasuryTransactionActor", fields: [actorPlayerId], references: [id], onDelete: Restrict)
 
   @@index([clanId, createdAt])
   @@index([playerId])

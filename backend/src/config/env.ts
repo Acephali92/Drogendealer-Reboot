@@ -20,9 +20,27 @@ const envSchema = z.object({
   ACCOUNT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(5),
   /** Path to parameters.toml; default: <repo>/docs/game-design/parameters.toml. */
   GAME_PARAMETERS_PATH: z.string().min(1).optional(),
+  /**
+   * Start of tick 0 (ISO date-time). Fixes the world clock for the lifetime of the world (ADR-016):
+   * it is stored in the table World and must never change. Required in production.
+   */
+  WORLD_EPOCH: z.iso.datetime({ offset: true }).optional(),
+  /** Secret server seed of all random decisions (F-GLB-01). Required in production, never in the repo. */
+  GAME_SEED: z.string().min(32, 'GAME_SEED must be at least 32 characters long').optional(),
+  /** Runs the tick job inside this process (TD-023); tests switch it off and call processTick directly. */
+  TICK_SCHEDULER: z.enum(['on', 'off']).default('on'),
 });
 
-export type Env = z.infer<typeof envSchema>;
+/** Fixed development values; production refuses to start without real ones (TD-023). */
+export const DEV_WORLD_EPOCH = '2026-01-01T00:00:00.000Z';
+export const DEV_GAME_SEED = 'dev-seed-not-secret-do-not-use-in-production';
+
+export type Env = Omit<z.infer<typeof envSchema>, 'WORLD_EPOCH' | 'GAME_SEED'> & {
+  WORLD_EPOCH: string;
+  GAME_SEED: string;
+  /** Names of world settings that fell back to development defaults (logged as warnings). */
+  devDefaults: readonly ('WORLD_EPOCH' | 'GAME_SEED')[];
+};
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const parsed = envSchema.safeParse(source);
@@ -30,7 +48,24 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     const details = parsed.error.issues.map((i) => `  ${i.path.join('.')}: ${i.message}`).join('\n');
     throw new Error(`Invalid environment configuration:\n${details}`);
   }
-  return parsed.data;
+  const { WORLD_EPOCH, GAME_SEED, ...rest } = parsed.data;
+  if (rest.NODE_ENV === 'production') {
+    const missing = [WORLD_EPOCH ? null : 'WORLD_EPOCH', GAME_SEED ? null : 'GAME_SEED'].filter(Boolean);
+    if (missing.length > 0) {
+      throw new Error(
+        `Invalid environment configuration:\n${missing.map((m) => `  ${m}: required in production`).join('\n')}`,
+      );
+    }
+  }
+  const devDefaults: ('WORLD_EPOCH' | 'GAME_SEED')[] = [];
+  if (!WORLD_EPOCH) devDefaults.push('WORLD_EPOCH');
+  if (!GAME_SEED) devDefaults.push('GAME_SEED');
+  return {
+    ...rest,
+    WORLD_EPOCH: WORLD_EPOCH ?? DEV_WORLD_EPOCH,
+    GAME_SEED: GAME_SEED ?? DEV_GAME_SEED,
+    devDefaults,
+  };
 }
 
 /** Parses CORS_ORIGIN ("*" or comma-separated list) into a value accepted by @fastify/cors. */

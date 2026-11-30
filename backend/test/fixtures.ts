@@ -45,6 +45,14 @@ export function inJournal<T>(
   });
 }
 
+/** Registers a started tick (WorldTick) so journal rows may reference it (FK, TD-023). */
+export async function startTick(app: FastifyInstance, tick: number) {
+  await app.prisma.worldTick.createMany({
+    data: [{ tick, parameterSetHash: app.world.parameterSetHash }],
+    skipDuplicates: true,
+  });
+}
+
 const upsertSlug = <T>(find: () => Promise<T | null>, create: () => Promise<T>) =>
   find().then((row) => row ?? create());
 

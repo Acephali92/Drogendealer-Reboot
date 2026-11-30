@@ -47,17 +47,31 @@ export function parseGameParameters(
   return deepFreeze(result.params);
 }
 
+/** Validated parameters together with the exact file text (stored as ParameterSet, TD-023). */
+export interface LoadedGameParameters {
+  readonly params: GameParameters;
+  readonly text: string;
+}
+
+/** Reads, parses and validates the parameter file and keeps its text. Throws on any problem. */
+export function loadGameParameterFile(
+  path: string = DEFAULT_GAME_PARAMETERS_PATH,
+  onWarnings?: ParameterWarningHandler,
+): LoadedGameParameters {
+  let text: string;
+  try {
+    text = readFileSync(path, 'utf8');
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    throw new InvalidGameParametersError([{ path: '(file)', message }], path);
+  }
+  return { params: parseGameParameters(text, path, onWarnings), text };
+}
+
 /** Reads, parses and validates the parameter file. Throws on any problem. */
 export function loadGameParameters(
   path: string = DEFAULT_GAME_PARAMETERS_PATH,
   onWarnings?: ParameterWarningHandler,
 ): GameParameters {
-  let toml: string;
-  try {
-    toml = readFileSync(path, 'utf8');
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    throw new InvalidGameParametersError([{ path: '(file)', message }], path);
-  }
-  return parseGameParameters(toml, path, onWarnings);
+  return loadGameParameterFile(path, onWarnings).params;
 }

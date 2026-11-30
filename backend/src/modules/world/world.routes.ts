@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { slugParamSchema } from '../../lib/pagination.js';
 import { getCity, getCityMarket, getMarketOverview, listCities } from './world.service.js';
+import { worldClockView } from './world-clock.js';
 
 const worldRoutes: FastifyPluginAsync = async (app) => {
   app.get('/cities', async () => listCities(app.prisma, app.gameParams));
@@ -16,6 +17,8 @@ const worldRoutes: FastifyPluginAsync = async (app) => {
   });
 
   app.get('/market/overview', async () => getMarketOverview(app.prisma, app.gameParams));
+
+  app.get('/world/clock', async () => worldClockView(app.prisma, app.gameParams, app.world, Date.now()));
 };
 
 export default worldRoutes;
