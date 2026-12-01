@@ -413,6 +413,7046 @@
         "ticks": 0.30102999566398114
       }
     ],
+    "laundering": {
+      "bust": [
+        {
+          "L": 0,
+          "bribe_chance": 0.6,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 0,
+          "cash_after_bribe_success": 0,
+          "confiscated_cash": 0,
+          "confiscated_goods": {},
+          "police": 0.0
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.6,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 500000,
+          "cash_after_bribe_success": 500000,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {},
+          "police": 0.0
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.6,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 2000000,
+          "cash_after_bribe_success": 2000000,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {},
+          "police": 0.0
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.6599999999999999,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 0,
+          "cash_after_bribe_success": 0,
+          "confiscated_cash": 0,
+          "confiscated_goods": {},
+          "police": 0.0
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.6599999999999999,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 500000,
+          "cash_after_bribe_success": 500000,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {},
+          "police": 0.0
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.6599999999999999,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 2000000,
+          "cash_after_bribe_success": 2000000,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {},
+          "police": 0.0
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.8999999999999999,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 0,
+          "cash_after_bribe_success": 0,
+          "confiscated_cash": 0,
+          "confiscated_goods": {},
+          "police": 0.0
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.8999999999999999,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 500000,
+          "cash_after_bribe_success": 500000,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {},
+          "police": 0.0
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.8999999999999999,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 2000000,
+          "cash_after_bribe_success": 2000000,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {},
+          "police": 0.0
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.425,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 0,
+          "cash_after_bribe_success": 0,
+          "confiscated_cash": 0,
+          "confiscated_goods": {},
+          "police": 0.35
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.425,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 500000,
+          "cash_after_bribe_success": 500000,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {},
+          "police": 0.35
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.425,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 2000000,
+          "cash_after_bribe_success": 2000000,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {},
+          "police": 0.35
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.485,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 0,
+          "cash_after_bribe_success": 0,
+          "confiscated_cash": 0,
+          "confiscated_goods": {},
+          "police": 0.35
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.485,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 500000,
+          "cash_after_bribe_success": 500000,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {},
+          "police": 0.35
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.485,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 2000000,
+          "cash_after_bribe_success": 2000000,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {},
+          "police": 0.35
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.725,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 0,
+          "cash_after_bribe_success": 0,
+          "confiscated_cash": 0,
+          "confiscated_goods": {},
+          "police": 0.35
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.725,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 500000,
+          "cash_after_bribe_success": 500000,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {},
+          "police": 0.35
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.725,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 2000000,
+          "cash_after_bribe_success": 2000000,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {},
+          "police": 0.35
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.19999999999999996,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 0,
+          "cash_after_bribe_success": 0,
+          "confiscated_cash": 0,
+          "confiscated_goods": {},
+          "police": 0.8
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.19999999999999996,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 500000,
+          "cash_after_bribe_success": 500000,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {},
+          "police": 0.8
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.19999999999999996,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 2000000,
+          "cash_after_bribe_success": 2000000,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {},
+          "police": 0.8
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.25999999999999995,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 0,
+          "cash_after_bribe_success": 0,
+          "confiscated_cash": 0,
+          "confiscated_goods": {},
+          "police": 0.8
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.25999999999999995,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 500000,
+          "cash_after_bribe_success": 500000,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {},
+          "police": 0.8
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.25999999999999995,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 2000000,
+          "cash_after_bribe_success": 2000000,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {},
+          "police": 0.8
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.49999999999999994,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 0,
+          "cash_after_bribe_success": 0,
+          "confiscated_cash": 0,
+          "confiscated_goods": {},
+          "police": 0.8
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.49999999999999994,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 500000,
+          "cash_after_bribe_success": 500000,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {},
+          "police": 0.8
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.49999999999999994,
+          "bribe_cost": 0,
+          "bribe_possible": true,
+          "cargo": {},
+          "cargo_base_value": 0,
+          "cash": 2000000,
+          "cash_after_bribe_success": 2000000,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {},
+          "police": 0.8
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.6,
+          "bribe_cost": 800000,
+          "bribe_possible": false,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 0,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 0,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.0
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.6,
+          "bribe_cost": 800000,
+          "bribe_possible": false,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 500000,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.0
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.6,
+          "bribe_cost": 800000,
+          "bribe_possible": true,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 2000000,
+          "cash_after_bribe_success": 1200000,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.0
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.6599999999999999,
+          "bribe_cost": 800000,
+          "bribe_possible": false,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 0,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 0,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.0
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.6599999999999999,
+          "bribe_cost": 800000,
+          "bribe_possible": false,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 500000,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.0
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.6599999999999999,
+          "bribe_cost": 800000,
+          "bribe_possible": true,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 2000000,
+          "cash_after_bribe_success": 1200000,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.0
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.8999999999999999,
+          "bribe_cost": 800000,
+          "bribe_possible": false,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 0,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 0,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.0
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.8999999999999999,
+          "bribe_cost": 800000,
+          "bribe_possible": false,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 500000,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.0
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.8999999999999999,
+          "bribe_cost": 800000,
+          "bribe_possible": true,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 2000000,
+          "cash_after_bribe_success": 1200000,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.0
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.425,
+          "bribe_cost": 1080000,
+          "bribe_possible": false,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 0,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 0,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.35
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.425,
+          "bribe_cost": 1080000,
+          "bribe_possible": false,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 500000,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.35
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.425,
+          "bribe_cost": 1080000,
+          "bribe_possible": true,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 2000000,
+          "cash_after_bribe_success": 920000,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.35
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.485,
+          "bribe_cost": 1080000,
+          "bribe_possible": false,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 0,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 0,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.35
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.485,
+          "bribe_cost": 1080000,
+          "bribe_possible": false,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 500000,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.35
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.485,
+          "bribe_cost": 1080000,
+          "bribe_possible": true,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 2000000,
+          "cash_after_bribe_success": 920000,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.35
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.725,
+          "bribe_cost": 1080000,
+          "bribe_possible": false,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 0,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 0,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.35
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.725,
+          "bribe_cost": 1080000,
+          "bribe_possible": false,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 500000,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.35
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.725,
+          "bribe_cost": 1080000,
+          "bribe_possible": true,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 2000000,
+          "cash_after_bribe_success": 920000,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.35
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.19999999999999996,
+          "bribe_cost": 1440000,
+          "bribe_possible": false,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 0,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 0,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.8
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.19999999999999996,
+          "bribe_cost": 1440000,
+          "bribe_possible": false,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 500000,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.8
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.19999999999999996,
+          "bribe_cost": 1440000,
+          "bribe_possible": true,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 2000000,
+          "cash_after_bribe_success": 560000,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.8
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.25999999999999995,
+          "bribe_cost": 1440000,
+          "bribe_possible": false,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 0,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 0,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.8
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.25999999999999995,
+          "bribe_cost": 1440000,
+          "bribe_possible": false,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 500000,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.8
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.25999999999999995,
+          "bribe_cost": 1440000,
+          "bribe_possible": true,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 2000000,
+          "cash_after_bribe_success": 560000,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.8
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.49999999999999994,
+          "bribe_cost": 1440000,
+          "bribe_possible": false,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 0,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 0,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.8
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.49999999999999994,
+          "bribe_cost": 1440000,
+          "bribe_possible": false,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 500000,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.8
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.49999999999999994,
+          "bribe_cost": 1440000,
+          "bribe_possible": true,
+          "cargo": {
+            "kokain": 200
+          },
+          "cargo_base_value": 1600000,
+          "cash": 2000000,
+          "cash_after_bribe_success": 560000,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {
+            "kokain": 200
+          },
+          "police": 0.8
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.6,
+          "bribe_cost": 38750,
+          "bribe_possible": false,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 0,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 0,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.0
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.6,
+          "bribe_cost": 38750,
+          "bribe_possible": true,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 500000,
+          "cash_after_bribe_success": 461250,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.0
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.6,
+          "bribe_cost": 38750,
+          "bribe_possible": true,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 2000000,
+          "cash_after_bribe_success": 1961250,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.0
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.6599999999999999,
+          "bribe_cost": 38750,
+          "bribe_possible": false,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 0,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 0,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.0
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.6599999999999999,
+          "bribe_cost": 38750,
+          "bribe_possible": true,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 500000,
+          "cash_after_bribe_success": 461250,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.0
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.6599999999999999,
+          "bribe_cost": 38750,
+          "bribe_possible": true,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 2000000,
+          "cash_after_bribe_success": 1961250,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.0
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.8999999999999999,
+          "bribe_cost": 38750,
+          "bribe_possible": false,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 0,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 0,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.0
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.8999999999999999,
+          "bribe_cost": 38750,
+          "bribe_possible": true,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 500000,
+          "cash_after_bribe_success": 461250,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.0
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.8999999999999999,
+          "bribe_cost": 38750,
+          "bribe_possible": true,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 2000000,
+          "cash_after_bribe_success": 1961250,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.0
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.425,
+          "bribe_cost": 52313,
+          "bribe_possible": false,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 0,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 0,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.35
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.425,
+          "bribe_cost": 52313,
+          "bribe_possible": true,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 500000,
+          "cash_after_bribe_success": 447687,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.35
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.425,
+          "bribe_cost": 52313,
+          "bribe_possible": true,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 2000000,
+          "cash_after_bribe_success": 1947687,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.35
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.485,
+          "bribe_cost": 52313,
+          "bribe_possible": false,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 0,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 0,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.35
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.485,
+          "bribe_cost": 52313,
+          "bribe_possible": true,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 500000,
+          "cash_after_bribe_success": 447687,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.35
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.485,
+          "bribe_cost": 52313,
+          "bribe_possible": true,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 2000000,
+          "cash_after_bribe_success": 1947687,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.35
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.725,
+          "bribe_cost": 52313,
+          "bribe_possible": false,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 0,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 0,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.35
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.725,
+          "bribe_cost": 52313,
+          "bribe_possible": true,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 500000,
+          "cash_after_bribe_success": 447687,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.35
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.725,
+          "bribe_cost": 52313,
+          "bribe_possible": true,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 2000000,
+          "cash_after_bribe_success": 1947687,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.35
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.19999999999999996,
+          "bribe_cost": 69750,
+          "bribe_possible": false,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 0,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 0,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.8
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.19999999999999996,
+          "bribe_cost": 69750,
+          "bribe_possible": true,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 500000,
+          "cash_after_bribe_success": 430250,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.8
+        },
+        {
+          "L": 0,
+          "bribe_chance": 0.19999999999999996,
+          "bribe_cost": 69750,
+          "bribe_possible": true,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 2000000,
+          "cash_after_bribe_success": 1930250,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.8
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.25999999999999995,
+          "bribe_cost": 69750,
+          "bribe_possible": false,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 0,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 0,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.8
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.25999999999999995,
+          "bribe_cost": 69750,
+          "bribe_possible": true,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 500000,
+          "cash_after_bribe_success": 430250,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.8
+        },
+        {
+          "L": 4,
+          "bribe_chance": 0.25999999999999995,
+          "bribe_cost": 69750,
+          "bribe_possible": true,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 2000000,
+          "cash_after_bribe_success": 1930250,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.8
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.49999999999999994,
+          "bribe_cost": 69750,
+          "bribe_possible": false,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 0,
+          "cash_after_bribe_success": null,
+          "confiscated_cash": 0,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.8
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.49999999999999994,
+          "bribe_cost": 69750,
+          "bribe_possible": true,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 500000,
+          "cash_after_bribe_success": 430250,
+          "confiscated_cash": 500000,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.8
+        },
+        {
+          "L": 20,
+          "bribe_chance": 0.49999999999999994,
+          "bribe_cost": 69750,
+          "bribe_possible": true,
+          "cargo": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "cargo_base_value": 77500,
+          "cash": 2000000,
+          "cash_after_bribe_success": 1930250,
+          "confiscated_cash": 2000000,
+          "confiscated_goods": {
+            "gras": 37,
+            "kokain": 3,
+            "pilze": 11
+          },
+          "police": 0.8
+        }
+      ],
+      "gambling": [
+        {
+          "L": 0,
+          "accepted": 1,
+          "cap": 200000,
+          "credit": 0,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 0,
+          "accepted": 1,
+          "cap": 200000,
+          "credit": 0,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 0,
+          "accepted": 1,
+          "cap": 200000,
+          "credit": 0,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 0,
+          "accepted": 1,
+          "cap": 200000,
+          "credit": 0,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 0,
+          "accepted": 1,
+          "cap": 200000,
+          "credit": 0,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 1
+        },
+        {
+          "L": 0,
+          "accepted": 1,
+          "cap": 200000,
+          "credit": 0,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 1
+        },
+        {
+          "L": 0,
+          "accepted": 1,
+          "cap": 200000,
+          "credit": 0,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 1
+        },
+        {
+          "L": 0,
+          "accepted": 1,
+          "cap": 200000,
+          "credit": 0,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 1
+        },
+        {
+          "L": 5,
+          "accepted": 1,
+          "cap": 700000,
+          "credit": 0,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 5,
+          "accepted": 1,
+          "cap": 700000,
+          "credit": 0,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 5,
+          "accepted": 1,
+          "cap": 700000,
+          "credit": 0,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 5,
+          "accepted": 1,
+          "cap": 700000,
+          "credit": 0,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 5,
+          "accepted": 1,
+          "cap": 700000,
+          "credit": 0,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 1
+        },
+        {
+          "L": 5,
+          "accepted": 1,
+          "cap": 700000,
+          "credit": 0,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 1
+        },
+        {
+          "L": 5,
+          "accepted": 1,
+          "cap": 700000,
+          "credit": 0,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 1
+        },
+        {
+          "L": 5,
+          "accepted": 1,
+          "cap": 700000,
+          "credit": 0,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 1
+        },
+        {
+          "L": 20,
+          "accepted": 1,
+          "cap": 2200000,
+          "credit": 0,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 20,
+          "accepted": 1,
+          "cap": 2200000,
+          "credit": 0,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 20,
+          "accepted": 1,
+          "cap": 2200000,
+          "credit": 0,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 20,
+          "accepted": 1,
+          "cap": 2200000,
+          "credit": 0,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 20,
+          "accepted": 1,
+          "cap": 2200000,
+          "credit": 0,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 1
+        },
+        {
+          "L": 20,
+          "accepted": 1,
+          "cap": 2200000,
+          "credit": 0,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 1
+        },
+        {
+          "L": 20,
+          "accepted": 1,
+          "cap": 2200000,
+          "credit": 0,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 1
+        },
+        {
+          "L": 20,
+          "accepted": 1,
+          "cap": 2200000,
+          "credit": 0,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 1
+        },
+        {
+          "L": 0,
+          "accepted": 99999,
+          "cap": 200000,
+          "credit": 69999,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 0,
+          "accepted": 99999,
+          "cap": 200000,
+          "credit": 84999,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 0,
+          "accepted": 99999,
+          "cap": 200000,
+          "credit": 99069,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 0,
+          "accepted": 99999,
+          "cap": 200000,
+          "credit": 99998,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 35000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 99999
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 42500,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 99999
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 49535,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 99999
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 49999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 99999
+        },
+        {
+          "L": 5,
+          "accepted": 99999,
+          "cap": 700000,
+          "credit": 69999,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 5,
+          "accepted": 99999,
+          "cap": 700000,
+          "credit": 84999,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 5,
+          "accepted": 99999,
+          "cap": 700000,
+          "credit": 99069,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 5,
+          "accepted": 99999,
+          "cap": 700000,
+          "credit": 99998,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 5,
+          "accepted": 99999,
+          "cap": 700000,
+          "credit": 69999,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 99999
+        },
+        {
+          "L": 5,
+          "accepted": 99999,
+          "cap": 700000,
+          "credit": 84999,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 99999
+        },
+        {
+          "L": 5,
+          "accepted": 99999,
+          "cap": 700000,
+          "credit": 99069,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 99999
+        },
+        {
+          "L": 5,
+          "accepted": 99999,
+          "cap": 700000,
+          "credit": 99998,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 99999
+        },
+        {
+          "L": 20,
+          "accepted": 99999,
+          "cap": 2200000,
+          "credit": 69999,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 20,
+          "accepted": 99999,
+          "cap": 2200000,
+          "credit": 84999,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 20,
+          "accepted": 99999,
+          "cap": 2200000,
+          "credit": 99069,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 20,
+          "accepted": 99999,
+          "cap": 2200000,
+          "credit": 99998,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 20,
+          "accepted": 99999,
+          "cap": 2200000,
+          "credit": 69999,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 99999
+        },
+        {
+          "L": 20,
+          "accepted": 99999,
+          "cap": 2200000,
+          "credit": 84999,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 99999
+        },
+        {
+          "L": 20,
+          "accepted": 99999,
+          "cap": 2200000,
+          "credit": 99069,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 99999
+        },
+        {
+          "L": 20,
+          "accepted": 99999,
+          "cap": 2200000,
+          "credit": 99998,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 99999
+        },
+        {
+          "L": 0,
+          "accepted": 150000,
+          "cap": 200000,
+          "credit": 105000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 0,
+          "accepted": 150000,
+          "cap": 200000,
+          "credit": 127500,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 0,
+          "accepted": 150000,
+          "cap": 200000,
+          "credit": 148606,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 0,
+          "accepted": 150000,
+          "cap": 200000,
+          "credit": 149999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 35000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 150000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 42500,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 150000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 49535,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 150000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 49999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 150000
+        },
+        {
+          "L": 5,
+          "accepted": 150000,
+          "cap": 700000,
+          "credit": 105000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 5,
+          "accepted": 150000,
+          "cap": 700000,
+          "credit": 127500,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 5,
+          "accepted": 150000,
+          "cap": 700000,
+          "credit": 148606,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 5,
+          "accepted": 150000,
+          "cap": 700000,
+          "credit": 149999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 5,
+          "accepted": 150000,
+          "cap": 700000,
+          "credit": 105000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 150000
+        },
+        {
+          "L": 5,
+          "accepted": 150000,
+          "cap": 700000,
+          "credit": 127500,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 150000
+        },
+        {
+          "L": 5,
+          "accepted": 150000,
+          "cap": 700000,
+          "credit": 148606,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 150000
+        },
+        {
+          "L": 5,
+          "accepted": 150000,
+          "cap": 700000,
+          "credit": 149999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 150000
+        },
+        {
+          "L": 20,
+          "accepted": 150000,
+          "cap": 2200000,
+          "credit": 105000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 20,
+          "accepted": 150000,
+          "cap": 2200000,
+          "credit": 127500,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 20,
+          "accepted": 150000,
+          "cap": 2200000,
+          "credit": 148606,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 20,
+          "accepted": 150000,
+          "cap": 2200000,
+          "credit": 149999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 20,
+          "accepted": 150000,
+          "cap": 2200000,
+          "credit": 105000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 150000
+        },
+        {
+          "L": 20,
+          "accepted": 150000,
+          "cap": 2200000,
+          "credit": 127500,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 150000
+        },
+        {
+          "L": 20,
+          "accepted": 150000,
+          "cap": 2200000,
+          "credit": 148606,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 150000
+        },
+        {
+          "L": 20,
+          "accepted": 150000,
+          "cap": 2200000,
+          "credit": 149999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 150000
+        },
+        {
+          "L": 0,
+          "accepted": 200000,
+          "cap": 200000,
+          "credit": 140000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 0,
+          "accepted": 200000,
+          "cap": 200000,
+          "credit": 170000,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 0,
+          "accepted": 200000,
+          "cap": 200000,
+          "credit": 198141,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 0,
+          "accepted": 200000,
+          "cap": 200000,
+          "credit": 199999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 35000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 1000000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 42500,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 1000000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 49535,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 1000000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 49999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 1000000
+        },
+        {
+          "L": 5,
+          "accepted": 700000,
+          "cap": 700000,
+          "credit": 490000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 5,
+          "accepted": 700000,
+          "cap": 700000,
+          "credit": 595000,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 5,
+          "accepted": 700000,
+          "cap": 700000,
+          "credit": 693495,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 5,
+          "accepted": 700000,
+          "cap": 700000,
+          "credit": 699999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 5,
+          "accepted": 550000,
+          "cap": 700000,
+          "credit": 385000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 1000000
+        },
+        {
+          "L": 5,
+          "accepted": 550000,
+          "cap": 700000,
+          "credit": 467500,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 1000000
+        },
+        {
+          "L": 5,
+          "accepted": 550000,
+          "cap": 700000,
+          "credit": 544889,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 1000000
+        },
+        {
+          "L": 5,
+          "accepted": 550000,
+          "cap": 700000,
+          "credit": 549999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 1000000
+        },
+        {
+          "L": 20,
+          "accepted": 1000000,
+          "cap": 2200000,
+          "credit": 700000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 20,
+          "accepted": 1000000,
+          "cap": 2200000,
+          "credit": 850000,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 20,
+          "accepted": 1000000,
+          "cap": 2200000,
+          "credit": 990707,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 20,
+          "accepted": 1000000,
+          "cap": 2200000,
+          "credit": 999999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 20,
+          "accepted": 1000000,
+          "cap": 2200000,
+          "credit": 700000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 1000000
+        },
+        {
+          "L": 20,
+          "accepted": 1000000,
+          "cap": 2200000,
+          "credit": 850000,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 1000000
+        },
+        {
+          "L": 20,
+          "accepted": 1000000,
+          "cap": 2200000,
+          "credit": 990707,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 1000000
+        },
+        {
+          "L": 20,
+          "accepted": 1000000,
+          "cap": 2200000,
+          "credit": 999999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 1000000
+        },
+        {
+          "L": 0,
+          "accepted": 200000,
+          "cap": 200000,
+          "credit": 140000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 0,
+          "accepted": 200000,
+          "cap": 200000,
+          "credit": 170000,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 0,
+          "accepted": 200000,
+          "cap": 200000,
+          "credit": 198141,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 0,
+          "accepted": 200000,
+          "cap": 200000,
+          "credit": 199999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 35000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 5000000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 42500,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 5000000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 49535,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 5000000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 49999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 5000000
+        },
+        {
+          "L": 5,
+          "accepted": 700000,
+          "cap": 700000,
+          "credit": 490000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 5,
+          "accepted": 700000,
+          "cap": 700000,
+          "credit": 595000,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 5,
+          "accepted": 700000,
+          "cap": 700000,
+          "credit": 693495,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 5,
+          "accepted": 700000,
+          "cap": 700000,
+          "credit": 699999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 5,
+          "accepted": 550000,
+          "cap": 700000,
+          "credit": 385000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 5000000
+        },
+        {
+          "L": 5,
+          "accepted": 550000,
+          "cap": 700000,
+          "credit": 467500,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 5000000
+        },
+        {
+          "L": 5,
+          "accepted": 550000,
+          "cap": 700000,
+          "credit": 544889,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 5000000
+        },
+        {
+          "L": 5,
+          "accepted": 550000,
+          "cap": 700000,
+          "credit": 549999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 5000000
+        },
+        {
+          "L": 20,
+          "accepted": 2200000,
+          "cap": 2200000,
+          "credit": 1540000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 20,
+          "accepted": 2200000,
+          "cap": 2200000,
+          "credit": 1870000,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 20,
+          "accepted": 2200000,
+          "cap": 2200000,
+          "credit": 2179556,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 20,
+          "accepted": 2200000,
+          "cap": 2200000,
+          "credit": 2199999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 20,
+          "accepted": 2050000,
+          "cap": 2200000,
+          "credit": 1435000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 5000000
+        },
+        {
+          "L": 20,
+          "accepted": 2050000,
+          "cap": 2200000,
+          "credit": 1742500,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 5000000
+        },
+        {
+          "L": 20,
+          "accepted": 2050000,
+          "cap": 2200000,
+          "credit": 2030950,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 5000000
+        },
+        {
+          "L": 20,
+          "accepted": 2050000,
+          "cap": 2200000,
+          "credit": 2049999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 5000000
+        },
+        {
+          "L": 0,
+          "accepted": 200000,
+          "cap": 200000,
+          "credit": 140000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 0,
+          "accepted": 200000,
+          "cap": 200000,
+          "credit": 170000,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 0,
+          "accepted": 200000,
+          "cap": 200000,
+          "credit": 198141,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 0,
+          "accepted": 200000,
+          "cap": 200000,
+          "credit": 199999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 35000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 100000000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 42500,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 100000000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 49535,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 100000000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 49999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 100000000
+        },
+        {
+          "L": 5,
+          "accepted": 700000,
+          "cap": 700000,
+          "credit": 490000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 5,
+          "accepted": 700000,
+          "cap": 700000,
+          "credit": 595000,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 5,
+          "accepted": 700000,
+          "cap": 700000,
+          "credit": 693495,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 5,
+          "accepted": 700000,
+          "cap": 700000,
+          "credit": 699999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 5,
+          "accepted": 550000,
+          "cap": 700000,
+          "credit": 385000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 100000000
+        },
+        {
+          "L": 5,
+          "accepted": 550000,
+          "cap": 700000,
+          "credit": 467500,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 100000000
+        },
+        {
+          "L": 5,
+          "accepted": 550000,
+          "cap": 700000,
+          "credit": 544889,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 100000000
+        },
+        {
+          "L": 5,
+          "accepted": 550000,
+          "cap": 700000,
+          "credit": 549999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 100000000
+        },
+        {
+          "L": 20,
+          "accepted": 2200000,
+          "cap": 2200000,
+          "credit": 1540000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 20,
+          "accepted": 2200000,
+          "cap": 2200000,
+          "credit": 1870000,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 20,
+          "accepted": 2200000,
+          "cap": 2200000,
+          "credit": 2179556,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 20,
+          "accepted": 2200000,
+          "cap": 2200000,
+          "credit": 2199999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 20,
+          "accepted": 2050000,
+          "cap": 2200000,
+          "credit": 1435000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 100000000
+        },
+        {
+          "L": 20,
+          "accepted": 2050000,
+          "cap": 2200000,
+          "credit": 1742500,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 100000000
+        },
+        {
+          "L": 20,
+          "accepted": 2050000,
+          "cap": 2200000,
+          "credit": 2030950,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 100000000
+        },
+        {
+          "L": 20,
+          "accepted": 2050000,
+          "cap": 2200000,
+          "credit": 2049999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 100000000
+        },
+        {
+          "L": 0,
+          "accepted": 200000,
+          "cap": 200000,
+          "credit": 140000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 0,
+          "accepted": 200000,
+          "cap": 200000,
+          "credit": 170000,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 0,
+          "accepted": 200000,
+          "cap": 200000,
+          "credit": 198141,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 0,
+          "accepted": 200000,
+          "cap": 200000,
+          "credit": 199999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 35000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 500000000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 42500,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 500000000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 49535,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 500000000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 49999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 500000000
+        },
+        {
+          "L": 5,
+          "accepted": 700000,
+          "cap": 700000,
+          "credit": 490000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 5,
+          "accepted": 700000,
+          "cap": 700000,
+          "credit": 595000,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 5,
+          "accepted": 700000,
+          "cap": 700000,
+          "credit": 693495,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 5,
+          "accepted": 700000,
+          "cap": 700000,
+          "credit": 699999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 5,
+          "accepted": 550000,
+          "cap": 700000,
+          "credit": 385000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 500000000
+        },
+        {
+          "L": 5,
+          "accepted": 550000,
+          "cap": 700000,
+          "credit": 467500,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 500000000
+        },
+        {
+          "L": 5,
+          "accepted": 550000,
+          "cap": 700000,
+          "credit": 544889,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 500000000
+        },
+        {
+          "L": 5,
+          "accepted": 550000,
+          "cap": 700000,
+          "credit": 549999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 500000000
+        },
+        {
+          "L": 20,
+          "accepted": 2200000,
+          "cap": 2200000,
+          "credit": 1540000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 20,
+          "accepted": 2200000,
+          "cap": 2200000,
+          "credit": 1870000,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 20,
+          "accepted": 2200000,
+          "cap": 2200000,
+          "credit": 2179556,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 20,
+          "accepted": 2200000,
+          "cap": 2200000,
+          "credit": 2199999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 20,
+          "accepted": 2050000,
+          "cap": 2200000,
+          "credit": 1435000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 500000000
+        },
+        {
+          "L": 20,
+          "accepted": 2050000,
+          "cap": 2200000,
+          "credit": 1742500,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 500000000
+        },
+        {
+          "L": 20,
+          "accepted": 2050000,
+          "cap": 2200000,
+          "credit": 2030950,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 500000000
+        },
+        {
+          "L": 20,
+          "accepted": 2050000,
+          "cap": 2200000,
+          "credit": 2049999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 500000000
+        },
+        {
+          "L": 0,
+          "accepted": 200000,
+          "cap": 200000,
+          "credit": 140000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 0,
+          "accepted": 200000,
+          "cap": 200000,
+          "credit": 170000,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 0,
+          "accepted": 200000,
+          "cap": 200000,
+          "credit": 198141,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 0,
+          "accepted": 200000,
+          "cap": 200000,
+          "credit": 199999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 35000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 2000000000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 42500,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 2000000000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 49535,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 2000000000
+        },
+        {
+          "L": 0,
+          "accepted": 50000,
+          "cap": 200000,
+          "credit": 49999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 2000000000
+        },
+        {
+          "L": 5,
+          "accepted": 700000,
+          "cap": 700000,
+          "credit": 490000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 5,
+          "accepted": 700000,
+          "cap": 700000,
+          "credit": 595000,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 5,
+          "accepted": 700000,
+          "cap": 700000,
+          "credit": 693495,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 5,
+          "accepted": 700000,
+          "cap": 700000,
+          "credit": 699999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 5,
+          "accepted": 550000,
+          "cap": 700000,
+          "credit": 385000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 2000000000
+        },
+        {
+          "L": 5,
+          "accepted": 550000,
+          "cap": 700000,
+          "credit": 467500,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 2000000000
+        },
+        {
+          "L": 5,
+          "accepted": 550000,
+          "cap": 700000,
+          "credit": 544889,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 2000000000
+        },
+        {
+          "L": 5,
+          "accepted": 550000,
+          "cap": 700000,
+          "credit": 549999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 2000000000
+        },
+        {
+          "L": 20,
+          "accepted": 2200000,
+          "cap": 2200000,
+          "credit": 1540000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 20,
+          "accepted": 2200000,
+          "cap": 2200000,
+          "credit": 1870000,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 20,
+          "accepted": 2200000,
+          "cap": 2200000,
+          "credit": 2179556,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 20,
+          "accepted": 2200000,
+          "cap": 2200000,
+          "credit": 2199999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 20,
+          "accepted": 2050000,
+          "cap": 2200000,
+          "credit": 1435000,
+          "rate": 0.7,
+          "u": 0.0,
+          "used": 150000,
+          "x": 2000000000
+        },
+        {
+          "L": 20,
+          "accepted": 2050000,
+          "cap": 2200000,
+          "credit": 1742500,
+          "rate": 0.85,
+          "u": 0.5,
+          "used": 150000,
+          "x": 2000000000
+        },
+        {
+          "L": 20,
+          "accepted": 2050000,
+          "cap": 2200000,
+          "credit": 2030950,
+          "rate": 0.9907075000000001,
+          "u": 0.969025,
+          "used": 150000,
+          "x": 2000000000
+        },
+        {
+          "L": 20,
+          "accepted": 2050000,
+          "cap": 2200000,
+          "credit": 2049999,
+          "rate": 0.9999997,
+          "u": 0.999999,
+          "used": 150000,
+          "x": 2000000000
+        }
+      ],
+      "level": [
+        {
+          "level": 0,
+          "xp": 0,
+          "xp_for_level": 0
+        },
+        {
+          "level": 0,
+          "xp": 99,
+          "xp_for_level": 40000
+        },
+        {
+          "level": 1,
+          "xp": 100,
+          "xp_for_level": 40000
+        },
+        {
+          "level": 5,
+          "xp": 2500,
+          "xp_for_level": 40000
+        },
+        {
+          "level": 9,
+          "xp": 9999,
+          "xp_for_level": 40000
+        },
+        {
+          "level": 10,
+          "xp": 10000,
+          "xp_for_level": 40000
+        },
+        {
+          "level": 19,
+          "xp": 39999,
+          "xp_for_level": 40000
+        },
+        {
+          "level": 20,
+          "xp": 40000,
+          "xp_for_level": 40000
+        },
+        {
+          "level": 20,
+          "xp": 1000000000,
+          "xp_for_level": 40000
+        }
+      ],
+      "loan_eligible": [
+        {
+          "bank": 0,
+          "cash": 0,
+          "eligible": true,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 0,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 0,
+          "eligible": true,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 0,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 0,
+          "eligible": true,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 0,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 15000,
+          "eligible": true,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 15000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 15000,
+          "eligible": true,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 15000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 15000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 15000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 19999,
+          "eligible": true,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 19999,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 19999,
+          "eligible": false,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 19999,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 19999,
+          "eligible": false,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 19999,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 20000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 20000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 20000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 20000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 20000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 20000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 0,
+          "eligible": false,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 0,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 0,
+          "eligible": false,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 0,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 0,
+          "eligible": false,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 0,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 15000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 15000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 15000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 15000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 15000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 15000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 19999,
+          "eligible": false,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 19999,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 19999,
+          "eligible": false,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 19999,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 19999,
+          "eligible": false,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 19999,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 20000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 20000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 20000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 20000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 20000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 20000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 0,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 0,
+          "eligible": true,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 0,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 0,
+          "eligible": true,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 0,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 0,
+          "eligible": true,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 0,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 15000,
+          "eligible": true,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 15000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 15000,
+          "eligible": true,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 15000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 15000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 15000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 19999,
+          "eligible": true,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 19999,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 19999,
+          "eligible": false,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 19999,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 19999,
+          "eligible": false,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 19999,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 20000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 20000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 20000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 20000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 20000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 20000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 0,
+          "eligible": false,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 0,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 0,
+          "eligible": false,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 0,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 0,
+          "eligible": false,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 0,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 15000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 15000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 15000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 15000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 15000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 15000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 19999,
+          "eligible": false,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 19999,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 19999,
+          "eligible": false,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 19999,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 19999,
+          "eligible": false,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 19999,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 20000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 20000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 20000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 20000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 20000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 20000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 1,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 0,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 0,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 0,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 0,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 0,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 0,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 15000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 15000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 15000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 15000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 15000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 15000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 19999,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 19999,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 19999,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 19999,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 19999,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 19999,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 20000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 20000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 20000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 4999,
+          "cash": 20000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 20000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 5000,
+          "cash": 20000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 0
+        },
+        {
+          "bank": 0,
+          "cash": 0,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 0,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 0,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 0,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 0,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 0,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 15000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 15000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 15000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 15000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 15000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 15000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 19999,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 19999,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 19999,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 19999,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 19999,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 19999,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 20000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 0,
+          "cash": 20000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 20000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 4999,
+          "cash": 20000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 20000,
+          "eligible": false,
+          "open": false,
+          "vehicles": 2,
+          "weapons": 1
+        },
+        {
+          "bank": 5000,
+          "cash": 20000,
+          "eligible": false,
+          "open": true,
+          "vehicles": 2,
+          "weapons": 1
+        }
+      ],
+      "loan_repay": [
+        {
+          "outstanding": 0,
+          "outstanding_before": 0,
+          "repay": 0,
+          "revenue": 0,
+          "to_player": 0
+        },
+        {
+          "outstanding": 1,
+          "outstanding_before": 1,
+          "repay": 0,
+          "revenue": 0,
+          "to_player": 0
+        },
+        {
+          "outstanding": 50000,
+          "outstanding_before": 50000,
+          "repay": 0,
+          "revenue": 0,
+          "to_player": 0
+        },
+        {
+          "outstanding": 100000,
+          "outstanding_before": 100000,
+          "repay": 0,
+          "revenue": 0,
+          "to_player": 0
+        },
+        {
+          "outstanding": 0,
+          "outstanding_before": 0,
+          "repay": 0,
+          "revenue": 1,
+          "to_player": 1
+        },
+        {
+          "outstanding": 0,
+          "outstanding_before": 1,
+          "repay": 1,
+          "revenue": 1,
+          "to_player": 0
+        },
+        {
+          "outstanding": 49999,
+          "outstanding_before": 50000,
+          "repay": 1,
+          "revenue": 1,
+          "to_player": 0
+        },
+        {
+          "outstanding": 99999,
+          "outstanding_before": 100000,
+          "repay": 1,
+          "revenue": 1,
+          "to_player": 0
+        },
+        {
+          "outstanding": 0,
+          "outstanding_before": 0,
+          "repay": 0,
+          "revenue": 99,
+          "to_player": 99
+        },
+        {
+          "outstanding": 0,
+          "outstanding_before": 1,
+          "repay": 1,
+          "revenue": 99,
+          "to_player": 98
+        },
+        {
+          "outstanding": 49950,
+          "outstanding_before": 50000,
+          "repay": 50,
+          "revenue": 99,
+          "to_player": 49
+        },
+        {
+          "outstanding": 99950,
+          "outstanding_before": 100000,
+          "repay": 50,
+          "revenue": 99,
+          "to_player": 49
+        },
+        {
+          "outstanding": 0,
+          "outstanding_before": 0,
+          "repay": 0,
+          "revenue": 100000,
+          "to_player": 100000
+        },
+        {
+          "outstanding": 0,
+          "outstanding_before": 1,
+          "repay": 1,
+          "revenue": 100000,
+          "to_player": 99999
+        },
+        {
+          "outstanding": 0,
+          "outstanding_before": 50000,
+          "repay": 50000,
+          "revenue": 100000,
+          "to_player": 50000
+        },
+        {
+          "outstanding": 50000,
+          "outstanding_before": 100000,
+          "repay": 50000,
+          "revenue": 100000,
+          "to_player": 50000
+        },
+        {
+          "outstanding": 0,
+          "outstanding_before": 0,
+          "repay": 0,
+          "revenue": 3333333,
+          "to_player": 3333333
+        },
+        {
+          "outstanding": 0,
+          "outstanding_before": 1,
+          "repay": 1,
+          "revenue": 3333333,
+          "to_player": 3333332
+        },
+        {
+          "outstanding": 0,
+          "outstanding_before": 50000,
+          "repay": 50000,
+          "revenue": 3333333,
+          "to_player": 3283333
+        },
+        {
+          "outstanding": 0,
+          "outstanding_before": 100000,
+          "repay": 100000,
+          "revenue": 3333333,
+          "to_player": 3233333
+        }
+      ],
+      "loan_repay_total": 100000,
+      "papers": [
+        {
+          "confiscated": 0,
+          "credits": 0,
+          "p_day": 0.002,
+          "p_year": 0.5184431445189207
+        },
+        {
+          "confiscated": 1,
+          "credits": 1,
+          "p_day": 0.002,
+          "p_year": 0.5184431445189207
+        },
+        {
+          "confiscated": 1,
+          "credits": 3,
+          "p_day": 0.002,
+          "p_year": 0.5184431445189207
+        },
+        {
+          "confiscated": 237500000,
+          "credits": 950000000,
+          "p_day": 0.002,
+          "p_year": 0.5184431445189207
+        },
+        {
+          "confiscated": 30864198,
+          "credits": 123456789,
+          "p_day": 0.002,
+          "p_year": 0.5184431445189207
+        }
+      ],
+      "risk_over": [
+        {
+          "p": 0.0,
+          "ticks": 1,
+          "value": 0.0
+        },
+        {
+          "p": 0.0,
+          "ticks": 144,
+          "value": 0.0
+        },
+        {
+          "p": 0.0,
+          "ticks": 1008,
+          "value": 0.0
+        },
+        {
+          "p": 0.00108,
+          "ticks": 1,
+          "value": 0.0010799999999999699
+        },
+        {
+          "p": 0.00108,
+          "ticks": 144,
+          "value": 0.1441019764596454
+        },
+        {
+          "p": 0.00108,
+          "ticks": 1008,
+          "value": 0.6635239442555356
+        },
+        {
+          "p": 0.009,
+          "ticks": 1,
+          "value": 0.009000000000000008
+        },
+        {
+          "p": 0.009,
+          "ticks": 144,
+          "value": 0.7279766116792628
+        },
+        {
+          "p": 0.009,
+          "ticks": 1008,
+          "value": 0.9998897842345553
+        },
+        {
+          "p": 0.5,
+          "ticks": 1,
+          "value": 0.5
+        },
+        {
+          "p": 0.5,
+          "ticks": 144,
+          "value": 1.0
+        },
+        {
+          "p": 0.5,
+          "ticks": 1008,
+          "value": 1.0
+        }
+      ],
+      "tiers": [
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "strawman",
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 1
+        },
+        {
+          "L": 2,
+          "accepted": 1,
+          "credit": 0,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 2,
+          "accepted": 1,
+          "credit": 0,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 1
+        },
+        {
+          "L": 10,
+          "accepted": 1,
+          "credit": 0,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 10,
+          "accepted": 1,
+          "credit": 0,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 1
+        },
+        {
+          "L": 15,
+          "accepted": 1,
+          "credit": 0,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 15,
+          "accepted": 1,
+          "credit": 0,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 1
+        },
+        {
+          "L": 20,
+          "accepted": 1,
+          "credit": 0,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 20,
+          "accepted": 1,
+          "credit": 0,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 1
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "strawman",
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 99999
+        },
+        {
+          "L": 2,
+          "accepted": 99999,
+          "credit": 87999,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 2,
+          "accepted": 99999,
+          "credit": 87999,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 99999
+        },
+        {
+          "L": 10,
+          "accepted": 99999,
+          "credit": 87999,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 10,
+          "accepted": 99999,
+          "credit": 87999,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 99999
+        },
+        {
+          "L": 15,
+          "accepted": 99999,
+          "credit": 87999,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 15,
+          "accepted": 99999,
+          "credit": 87999,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 99999
+        },
+        {
+          "L": 20,
+          "accepted": 99999,
+          "credit": 87999,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 20,
+          "accepted": 99999,
+          "credit": 87999,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 99999
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "strawman",
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 150000
+        },
+        {
+          "L": 2,
+          "accepted": 150000,
+          "credit": 132000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 2,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 150000
+        },
+        {
+          "L": 10,
+          "accepted": 150000,
+          "credit": 132000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 10,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 150000
+        },
+        {
+          "L": 15,
+          "accepted": 150000,
+          "credit": 132000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 15,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 150000
+        },
+        {
+          "L": 20,
+          "accepted": 150000,
+          "credit": 132000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 20,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 150000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "strawman",
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 1000000
+        },
+        {
+          "L": 2,
+          "accepted": 1000000,
+          "credit": 880000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 2,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 1000000
+        },
+        {
+          "L": 10,
+          "accepted": 1000000,
+          "credit": 880000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 10,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 1000000
+        },
+        {
+          "L": 15,
+          "accepted": 1000000,
+          "credit": 880000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 15,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 1000000
+        },
+        {
+          "L": 20,
+          "accepted": 1000000,
+          "credit": 880000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 20,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 1000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "strawman",
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 5000000
+        },
+        {
+          "L": 2,
+          "accepted": 1000000,
+          "credit": 880000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 2,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 5000000
+        },
+        {
+          "L": 10,
+          "accepted": 1000000,
+          "credit": 880000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 10,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 5000000
+        },
+        {
+          "L": 15,
+          "accepted": 1000000,
+          "credit": 880000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 15,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 5000000
+        },
+        {
+          "L": 20,
+          "accepted": 1000000,
+          "credit": 880000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 20,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 5000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "strawman",
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 100000000
+        },
+        {
+          "L": 2,
+          "accepted": 1000000,
+          "credit": 880000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 2,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 100000000
+        },
+        {
+          "L": 10,
+          "accepted": 1000000,
+          "credit": 880000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 10,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 100000000
+        },
+        {
+          "L": 15,
+          "accepted": 1000000,
+          "credit": 880000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 15,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 100000000
+        },
+        {
+          "L": 20,
+          "accepted": 1000000,
+          "credit": 880000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 20,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 100000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "strawman",
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 500000000
+        },
+        {
+          "L": 2,
+          "accepted": 1000000,
+          "credit": 880000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 2,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 500000000
+        },
+        {
+          "L": 10,
+          "accepted": 1000000,
+          "credit": 880000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 10,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 500000000
+        },
+        {
+          "L": 15,
+          "accepted": 1000000,
+          "credit": 880000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 15,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 500000000
+        },
+        {
+          "L": 20,
+          "accepted": 1000000,
+          "credit": 880000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 20,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 500000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "strawman",
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 2000000000
+        },
+        {
+          "L": 2,
+          "accepted": 1000000,
+          "credit": 880000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 2,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 2000000000
+        },
+        {
+          "L": 10,
+          "accepted": 1000000,
+          "credit": 880000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 10,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 2000000000
+        },
+        {
+          "L": 15,
+          "accepted": 1000000,
+          "credit": 880000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 15,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 2000000000
+        },
+        {
+          "L": 20,
+          "accepted": 1000000,
+          "credit": 880000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 20,
+          "accepted": 100000,
+          "credit": 88000,
+          "reason": "ok",
+          "tier": "strawman",
+          "used": 900000,
+          "x": 2000000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 900000,
+          "x": 1
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 900000,
+          "x": 1
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 900000,
+          "x": 1
+        },
+        {
+          "L": 15,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 15,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 900000,
+          "x": 1
+        },
+        {
+          "L": 20,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 20,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 900000,
+          "x": 1
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 900000,
+          "x": 99999
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 900000,
+          "x": 99999
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 900000,
+          "x": 99999
+        },
+        {
+          "L": 15,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 15,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 900000,
+          "x": 99999
+        },
+        {
+          "L": 20,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 20,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 900000,
+          "x": 99999
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 900000,
+          "x": 150000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 900000,
+          "x": 150000
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 900000,
+          "x": 150000
+        },
+        {
+          "L": 15,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 15,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 900000,
+          "x": 150000
+        },
+        {
+          "L": 20,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 20,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 900000,
+          "x": 150000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 900000,
+          "x": 1000000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 900000,
+          "x": 1000000
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 900000,
+          "x": 1000000
+        },
+        {
+          "L": 15,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 15,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 900000,
+          "x": 1000000
+        },
+        {
+          "L": 20,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 20,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 900000,
+          "x": 1000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 900000,
+          "x": 5000000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 900000,
+          "x": 5000000
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 900000,
+          "x": 5000000
+        },
+        {
+          "L": 15,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 15,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 900000,
+          "x": 5000000
+        },
+        {
+          "L": 20,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 20,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "shell",
+          "used": 900000,
+          "x": 5000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 900000,
+          "x": 100000000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 900000,
+          "x": 100000000
+        },
+        {
+          "L": 10,
+          "accepted": 100000000,
+          "credit": 92000000,
+          "reason": "ok",
+          "tier": "shell",
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 10,
+          "accepted": 99100000,
+          "credit": 91172000,
+          "reason": "ok",
+          "tier": "shell",
+          "used": 900000,
+          "x": 100000000
+        },
+        {
+          "L": 15,
+          "accepted": 100000000,
+          "credit": 92000000,
+          "reason": "ok",
+          "tier": "shell",
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 15,
+          "accepted": 99100000,
+          "credit": 91172000,
+          "reason": "ok",
+          "tier": "shell",
+          "used": 900000,
+          "x": 100000000
+        },
+        {
+          "L": 20,
+          "accepted": 100000000,
+          "credit": 92000000,
+          "reason": "ok",
+          "tier": "shell",
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 20,
+          "accepted": 99100000,
+          "credit": 91172000,
+          "reason": "ok",
+          "tier": "shell",
+          "used": 900000,
+          "x": 100000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 900000,
+          "x": 500000000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 900000,
+          "x": 500000000
+        },
+        {
+          "L": 10,
+          "accepted": 100000000,
+          "credit": 92000000,
+          "reason": "ok",
+          "tier": "shell",
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 10,
+          "accepted": 99100000,
+          "credit": 91172000,
+          "reason": "ok",
+          "tier": "shell",
+          "used": 900000,
+          "x": 500000000
+        },
+        {
+          "L": 15,
+          "accepted": 100000000,
+          "credit": 92000000,
+          "reason": "ok",
+          "tier": "shell",
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 15,
+          "accepted": 99100000,
+          "credit": 91172000,
+          "reason": "ok",
+          "tier": "shell",
+          "used": 900000,
+          "x": 500000000
+        },
+        {
+          "L": 20,
+          "accepted": 100000000,
+          "credit": 92000000,
+          "reason": "ok",
+          "tier": "shell",
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 20,
+          "accepted": 99100000,
+          "credit": 91172000,
+          "reason": "ok",
+          "tier": "shell",
+          "used": 900000,
+          "x": 500000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 900000,
+          "x": 2000000000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "shell",
+          "used": 900000,
+          "x": 2000000000
+        },
+        {
+          "L": 10,
+          "accepted": 100000000,
+          "credit": 92000000,
+          "reason": "ok",
+          "tier": "shell",
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 10,
+          "accepted": 99100000,
+          "credit": 91172000,
+          "reason": "ok",
+          "tier": "shell",
+          "used": 900000,
+          "x": 2000000000
+        },
+        {
+          "L": 15,
+          "accepted": 100000000,
+          "credit": 92000000,
+          "reason": "ok",
+          "tier": "shell",
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 15,
+          "accepted": 99100000,
+          "credit": 91172000,
+          "reason": "ok",
+          "tier": "shell",
+          "used": 900000,
+          "x": 2000000000
+        },
+        {
+          "L": 20,
+          "accepted": 100000000,
+          "credit": 92000000,
+          "reason": "ok",
+          "tier": "shell",
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 20,
+          "accepted": 99100000,
+          "credit": 91172000,
+          "reason": "ok",
+          "tier": "shell",
+          "used": 900000,
+          "x": 2000000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 1
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 1
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 1
+        },
+        {
+          "L": 15,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "foundation",
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 15,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 1
+        },
+        {
+          "L": 20,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "foundation",
+          "used": 0,
+          "x": 1
+        },
+        {
+          "L": 20,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 1
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 99999
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 99999
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 99999
+        },
+        {
+          "L": 15,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "foundation",
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 15,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 99999
+        },
+        {
+          "L": 20,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "foundation",
+          "used": 0,
+          "x": 99999
+        },
+        {
+          "L": 20,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 99999
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 150000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 150000
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 150000
+        },
+        {
+          "L": 15,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "foundation",
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 15,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 150000
+        },
+        {
+          "L": 20,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "foundation",
+          "used": 0,
+          "x": 150000
+        },
+        {
+          "L": 20,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 150000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 1000000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 1000000
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 1000000
+        },
+        {
+          "L": 15,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "foundation",
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 15,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 1000000
+        },
+        {
+          "L": 20,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "foundation",
+          "used": 0,
+          "x": 1000000
+        },
+        {
+          "L": 20,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 1000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 5000000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 5000000
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 5000000
+        },
+        {
+          "L": 15,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "foundation",
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 15,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 5000000
+        },
+        {
+          "L": 20,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "foundation",
+          "used": 0,
+          "x": 5000000
+        },
+        {
+          "L": 20,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "unter Mindestbetrag",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 5000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 100000000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 100000000
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 100000000
+        },
+        {
+          "L": 15,
+          "accepted": 100000000,
+          "credit": 95000000,
+          "reason": "ok",
+          "tier": "foundation",
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 15,
+          "accepted": 100000000,
+          "credit": 95000000,
+          "reason": "ok",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 100000000
+        },
+        {
+          "L": 20,
+          "accepted": 100000000,
+          "credit": 95000000,
+          "reason": "ok",
+          "tier": "foundation",
+          "used": 0,
+          "x": 100000000
+        },
+        {
+          "L": 20,
+          "accepted": 100000000,
+          "credit": 95000000,
+          "reason": "ok",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 100000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 500000000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 500000000
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 500000000
+        },
+        {
+          "L": 15,
+          "accepted": 500000000,
+          "credit": 475000000,
+          "reason": "ok",
+          "tier": "foundation",
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 15,
+          "accepted": 500000000,
+          "credit": 475000000,
+          "reason": "ok",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 500000000
+        },
+        {
+          "L": 20,
+          "accepted": 500000000,
+          "credit": 475000000,
+          "reason": "ok",
+          "tier": "foundation",
+          "used": 0,
+          "x": 500000000
+        },
+        {
+          "L": 20,
+          "accepted": 500000000,
+          "credit": 475000000,
+          "reason": "ok",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 500000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 0,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 2000000000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 2,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 2000000000
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 10,
+          "accepted": 0,
+          "credit": 0,
+          "reason": "Level zu niedrig",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 2000000000
+        },
+        {
+          "L": 15,
+          "accepted": 1000000000,
+          "credit": 950000000,
+          "reason": "ok",
+          "tier": "foundation",
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 15,
+          "accepted": 999100000,
+          "credit": 949145000,
+          "reason": "ok",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 2000000000
+        },
+        {
+          "L": 20,
+          "accepted": 1000000000,
+          "credit": 950000000,
+          "reason": "ok",
+          "tier": "foundation",
+          "used": 0,
+          "x": 2000000000
+        },
+        {
+          "L": 20,
+          "accepted": 999100000,
+          "credit": 949145000,
+          "reason": "ok",
+          "tier": "foundation",
+          "used": 900000,
+          "x": 2000000000
+        }
+      ],
+      "tiers_available": {
+        "0": [
+          "gambling"
+        ],
+        "1": [
+          "gambling"
+        ],
+        "10": [
+          "gambling",
+          "strawman",
+          "shell"
+        ],
+        "11": [
+          "gambling",
+          "strawman",
+          "shell"
+        ],
+        "12": [
+          "gambling",
+          "strawman",
+          "shell"
+        ],
+        "13": [
+          "gambling",
+          "strawman",
+          "shell"
+        ],
+        "14": [
+          "gambling",
+          "strawman",
+          "shell"
+        ],
+        "15": [
+          "gambling",
+          "strawman",
+          "shell",
+          "foundation"
+        ],
+        "16": [
+          "gambling",
+          "strawman",
+          "shell",
+          "foundation"
+        ],
+        "17": [
+          "gambling",
+          "strawman",
+          "shell",
+          "foundation"
+        ],
+        "18": [
+          "gambling",
+          "strawman",
+          "shell",
+          "foundation"
+        ],
+        "19": [
+          "gambling",
+          "strawman",
+          "shell",
+          "foundation"
+        ],
+        "2": [
+          "gambling",
+          "strawman"
+        ],
+        "20": [
+          "gambling",
+          "strawman",
+          "shell",
+          "foundation"
+        ],
+        "3": [
+          "gambling",
+          "strawman"
+        ],
+        "4": [
+          "gambling",
+          "strawman"
+        ],
+        "5": [
+          "gambling",
+          "strawman"
+        ],
+        "6": [
+          "gambling",
+          "strawman"
+        ],
+        "7": [
+          "gambling",
+          "strawman"
+        ],
+        "8": [
+          "gambling",
+          "strawman"
+        ],
+        "9": [
+          "gambling",
+          "strawman"
+        ]
+      },
+      "xp_finanzen": [
+        {
+          "washed": 0,
+          "xp": 0
+        },
+        {
+          "washed": 99,
+          "xp": 0
+        },
+        {
+          "washed": 100,
+          "xp": 0
+        },
+        {
+          "washed": 864000,
+          "xp": 86
+        },
+        {
+          "washed": 150000000,
+          "xp": 15000
+        }
+      ],
+      "xp_handel": [
+        {
+          "volume": 0,
+          "xp": 0
+        },
+        {
+          "volume": 1126303,
+          "xp": 112
+        },
+        {
+          "volume": 99999999,
+          "xp": 9999
+        }
+      ]
+    },
     "markets": [
       {
         "buy": [
