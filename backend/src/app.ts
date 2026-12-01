@@ -29,6 +29,7 @@ import clanRoutes from './modules/clans/clans.routes.js';
 import rankingRoutes from './modules/rankings/rankings.routes.js';
 import notificationRoutes from './modules/notifications/notifications.routes.js';
 import tickerRoutes from './modules/ticker/ticker.routes.js';
+import launderingRoutes from './modules/laundering/laundering.routes.js';
 
 export const API_PREFIX = '/api/v1';
 
@@ -127,6 +128,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
         await game.register(rankingRoutes);
         await game.register(notificationRoutes);
         await game.register(tickerRoutes);
+        await game.register(launderingRoutes);
       });
     },
     { prefix: API_PREFIX },
