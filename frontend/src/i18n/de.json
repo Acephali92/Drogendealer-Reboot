@@ -74,7 +74,7 @@
     "loginTitle": "Zurück auf die Straße",
     "loginSubtitle": "Melde dich an und schau, was deine Ware macht.",
     "registerTitle": "Neu im Geschäft",
-    "registerSubtitle": "2.000 € Bargeld, ein Rucksack und acht Städte voller zwielichtiger Gelegenheiten.",
+    "registerSubtitle": "Etwas Startkapital, ein Rucksack und jede Menge Städte voller zwielichtiger Gelegenheiten.",
     "login": "E-Mail oder Name",
     "email": "E-Mail",
     "username": "Dealername",
@@ -233,7 +233,7 @@
     "speed": "Tempo",
     "bought": "{{name}} gekauft",
     "activated": "Du fährst jetzt {{name}}",
-    "noVehicle": "Du hast kein Fahrzeug. Ohne Auto bleiben dir Rucksack (60 VE) und Bahn.",
+    "noVehicle": "Du hast kein Fahrzeug. Ohne Auto bleiben dir Rucksack und Bahn.",
     "consumption": "Verbrauch",
     "hide": "Versteck"
   },
