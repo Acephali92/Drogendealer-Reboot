@@ -67,6 +67,10 @@ export interface Summary {
       vehicles: Record<string, number>;
       everBelowShare: number;
       recoveredShare: number;
+      /** nur dauerhaft Abgestürzte: Endvermögen (Median, P25, P75) */
+      nwFinalMedianEur: number;
+      nwFinalP25Eur: number;
+      nwFinalP75Eur: number;
     }
   >;
   market: { priceRatioMean: number; priceRatioMin: number; priceRatioMax: number; scarceShareMean: number; volumePerDayEur: number; topMarkets: Array<{ key: string; volumeEur: number; priceRatio: number; scarce: number }>; goodShare: Record<string, number> };
@@ -247,7 +251,7 @@ function crashStats(results: SeedResult[]): Summary['crashes'] {
     const crashed = cs.filter((c) => c.day !== null);
     const days = crashed.map((c) => c.day!);
     const vehicles: Record<string, number> = {};
-    for (const c of crashed) vehicles[c.maxBustVehicle ?? 'Bahn/keine Beschlagnahme'] = (vehicles[c.maxBustVehicle ?? 'Bahn/keine Beschlagnahme'] ?? 0) + 1;
+    for (const c of crashed) vehicles[c.maxBustVehicle ?? 'Bahn'] = (vehicles[c.maxBustVehicle ?? 'Bahn'] ?? 0) + 1;
     const ever = cs.filter((c) => c.everBelow);
     out[id] = {
       n: cs.length,
@@ -261,6 +265,9 @@ function crashStats(results: SeedResult[]): Summary['crashes'] {
       vehicles,
       everBelowShare: r3(ever.length / cs.length),
       recoveredShare: ever.length ? r3(ever.filter((c) => c.day === null).length / ever.length) : 0,
+      nwFinalMedianEur: crashed.length ? Math.round(quantile(crashed.map((c) => c.nwFinalEur), 0.5)) : 0,
+      nwFinalP25Eur: crashed.length ? Math.round(quantile(crashed.map((c) => c.nwFinalEur), 0.25)) : 0,
+      nwFinalP75Eur: crashed.length ? Math.round(quantile(crashed.map((c) => c.nwFinalEur), 0.75)) : 0,
     };
   }
   return out;
@@ -337,13 +344,13 @@ export function toMarkdown(s: Summary): string {
   L.push('');
   L.push('**Abstürze unter Startkapital [gemessen]** (Diagnose B-13, alle Spieler: dauerhaft = bis Laufende nicht mehr darüber; „durch Kontrolle“ = Beschlagnahme am Absturztag oder Vortag)');
   L.push('');
-  L.push('| Profil | n | dauerhaft abgestürzt | davon durch Kontrolle | Absturztag Median (P25–P75) | NW am Vortag Median € | größter Beschlagnahme-Verlust (Median, Anteil NW) | Fahrzeug beim größten Verlust | je unter Startkapital | davon erholt |');
-  L.push('|---|---:|---:|---:|---|---:|---:|---|---:|---:|');
+  L.push('| Profil | n | dauerhaft abgestürzt | davon durch Kontrolle | Absturztag Median (P25–P75) | NW am Vortag Median € | größter Beschlagnahme-Verlust (Median, Anteil NW) | Fahrzeug beim größten Verlust | je unter Startkapital | davon erholt | Endvermögen der Abgestürzten € (Median, P25–P75) |');
+  L.push('|---|---:|---:|---:|---|---:|---:|---|---:|---:|---|');
   for (const id of ['A', 'B', 'C', 'D', 'E']) {
     const c = s.crashes?.[id];
     if (!c) continue;
     const veh = Object.entries(c.vehicles).sort((a, b) => b[1] - a[1]).map(([v, k]) => `${v} ${k}`).join(', ') || '–';
-    L.push(`| ${id} | ${c.n} | ${c.crashed} | ${Math.round(c.byControlShare * 100)} % | ${c.crashed ? `${c.dayMedian} (${c.dayP25}–${c.dayP75})` : '–'} | ${c.crashed ? fmt(c.nwBeforeMedianEur) : '–'} | ${c.crashed ? Math.round(c.maxBustShareMedian * 100) + ' %' : '–'} | ${veh} | ${Math.round(c.everBelowShare * 100)} % | ${Math.round(c.recoveredShare * 100)} % |`);
+    L.push(`| ${id} | ${c.n} | ${c.crashed} | ${Math.round(c.byControlShare * 100)} % | ${c.crashed ? `${c.dayMedian} (${c.dayP25}–${c.dayP75})` : '–'} | ${c.crashed ? fmt(c.nwBeforeMedianEur) : '–'} | ${c.crashed ? Math.round(c.maxBustShareMedian * 100) + ' %' : '–'} | ${veh} | ${Math.round(c.everBelowShare * 100)} % | ${Math.round(c.recoveredShare * 100)} % | ${c.crashed ? `${fmt(c.nwFinalMedianEur)} (${fmt(c.nwFinalP25Eur)}–${fmt(c.nwFinalP75Eur)})` : '–'} |`);
   }
   L.push('');
   L.push('**Markt und Geldmenge [gemessen]**');

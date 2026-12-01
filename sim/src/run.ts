@@ -80,6 +80,7 @@ export interface CrashInfo {
   maxBustVehicle: string | null;
   /** Nettovermögen am Tag vor dem Absturz (€), null ohne Absturz */
   nwBeforeCrashEur: number | null;
+  nwFinalEur: number;
 }
 
 export interface SeedResult {
@@ -233,7 +234,7 @@ export function runSeed(p: Params, pr: Proposals, sc: Scenario, seed: string): S
         const byControl = day !== null && pl.bustLog.some((b) => b.t >= (day - 2) * w.tpd && b.t < day * w.tpd);
         const hist = nwPrevDay.get(pl.id) ?? [];
         const nwBeforeCrashEur = day !== null && day >= 2 ? Math.round((hist[day - 2] ?? start) / 100) : day !== null ? start / 100 : null;
-        return { day, byControl, everBelow: everBelow.has(pl.id), maxBustShare, maxBustVehicle, nwBeforeCrashEur };
+        return { day, byControl, everBelow: everBelow.has(pl.id), maxBustShare, maxBustVehicle, nwBeforeCrashEur, nwFinalEur: Math.round(w.networth(pl) / 100) };
       }),
     },
     market: { dailyPriceRatio, dailyScarce, dailyVolumeCt, perMarket },
