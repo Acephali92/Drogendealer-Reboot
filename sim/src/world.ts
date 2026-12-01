@@ -185,6 +185,22 @@ export interface Player {
   loans: number;
   papersHits: number;
   lastConfiscationTick: number;
+  /** Diagnose B-13: jede Beschlagnahme (reine Messung, beeinflusst den Ablauf nicht) */
+  bustLog: BustRecord[];
+}
+
+/** Diagnose B-13: eine Kontrolle mit Beschlagnahme (ADR-023). */
+export interface BustRecord {
+  t: number;
+  /** beschlagnahmte Ware zu P_base, ct */
+  goodsCt: number;
+  /** beschlagnahmtes Schwarzgeld, ct */
+  cashCt: number;
+  nwBefore: number;
+  nwAfter: number;
+  vehicle: string | null;
+  /** Bestechung versucht und gescheitert */
+  bribeFailed: boolean;
 }
 
 export class World {
@@ -289,6 +305,7 @@ export class World {
       loans: 0,
       papersHits: 0,
       lastConfiscationTick: -1e9,
+      bustLog: [],
     };
     this.players.push(pl);
     return pl;
@@ -658,6 +675,7 @@ export class World {
       // EV: Bestechen kostet C_b sicher; bei Misserfolg ist zusätzlich der Rest weg
       else if (pl.profile.bribe === 'ev') tryBribe = b.bribeCost + (1 - b.bribeChance) * (atStake - b.bribeCost) < atStake;
     }
+    const nwBefore = this.networth(pl);
     if (tryBribe) {
       pl.cash -= b.bribeCost;
       this.book(pl, 'bribe', b.bribeCost);
@@ -666,12 +684,14 @@ export class World {
         return;
       }
     }
+    const cashLost = pl.cash;
     pl.confiscatedCt += b.cargoBaseValue;
     pl.lots.clear();
     pl.confiscatedCashCt += pl.cash;
     this.book(pl, 'confiscation', pl.cash);
     pl.cash = 0;
     pl.lastConfiscationTick = this.t;
+    pl.bustLog.push({ t: this.t, goodsCt: b.cargoBaseValue, cashCt: cashLost, nwBefore, nwAfter: this.networth(pl), vehicle: trip.vehicle ?? pl.active, bribeFailed: tryBribe });
     this.addHeat(pl, trip.to, (H) => Math.min(this.p.heat.max, H + this.p.travel.heat_on_bust));
     if (pl.trip) pl.trip.plan = null;
   }
