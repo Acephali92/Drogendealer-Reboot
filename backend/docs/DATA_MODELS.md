@@ -76,6 +76,25 @@ Prisma kann diese Elemente nicht ausdrücken. Sie stehen deshalb nur in den Migr
   | `NPC`   | `from`, `to`, `q`, `margin`, `theta`, `f`, `k`     |                         |
   | `TRADE` | `q`, `l_handel`, `spread`                          | `refId` Pflicht (CHECK) |
 
+- **Bedeutung der Schlüssel.** Damit lässt sich jede Zeile eindeutig nachrechnen (Abstimmung mit Agent 5). `"<stadt>/<ware>"` ist die Entität aus Slugs, `seed` der Server-Seed (TD-023):
+
+  | Ursache | Schlüssel                        | Bedeutung                                                                                                                 |
+  | ------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+  | `EVENT` | `u`                              | `uniform(seed, tick, "<stadt>/<ware>", 0)`, die Ziehung, die das Ereignis bestimmt hat (F-ECO-09)                         |
+  | `EVENT` | `event`                          | Schlüssel aus `[events.*]`                                                                                                |
+  | `EVENT` | `shock`                          | **Faktor** `stock_shock` des Ereignisses. Die Bestandsänderung durch den Schock ist `newStock − oldStock` derselben Zeile |
+  | `EVENT` | `duration`                       | Dauer in Ticks (= `newEventTicksLeft` der Zeile)                                                                          |
+  | `TICK`  | `S_before`                       | Bestand, der in `stockStep` (F-ECO-04) eingeht, also **nach** einem Ereignisschock im selben Tick                         |
+  | `TICK`  | `S_target`                       | `targetStock(p, stadt, ware, mods)` inkl. Angebotsmultiplikator M_s des aktiven Ereignisses (F-ECO-03)                    |
+  | `TICK`  | `z`                              | `normal(seed, tick, "<stadt>/<ware>", 1)` (F-GLB-02)                                                                      |
+  | `TICK`  | `x_before`, `x_after`            | Rauschen vor und nach `noiseStep` (F-ECO-05)                                                                              |
+  | `NPC`   | `k`                              | die zu diesem Tick gültige NPC-Intensität (F-NPC-04)                                                                      |
+  | `NPC`   | `theta`                          | Schwelle θ **inklusive** km-Aufschlag, nicht nur θ₀ (F-NPC-01)                                                            |
+  | `NPC`   | `from`, `to`, `q`, `margin`, `f` | Route, Menge und Kennzahlen des Flusses nach F-NPC-01 (Schreibweg mit T-506)                                              |
+  | `TRADE` | `q`, `l_handel`, `spread`        | Ordermenge, Handelslevel und Spread nach F-TRD-03 (Schreibweg mit T-106)                                                  |
+
+  Die Werte kommen direkt aus `marketTickSteps()` (`src/domain/economy.ts`), Floats als JSON in kürzester exakter Darstellung.
+
 - **Schreibschutz:**
   - `UPDATE`/`DELETE` werfen `restrict_violation`.
   - `TRUNCATE` braucht `app.allow_truncate = 'on'`. Das setzt nur `truncateAll()` in den Tests, transaktionslokal.
