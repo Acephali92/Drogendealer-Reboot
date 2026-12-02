@@ -209,6 +209,7 @@ export interface MarketEventStart {
   readonly event: string;
   /** The uniform draw U(seed, t, "<city>/<good>", 0) that selected the event. */
   readonly u: number;
+  /** The factor stock_shock of the event (not a difference; that is stockAfterShock − stock before). */
   readonly shock: number;
   readonly duration: number;
   /** Stock right after the shock, before the tick step (F-ECO-04). */
@@ -217,10 +218,15 @@ export interface MarketEventStart {
 
 /** The intermediate values of one market tick (names as in verify.py, journal detail TICK). */
 export interface MarketTickStep {
+  /** Stock entering stockStep (F-ECO-04), i.e. AFTER an event shock in the same tick. */
   readonly S_before: number;
+  /** targetStock(p, city, good, mods) including M_s of the active event (F-ECO-03). */
   readonly S_target: number;
+  /** Noise before noiseStep (F-ECO-05). */
   readonly x_before: number;
+  /** normal(seed, tick, "<city>/<good>", 1) (F-GLB-02). */
   readonly z: number;
+  /** Noise after noiseStep. */
   readonly x_after: number;
 }
 

@@ -98,6 +98,53 @@ def tick_trajectory(v, cid: str, g: str) -> list[dict]:
     return out
 
 
+def laundering(v) -> dict:
+    """Money laundering, controls, loan shark and professions (T-121), unrounded from verify.py."""
+    amounts = [1, 99_999, 150_000, 1_000_000, 5_000_000, 100_000_000, 500_000_000, 2_000_000_000]
+    gambling = [
+        {"x": x, "L": L, "used": used, "u": u, **v.gambling(x, L, used, u)}
+        for x in amounts for L in (0, 5, 20) for used in (0, 150_000) for u in (0.0, 0.5, 0.969025, 0.999999)
+    ]
+    tiers = [
+        {"tier": t, "x": x, "L": L, "used": used, **v.tier_wash(t, x, L, used)}
+        for t in ("strawman", "shell", "foundation") for x in amounts for L in (0, 2, 10, 15, 20)
+        for used in (0, 900_000)
+    ]
+    k = v.P["loan_shark"]
+    repay_total = v.round_half_up(k["amount"] * k["repay_factor"])
+    loans = [{"revenue": e, "outstanding_before": o, **v.loan_shark_repay(e, o)}
+             for e in (0, 1, 99, 100_000, 3_333_333) for o in (0, 1, 50_000, repay_total)]
+    eligible = [{"vehicles": ve, "weapons": w, "cash": c, "bank": b, "open": op,
+                 "eligible": v.loan_shark_eligible(ve, w, c, b, op)}
+                for ve in (0, 1, 2) for w in (0, 1) for c in (0, 15_000, 19_999, 20_000)
+                for b in (0, 4_999, 5_000) for op in (False, True)]
+    busts = []
+    for cargo in ({}, {"kokain": 200}, {"gras": 37, "kokain": 3, "pilze": 11}):
+        for police in (0.0, 0.35, 0.8):
+            for L in (0, 4, 20):
+                for cash in (0, 500_000, 2_000_000):
+                    b = v.bust(cargo, police, L, cash)
+                    busts.append({"cargo": cargo, "police": police, "L": L, "cash": cash, **b})
+    return {
+        "gambling": gambling,
+        "tiers": tiers,
+        "tiers_available": {str(L): v.tiers_available(L) for L in range(0, 21)},
+        "papers": [{"credits": c, **v.papers_event(c)} for c in (0, 1, 3, 950_000_000, 123_456_789)],
+        "loan_repay_total": repay_total,
+        "loan_repay": loans,
+        "loan_eligible": eligible,
+        "bust": busts,
+        "risk_over": [{"p": p, "ticks": n, "value": v.risk_over(p, n)}
+                      for p in (0.0, 0.00108, 0.009, 0.5) for n in (1, 144, 1_008)],
+        "level": [{"xp": xp, "level": v.level(xp), "xp_for_level": v.xp_for_level(min(xp, 20))}
+                  for xp in (0, 99, 100, 2_500, 9_999, 10_000, 39_999, 40_000, 10**9)],
+        "xp_finanzen": [{"washed": w, "xp": v.xp_gain("finanzen", washed_ct=w)}
+                        for w in (0, 99, 100, 864_000, 150_000_000)],
+        "xp_handel": [{"volume": w, "xp": v.xp_gain("handel", volume_ct=w)}
+                      for w in (0, 1_126_303, 99_999_999)],
+    }
+
+
 def formulas(v) -> dict:
     """Unrounded reference values of the economy and trade formulas (T-103)."""
     eco = v.ECO
@@ -173,6 +220,7 @@ def formulas(v) -> dict:
                       for lam in (eco["reversion_rate"], 0.01, 0.5, 0.9)],
         "stock_after": [{"S0": s0, "S_target": 1_000.0, "ticks": n, "S": v.stock_after(s0, 1_000.0, n)}
                         for s0 in (1.0, 500.0, 5_000.0) for n in (0, 1, 34, 144)],
+        "laundering": laundering(v),
         "ticks": {"seed": TICK_SEED, "count": TICK_COUNT,
                   "markets": [{"city": cid, "good": g, "initial_stock": v.target_stock(cid, g),
                                "snapshots": tick_trajectory(v, cid, g)} for cid, g in TICK_MARKETS]},

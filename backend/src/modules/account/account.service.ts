@@ -5,6 +5,7 @@ import { verifyPassword } from '../../lib/password.js';
 import { serialize } from '../../lib/serialize.js';
 import { setJournalContext } from '../journal/context.js';
 import { currentTick } from '../world/world-clock.js';
+import { forfeitOpenLoan } from '../laundering/loan-shark.service.js';
 import { bookMoney } from '../money/ledger.js';
 
 const slug = { select: { slug: true } } as const;
@@ -47,6 +48,10 @@ export async function exportAccountData(prisma: PrismaClient, userId: string) {
           clanInvites: { orderBy: { createdAt: 'asc' } },
           sentClanInvites: { orderBy: { createdAt: 'asc' } },
           clanTreasuryTxs: { orderBy: { seq: 'asc' } },
+          professions: { orderBy: { field: 'asc' } },
+          launderingEntries: { orderBy: { seq: 'asc' } },
+          loanSharkLoans: { orderBy: { createdAt: 'asc' } },
+          gameEvents: { orderBy: { seq: 'asc' } },
           sentMessages: { orderBy: { createdAt: 'asc' } },
           receivedMessages: { orderBy: { createdAt: 'asc' } },
           notifications: { orderBy: { createdAt: 'asc' } },
@@ -60,7 +65,8 @@ export async function exportAccountData(prisma: PrismaClient, userId: string) {
   return serialize({
     exportedAt: new Date(),
     // 3: journal rows carry seq, tick, correlationId, actorType, actorPlayerId (TD-022).
-    formatVersion: 3,
+    // 4: professions, launderingEntries, loanSharkLoans, gameEvents (T-121).
+    formatVersion: 4,
     account,
     sessions: refreshTokens,
     player,
@@ -143,6 +149,10 @@ async function forfeitPlayer(tx: Prisma.TransactionClient, playerId: string) {
   await tx.vehicle.deleteMany({ where: { playerId } });
   await tx.playerEquipment.deleteMany({ where: { playerId } });
   await tx.playerCityHeat.deleteMany({ where: { playerId } });
+  await tx.playerProfession.deleteMany({ where: { playerId } });
+  await tx.commandLog.deleteMany({ where: { playerId } });
+  // Loan shark: the rest of an open loan is forfeited (F-ML-10, ADR-017); the loan stays for the journal.
+  await forfeitOpenLoan(tx, playerId);
   await tx.notification.deleteMany({ where: { playerId } });
   await tx.message.deleteMany({ where: { recipientId: playerId } });
   await tx.message.updateMany({

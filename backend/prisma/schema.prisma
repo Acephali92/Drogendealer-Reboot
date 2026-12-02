@@ -120,6 +120,13 @@ model Player {
   actedInventoryMoves  InventoryMovement[]       @relation("InventoryMovementActor")
   actedTrades          TradeTransaction[]        @relation("TradeTransactionActor")
   actedClanTreasuryTxs ClanTreasuryTransaction[] @relation("ClanTreasuryTransactionActor")
+  professions          PlayerProfession[]
+  launderingEntries    LaunderingEntry[]         @relation("LaunderingEntryPlayer")
+  actedLaundering      LaunderingEntry[]         @relation("LaunderingEntryActor")
+  gameEvents           GameEvent[]               @relation("GameEventPlayer")
+  actedGameEvents      GameEvent[]               @relation("GameEventActor")
+  loanSharkLoans       LoanSharkLoan[]
+  commands             CommandLog[]
   sentMessages         Message[]                 @relation("MessageSender")
   receivedMessages     Message[]                 @relation("MessageRecipient")
   notifications        Notification[]
@@ -158,6 +165,7 @@ model City {
   travelsFrom   Travel[]            @relation("TravelFrom")
   travelsTo     Travel[]            @relation("TravelTo")
   combats       Combat[]
+  gameEvents    GameEvent[]
 }
 
 /// Handelbare Ware ([goods.*]).
@@ -235,6 +243,8 @@ model WorldTick {
   tradeTransactions        TradeTransaction[]
   clanTreasuryTransactions ClanTreasuryTransaction[]
   marketStateChanges       MarketStateChange[]
+  launderingEntries        LaunderingEntry[]
+  gameEvents               GameEvent[]
 
   @@index([parameterSetHash])
 }
@@ -724,5 +734,149 @@ model TickerEvent {
   data      Json?
   createdAt DateTime @default(now())
 
+  @@index([createdAt])
+}
+
+// ───────────────────────── Geldwäsche, Ereignisse, Kredithai, Befehle (T-121) ─────────────────────────
+
+/// XP je Betätigungsfeld (professions.md §2). Das Level wird nach F-PRF-01 berechnet, nie gespeichert.
+model PlayerProfession {
+  playerId  String
+  /// Feld aus professions.fields (handel, schmuggel, gewalt, produktion, finanzen).
+  field     String
+  xp        Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@id([playerId, field])
+}
+
+/// Direkte Waschstufen (W0, W1, W3, W4; W2 = Betriebe folgt mit T-501).
+enum LaunderingTier {
+  GAMBLING
+  STRAWMAN
+  SHELL
+  FOUNDATION
+}
+
+/// Waschjournal (append-only, G-4): ein Vorgang je Zeile. Dazu gehören zwei MoneyTransaction LAUNDERING
+/// (CASH −cashIn, BANK +bankCredit) mit derselben correlationId.
+model LaunderingEntry {
+  id              String         @id @default(cuid())
+  playerId        String
+  tier            LaunderingTier
+  /// Spieltag ⌊tick / ticks_per_day⌋, Grundlage der Tageslimits.
+  day             Int
+  /// gewünschter Betrag
+  requested       BigInt
+  /// angenommener Betrag x' (vom Bargeld abgebucht)
+  cashIn          BigInt
+  /// Kurs (W0 gewürfelt, sonst fest), in (0, 1]
+  rate            Float
+  /// W0: Ziehung U(seed, tick, "gamble/<spieler>/<n>", 0)
+  roll            Float?
+  /// W0: laufende Nummer n des Glücksspiels des Spielers
+  gambleNumber    Int?
+  bankCredit      BigInt
+  finanzenLevel   Int
+  usedTodayBefore BigInt
+  xpGained        Int
+  createdAt       DateTime       @default(now())
+  /// Journalkopf (TD-022).
+  seq             BigInt         @unique @default(autoincrement())
+  tick            Int            @default(dbgenerated("(journal_context('app.tick'::text))::integer"))
+  correlationId   String         @default(dbgenerated("(journal_context('app.correlation_id'::text))::uuid")) @db.Uuid
+  actorType       ActorType      @default(dbgenerated("(journal_context('app.actor_type'::text))::\"ActorType\""))
+  actorPlayerId   String? // per Trigger aus app.actor_player_id (TD-022)
+
+  player    Player    @relation("LaunderingEntryPlayer", fields: [playerId], references: [id], onDelete: Restrict)
+  actor     Player?   @relation("LaunderingEntryActor", fields: [actorPlayerId], references: [id], onDelete: Restrict)
+  worldTick WorldTick @relation(fields: [tick], references: [tick], onDelete: Restrict)
+
+  @@index([playerId, tier, day])
+  @@index([tier, tick])
+  @@index([correlationId])
+}
+
+/// Zufallsereignisse mit Wahrscheinlichkeit und Wurf (append-only, G-4): Polizeikontrolle, „Papers“.
+enum GameEventType {
+  POLICE_CONTROL
+  PAPERS
+}
+
+model GameEvent {
+  id            String        @id @default(cuid())
+  type          GameEventType
+  playerId      String?
+  cityId        String?
+  /// p der Entscheidung
+  probability   Float
+  /// U(seed, t, e, k) der Entscheidung
+  roll          Float
+  /// roll < probability (CHECK)
+  occurred      Boolean
+  detail        Json?
+  createdAt     DateTime      @default(now())
+  /// Journalkopf (TD-022).
+  seq           BigInt        @unique @default(autoincrement())
+  tick          Int           @default(dbgenerated("(journal_context('app.tick'::text))::integer"))
+  correlationId String        @default(dbgenerated("(journal_context('app.correlation_id'::text))::uuid")) @db.Uuid
+  actorType     ActorType     @default(dbgenerated("(journal_context('app.actor_type'::text))::\"ActorType\""))
+  actorPlayerId String? // per Trigger aus app.actor_player_id (TD-022)
+
+  player    Player?   @relation("GameEventPlayer", fields: [playerId], references: [id], onDelete: Restrict)
+  actor     Player?   @relation("GameEventActor", fields: [actorPlayerId], references: [id], onDelete: Restrict)
+  city      City?     @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  worldTick WorldTick @relation(fields: [tick], references: [tick], onDelete: Restrict)
+
+  @@index([playerId, type])
+  @@index([type, tick])
+  @@index([correlationId])
+}
+
+enum LoanCloseReason {
+  REPAID
+  /// Rest verfällt bei Kontolöschung (ADR-017)
+  FORFEITED
+}
+
+/// Kredithai „Onkel Kredit-Klaus“ (F-ML-10). Auszahlung = MoneyTransaction EMERGENCY_LOAN, Tilgungen =
+/// MoneyTransaction LOAN_REPAYMENT mit refId = id. Invariante L-2: repayTotal − Σ Tilgungen = outstanding.
+model LoanSharkLoan {
+  id          String           @id @default(cuid())
+  playerId    String
+  principal   BigInt
+  repayTotal  BigInt
+  outstanding BigInt
+  openedTick  Int
+  closedTick  Int?
+  closeReason LoanCloseReason?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  player Player @relation(fields: [playerId], references: [id], onDelete: Restrict)
+
+  @@index([playerId])
+}
+
+/// Idempotenz der Spielzüge (C-5, G-11): Header Idempotency-Key je Spieler. Eine Wiederholung liefert
+/// die gespeicherte Antwort, ohne erneute Wirkung.
+model CommandLog {
+  id             String   @id @default(cuid())
+  playerId       String
+  idempotencyKey String
+  /// z. B. "POST /laundering"
+  command        String
+  /// SHA-256 des Request-Bodys: gleicher Schlüssel mit anderem Inhalt wird abgelehnt.
+  requestHash    String
+  statusCode     Int
+  response       Json
+  tick           Int
+  createdAt      DateTime @default(now())
+
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@unique([playerId, idempotencyKey])
   @@index([createdAt])
 }

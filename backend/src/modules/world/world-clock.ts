@@ -26,6 +26,7 @@ import {
 } from '../../domain/index.js';
 import { setJournalContext } from '../journal/context.js';
 import { exactFloat } from '../../lib/float.js';
+import { isDayStart, papersStep } from '../laundering/papers.service.js';
 import { setMarketChangeContext } from './market-journal.js';
 
 /** Runtime of the world: clock, secret seed and the active parameter version. */
@@ -188,6 +189,8 @@ export async function processTick(
 
       // Steps 1 and 2: market events (F-ECO-09) and markets (F-ECO-04/05/06).
       await tickMarkets(tx, params, world, tick);
+      // Step 5: laundering – "Papers" once per game day (F-ML-09, T-121).
+      if (isDayStart(params, tick)) await papersStep(tx, params, world.seed, tick);
 
       await tx.worldTick.update({ where: { tick }, data: { finishedAt: new Date() } });
       return true;

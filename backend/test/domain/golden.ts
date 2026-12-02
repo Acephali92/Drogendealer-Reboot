@@ -80,6 +80,7 @@ export interface GoldenFormulas {
   pick_event: Array<{ u: number; event: string | null }>;
   half_life: Array<{ lambda: number; ticks: number }>;
   stock_after: Array<{ S0: number; S_target: number; ticks: number; S: number }>;
+  laundering: GoldenLaundering;
   ticks: {
     seed: string;
     count: number;
@@ -88,3 +89,59 @@ export interface GoldenFormulas {
 }
 
 export const formulas = golden.formulas;
+
+export interface GoldenLaundering {
+  gambling: Array<{
+    x: number;
+    L: number;
+    used: number;
+    u: number;
+    cap: number;
+    accepted: number;
+    rate: number;
+    credit: number;
+  }>;
+  tiers: Array<{
+    tier: string;
+    x: number;
+    L: number;
+    used: number;
+    accepted: number;
+    credit: number;
+    reason: string;
+  }>;
+  tiers_available: Record<string, string[]>;
+  papers: Array<{ credits: number; p_day: number; p_year: number; confiscated: number }>;
+  loan_repay_total: number;
+  loan_repay: Array<{
+    revenue: number;
+    outstanding_before: number;
+    repay: number;
+    to_player: number;
+    outstanding: number;
+  }>;
+  loan_eligible: Array<{
+    vehicles: number;
+    weapons: number;
+    cash: number;
+    bank: number;
+    open: boolean;
+    eligible: boolean;
+  }>;
+  bust: Array<{
+    cargo: Record<string, number>;
+    police: number;
+    L: number;
+    cash: number;
+    cargo_base_value: number;
+    confiscated_cash: number;
+    bribe_cost: number;
+    bribe_possible: boolean;
+    bribe_chance: number;
+    cash_after_bribe_success: number | null;
+  }>;
+  risk_over: Array<{ p: number; ticks: number; value: number }>;
+  level: Array<{ xp: number; level: number; xp_for_level: number }>;
+  xp_finanzen: Array<{ washed: number; xp: number }>;
+  xp_handel: Array<{ volume: number; xp: number }>;
+}
