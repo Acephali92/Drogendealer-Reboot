@@ -13,8 +13,10 @@ import {
   gamblingDailyCap,
   level,
   LAUNDERING_TIERS,
+  tickStartMs,
   tierWash,
   uniform,
+  xpForLevel,
   xpGain,
   type FixedTier,
   type GameParameters,
@@ -58,7 +60,12 @@ function tierCap(params: GameParameters, tier: LaunderingTier, lFin: number): bi
 }
 
 /** GET /laundering: every direct tier with unlock state, rate, limits and today's usage. */
-export async function getLaunderingOverview(prisma: PrismaClient, params: GameParameters, playerId: string) {
+export async function getLaunderingOverview(
+  prisma: PrismaClient,
+  params: GameParameters,
+  world: WorldRuntime,
+  playerId: string,
+) {
   const [player, xp, tick] = await Promise.all([
     prisma.player.findUniqueOrThrow({ where: { id: playerId }, select: { cash: true, bank: true } }),
     professionXp(prisma, playerId, 'finanzen'),
@@ -91,7 +98,17 @@ export async function getLaunderingOverview(prisma: PrismaClient, params: GamePa
         };
       }),
   );
-  return { day, cash: player.cash, bank: player.bank, finanzen: { xp, level: lFin }, tiers };
+  // Countdown for the UI (Agent 4): the daily caps reset at the start of the next game day.
+  const nextDayAt = new Date(tickStartMs(world.clock, (day + 1) * params.meta.ticks_per_day));
+  const xpForNextLevel = lFin < params.professions.level_max ? xpForLevel(params, lFin + 1) : null;
+  return {
+    day,
+    nextDayAt,
+    cash: player.cash,
+    bank: player.bank,
+    finanzen: { xp, level: lFin, xpForNextLevel },
+    tiers,
+  };
 }
 
 export interface LaunderResult {

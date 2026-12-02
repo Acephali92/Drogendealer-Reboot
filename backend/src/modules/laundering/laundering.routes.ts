@@ -17,7 +17,7 @@ const launderSchema = z.object({ tier: z.enum(LAUNDERING_TIERS), amount: cents }
 /** Laundering and loan shark (T-121, ADR-023). Registered inside the authenticated scope. */
 const launderingRoutes: FastifyPluginAsync = async (app) => {
   app.get('/laundering', async (request) =>
-    serialize(await getLaunderingOverview(app.prisma, app.gameParams, request.user.pid)),
+    serialize(await getLaunderingOverview(app.prisma, app.gameParams, app.world, request.user.pid)),
   );
 
   app.post('/laundering', async (request, reply) => {

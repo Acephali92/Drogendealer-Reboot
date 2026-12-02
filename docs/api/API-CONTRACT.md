@@ -171,7 +171,8 @@ Regeln: `docs/game-design/money-laundering.md` (F-ML-05/07/08/10). Geld wie übe
 ### GET `/laundering`
 
 ```json
-{ "day": 12, "cash": "250000", "bank": "90000", "finanzen": { "xp": 1500, "level": 3 },
+{ "day": 12, "nextDayAt": "2026-12-02T00:00:00.000Z", "cash": "250000", "bank": "90000",
+  "finanzen": { "xp": 1500, "level": 3, "xpForNextLevel": 1600 },
   "tiers": [ { "key": "gambling", "tier": 0, "name": "Spielhölle …", "minLevel": 0, "unlocked": true,
                "rate": null, "rateMin": 0.7, "rateMax": 1, "minAmount": "0",
                "dailyCap": "500000", "usedToday": "150000", "remainingToday": "350000" }, … ] }
@@ -179,6 +180,8 @@ Regeln: `docs/game-design/money-laundering.md` (F-ML-05/07/08/10). Geld wie übe
 
 - **Reihenfolge der Stufen:** `gambling`, `strawman`, `shell`, `foundation`.
 - **`day`** ist der Spieltag ⌊tick / ticks_per_day⌋. Die Tageslimits gelten je Spieltag, nicht je Kalendertag.
+- **`nextDayAt`** ist der Beginn des nächsten Spieltags (ISO). Dann erneuern sich die Tageslimits; gedacht für einen Countdown.
+- **`finanzen.xpForNextLevel`** ist die XP-Schwelle des nächsten Finanzen-Levels (F-PRF-01), `null` auf dem Höchstlevel.
 - **Kurs:** Bei W0 (`gambling`) wird er je Vorgang gewürfelt, deshalb kommen nur `rateMin` und `rateMax`. Die anderen Stufen haben einen festen `rate`.
 
 ### POST `/laundering`

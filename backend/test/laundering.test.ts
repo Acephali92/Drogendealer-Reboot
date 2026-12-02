@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { gamblingRate, uniform, xpForLevel } from '../src/domain/index.js';
-import { resolvePoliceControl } from '../src/modules/laundering/control.service.js';
+import { exactFloat } from '../src/lib/float.js';
+import { recordGameEvent, resolvePoliceControl } from '../src/modules/laundering/control.service.js';
 import { repayLoanFromRevenue } from '../src/modules/laundering/loan-shark.service.js';
 import { bookMoney } from '../src/modules/money/ledger.js';
 import { processTick, type WorldRuntime } from '../src/modules/world/world-clock.js';
@@ -14,6 +15,7 @@ import {
   createEquipmentType,
   createUser,
   inJournal,
+  setMarket,
   startTick,
 } from './fixtures.js';
 
@@ -106,7 +108,13 @@ describe('GET /laundering', () => {
     const res = await api('GET', '/laundering', u.token);
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(body).toMatchObject({ day: 0, finanzen: { xp: 0, level: 0 } });
+    expect(body).toMatchObject({
+      day: 0,
+      finanzen: { xp: 0, level: 0, xpForNextLevel: xpForLevel(app.gameParams, 1) },
+    });
+    // Daily caps reset at the start of the next game day (Agent 4: countdown).
+    const dayMs = app.gameParams.meta.ticks_per_day * app.world.clock.tickLengthMs;
+    expect(Date.parse(body.nextDayAt)).toBe(app.world.clock.epochMs + dayMs);
     expect(body.tiers.map((t: { key: string; unlocked: boolean }) => [t.key, t.unlocked])).toEqual([
       ['gambling', true],
       ['strawman', false],
@@ -274,6 +282,42 @@ describe('POST /laundering', () => {
       );
     await expect(insert(1.2, 100n)).rejects.toThrow(/LaunderingEntry_rate_range/);
     await expect(insert(0.9, 101n)).rejects.toThrow(/LaunderingEntry_amounts/);
+  });
+});
+
+describe('raw-SQL write paths are fail-closed (TD-022/TD-024, Agent 1)', () => {
+  it('rejects LaunderingEntry, GameEvent and market updates without journal context', async () => {
+    const u = await createUser(app);
+    const city = await createCity(app, 'berlin');
+    // LaunderingEntry: the journal head comes from the context only.
+    await expect(
+      app.prisma.$executeRaw`
+        INSERT INTO "LaunderingEntry" ("id", "playerId", "tier", "day", "requested", "cashIn", "rate",
+          "bankCredit", "finanzenLevel", "usedTodayBefore", "xpGained")
+        VALUES (gen_random_uuid()::text, ${u.playerId}, 'STRAWMAN', 0, 100, 100, 0.88, 88, 2, 0, 1)`,
+    ).rejects.toThrow(/JOURNAL_CONTEXT_MISSING/);
+    // GameEvent via the building block, without setJournalContext.
+    await expect(
+      app.prisma.$transaction((tx) =>
+        recordGameEvent(tx, {
+          type: 'POLICE_CONTROL',
+          playerId: u.playerId,
+          cityId: city.id,
+          probability: 0.5,
+          roll: 0.1,
+        }),
+      ),
+    ).rejects.toThrow(/JOURNAL_CONTEXT_MISSING/);
+    // Market state written raw as in the tick job: without cause and context the trigger refuses.
+    const gras = await createCommodity(app, 'gras');
+    const market = await setMarket(app, city.id, gras.id, 500);
+    await expect(
+      app.prisma
+        .$executeRaw`UPDATE "MarketState" SET "stock" = ${exactFloat(499.5)} WHERE "id" = ${market.id}`,
+    ).rejects.toThrow(/MARKET_CONTEXT_MISSING/);
+    expect(await app.prisma.launderingEntry.count()).toBe(0);
+    expect(await app.prisma.gameEvent.count()).toBe(0);
+    // PlayerCityHeat (addHeat) is state, not a journal: it needs no context by design.
   });
 });
 
