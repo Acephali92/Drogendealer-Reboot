@@ -66,6 +66,28 @@ async function setCash(playerId: string, target: bigint) {
   );
 }
 
+/**
+ * Floats of game state are read raw: Prisma 6 model reads round them to ~16 significant digits
+ * (TD-023), which made an exact comparison flaky depending on the random player id.
+ */
+async function launderingFloats(playerId: string) {
+  const [row] = await app.prisma.$queryRaw<{ rate: number; roll: number | null }[]>`
+    SELECT "rate", "roll" FROM "LaunderingEntry" WHERE "playerId" = ${playerId} ORDER BY "seq" LIMIT 1`;
+  return row!;
+}
+
+async function heatOf(playerId: string, cityId: string): Promise<number> {
+  const [row] = await app.prisma.$queryRaw<{ heat: number }[]>`
+    SELECT "heat" FROM "PlayerCityHeat" WHERE "playerId" = ${playerId} AND "cityId" = ${cityId}`;
+  return row!.heat;
+}
+
+async function eventFloats(id: string) {
+  const [row] = await app.prisma.$queryRaw<{ probability: number; roll: number }[]>`
+    SELECT "probability", "roll" FROM "GameEvent" WHERE "id" = ${id}`;
+  return row!;
+}
+
 async function expectMoneyJournalConsistent(playerId: string) {
   const p = await app.prisma.player.findUniqueOrThrow({ where: { id: playerId } });
   const sums = await app.prisma.moneyTransaction.groupBy({
@@ -134,7 +156,7 @@ describe('POST /laundering', () => {
       bankCredit: credit,
       gambleNumber: 1,
     });
-    expect(entry.roll).toBe(u1);
+    expect(await launderingFloats(u.playerId)).toEqual({ rate, roll: u1 });
     const money = await app.prisma.moneyTransaction.findMany({
       where: { playerId: u.playerId, reason: 'LAUNDERING' },
       orderBy: { seq: 'asc' },
@@ -370,12 +392,10 @@ describe('police control (F-TRV-06)', () => {
     expect(await app.prisma.inventoryLot.count({ where: { playerId: u.playerId } })).toBe(0);
     const moves = await app.prisma.inventoryMovement.findMany({ where: { reason: 'CONFISCATION' } });
     expect(moves.map((m) => [m.delta, m.quantityAfter, m.refId])).toEqual([[-200, 0, r.eventId]]);
-    const heat = await app.prisma.playerCityHeat.findUniqueOrThrow({
-      where: { playerId_cityId: { playerId: u.playerId, cityId: city.id } },
-    });
-    expect(heat.heat).toBe(app.gameParams.travel.heat_on_bust);
+    expect(await heatOf(u.playerId, city.id)).toBe(app.gameParams.travel.heat_on_bust);
     const event = await app.prisma.gameEvent.findUniqueOrThrow({ where: { id: r.eventId } });
-    expect(event).toMatchObject({ type: 'POLICE_CONTROL', probability: 0.3, roll: 0.1, occurred: true });
+    expect(event).toMatchObject({ type: 'POLICE_CONTROL', occurred: true });
+    expect(await eventFloats(r.eventId)).toEqual({ probability: 0.3, roll: 0.1 });
     await expectMoneyJournalConsistent(u.playerId);
   });
 
@@ -434,7 +454,8 @@ describe('"Papers" in the tick job (F-ML-09)', () => {
     await processTick(app.prisma, app.gameParams, world(miss), day);
     let events = await app.prisma.gameEvent.findMany({ where: { type: 'PAPERS' } });
     expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({ occurred: false, tick: day, probability: p, actorType: 'SYSTEM' });
+    expect(events[0]).toMatchObject({ occurred: false, tick: day, actorType: 'SYSTEM' });
+    expect(await eventFloats(events[0]!.id)).toEqual({ probability: p, roll: roll(miss, day) });
     const bankBefore = (await app.prisma.player.findUniqueOrThrow({ where: { id: u.playerId } })).bank;
     expect(await processTick(app.prisma, app.gameParams, world(miss), day + 1)).toBe(true);
     expect(await app.prisma.gameEvent.count({ where: { type: 'PAPERS' } })).toBe(1); // not a day boundary
@@ -446,10 +467,7 @@ describe('"Papers" in the tick job (F-ML-09)', () => {
     expect((await app.prisma.player.findUniqueOrThrow({ where: { id: u.playerId } })).bank).toBe(
       bankBefore - confiscated,
     );
-    const heat = await app.prisma.playerCityHeat.findUniqueOrThrow({
-      where: { playerId_cityId: { playerId: u.playerId, cityId: city.id } },
-    });
-    expect(heat.heat).toBe(app.gameParams.laundering.tiers.foundation.papers_heat);
+    expect(await heatOf(u.playerId, city.id)).toBe(app.gameParams.laundering.tiers.foundation.papers_heat);
     await expectMoneyJournalConsistent(u.playerId);
   });
 });
