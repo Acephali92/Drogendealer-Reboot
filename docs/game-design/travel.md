@@ -114,6 +114,8 @@ Basiswert der Ladung $V = \sum q_i \cdot P_{base,i}$. Der Spieler wählt:
 - Gelingt die Bestechung, behält der Spieler Ladung und $B - C_b$.
 - Bei jeder Beschlagnahme: $H_{Ziel} \mathrel{+}= 30$. Die Reise wird fortgesetzt (mit leerem Laderaum).
 - Bestechung ist nur aus **mitgeführtem** Bargeld möglich, nicht vom Bankkonto.
+- Bestechungswurf: Erfolg, wenn $U(\text{seed}, t_K, \texttt{bribe/<reise>}, j) < p_b$; $t_K$ = Tick der Kontrolle,
+  `<reise>` = Reise-ID, $j$ = Segment der Kontrolle aus dem Kontrollplan (F-TRV-04).
 - Beschlagnahmtes Geld und beschlagnahmte Ware verlassen das Spiel (Geldsenke) und werden im Journal festgehalten.
 - Ausweg nach einer Beschlagnahme: Das Bankkonto darf für den Wareneinkauf genutzt werden ([trade.md](trade.md)).
   Wer gar nichts mehr hat, kann den Kredithai nutzen (F-ML-10).
