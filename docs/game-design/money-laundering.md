@@ -125,6 +125,15 @@ x' = \min(x,\; \text{cap} - \text{heute\_genutzt}), \qquad \text{Gutschrift} = \
 
 Ab Finanzen L2. Sofortige Gutschrift, kein Entdeckungsrisiko. Brücke zwischen Glücksspiel und erstem Betrieb.
 
+**Gemeinsame Regeln für die Direktwäsche (W0, W1, W3, W4)**
+
+- **Nur in einer Stadt:** Direkt waschen kann ein Spieler nur, wenn er nicht auf Reise ist. Wer Bargeld vor
+  einer Kontrolle sichern will, muss das vor der Abfahrt tun (Entscheidung User, T-121). Betriebe (W2) waschen
+  davon unabhängig automatisch pro Tick.
+- **„Heute“** ist der Spieltag $\lfloor t / \texttt{ticks\_per\_day} \rfloor$ der Weltuhr; die Tageszähler je Stufe
+  beginnen bei jedem Tageswechsel neu.
+- **Finanzen-XP** (F-PRF-02) zählen auf den angenommenen Betrag $x'$, nicht auf die Gutschrift.
+
 **F-ML-06 – Folgen einer Entdeckung**
 
 - Beschlagnahme aller Gutschriften dieses Betriebs aus den letzten 144 Ticks (vom Weißgeld).
@@ -134,10 +143,11 @@ Ab Finanzen L2. Sofortige Gutschrift, kein Entdeckungsrisiko. Brücke zwischen G
 
 **F-ML-07 – Glücksspiel „Spielhölle Zum Goldenen Zufall“ (Stufe W0)**
 
-Jederzeit und ab Spielbeginn verfügbar, in jeder Stadt. Jeder Vorgang $n$ würfelt einen eigenen Kurs:
+Ab Spielbeginn in jeder Stadt verfügbar (nicht auf Reisen). Jeder Vorgang würfelt einen eigenen Kurs; $n$ ist die
+laufende Nummer der Glücksspiel-Vorgänge dieses Spielers, beginnend bei 1:
 
 ```math
-r = r_{min} + (r_{max} - r_{min}) \cdot U(\text{seed}, t, \texttt{gamble/<spieler>/<n>}, 0), \qquad \mathbb{E}[r] = \frac{r_{min} + r_{max}}{2} = 0{,}70
+r = r_{min} + (r_{max} - r_{min}) \cdot U(\text{seed}, t, \texttt{gamble/<spieler>/<n>}, 0), \qquad \mathbb{E}[r] = \frac{r_{min} + r_{max}}{2} = 0{,}85
 ```
 
 ```math
@@ -160,14 +170,15 @@ nutzbar (W0 und W1 verschwinden nicht).
 
 **F-ML-09 – „Diskretistan-Papers“ (Risiko der Stufe W4)**
 
-Einmal täglich wird für jeden Spieler mit W4-Gutschriften in den letzten 4 320 Ticks gewürfelt
-($U(\text{seed}, t, \texttt{papers/<spieler>}, 0) < p_P$). Bei einer Enthüllung:
+Einmal täglich, im Tick des Tageswechsels ($t \equiv 0 \bmod 144$), wird für jeden Spieler mit W4-Gutschriften in den
+letzten 4 320 Ticks gewürfelt ($U(\text{seed}, t, \texttt{papers/<spieler>}, 0) < p_P$). Bei einer Enthüllung:
 
 ```math
 \text{Beschlagnahme} = \min\big(\text{Weißgeld},\; \lceil r_P \cdot \textstyle\sum \text{W4-Gutschriften der letzten 30 Tage} \rceil\big)
 ```
 
-Höchstens bis zum Kontostand 0, keine Schuld. Heat +40 in der Stadt, in der sich der Spieler befindet; die
+Höchstens bis zum Kontostand 0, keine Schuld. Heat +40 in der Stadt, in der sich der Spieler befindet; ist er
+auf Reise, in der Zielstadt der Reise (wie bei F-TRV-06). Die
 Enthüllung erscheint als satirische Schlagzeile im Ereignis-Ticker.
 
 **F-ML-10 – Kredithai „Onkel Kredit-Klaus“ (Notkredit)**
