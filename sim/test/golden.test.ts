@@ -13,7 +13,7 @@ import { availability, bust, controlProbability, distance, fuelCost, heatDecay, 
 import { loadParams, paramsAvailable, REPO_ROOT } from '../src/params.js';
 import { normal, uniform } from '../src/rng.js';
 import { handoverRun, npcEquilibrium, npcRouteFlow } from '../src/model/npc.js';
-import { dailyCap, gamblingRate, loanShark, loanSharkEligible, loanSharkRepay, papersConfiscation, tiers, wash as washTier } from '../src/model/laundering.js';
+import { dailyCap, gamblingRate, loanShark, loanSharkEligible, loanSharkRepay, loanSharkRepayTotal, papersConfiscation, tiers, wash as washTier } from '../src/model/laundering.js';
 
 // SIM_GOLDEN setzt test/golden-setup.ts (Export aus verify.py) oder der Aufrufer
 const goldenPath = resolve(process.env.SIM_GOLDEN ?? resolve(REPO_ROOT, 'docs/game-design/golden.json'));
@@ -174,32 +174,32 @@ describe.skipIf(!ready)('Golden Vectors (Agent 2, verify.py)', () => {
     const t = tiers(p);
     const u = uniform('demo-server', 1, 'gamble/p1/1', 0);
     const e5 = G['EX-ML-05']!;
-    const g0 = washTier(t.gambling!, Number.MAX_SAFE_INTEGER, 0, 0, u);
-    const g5 = washTier(t.gambling!, Number.MAX_SAFE_INTEGER, 5, 0, u);
+    const g0 = washTier(p, 'gambling', Number.MAX_SAFE_INTEGER, 0, 0, u);
+    const g5 = washTier(p, 'gambling', Number.MAX_SAFE_INTEGER, 5, 0, u);
     expect(r(u, 6)).toBeCloseTo(e5.U as number, 6);
-    expect(r(gamblingRate(t.gambling!, u), 6)).toBeCloseTo(e5.rate as number, 6);
-    expect(dailyCap(t.gambling!, 0)).toBe(e5.cap_L0);
-    expect(dailyCap(t.gambling!, 5)).toBe(e5.cap_L5);
+    expect(r(gamblingRate(p, u), 6)).toBeCloseTo(e5.rate as number, 6);
+    expect(dailyCap(p, 'gambling', 0)).toBe(e5.cap_L0);
+    expect(dailyCap(p, 'gambling', 5)).toBe(e5.cap_L5);
     expect(g5.accepted).toBe(e5.accepted_L5);
-    expect(washTier(t.gambling!, 150_000, 0, 0, u).credit).toBe(e5.credit);
+    expect(washTier(p, 'gambling', 150_000, 0, 0, u).credit).toBe(e5.credit);
     expect(g0.accepted).toBe(e5.cap_L0);
     const e6 = G['EX-ML-06']!;
-    expect(washTier(t.shell!, 100_000_000, 10, 0, 0).credit).toBe(e6.shell_1m);
-    expect(washTier(t.shell!, 5_000_000, 10, 0, 0).accepted).toBe(0);
-    expect(washTier(t.foundation!, 500_000_000, 15, 0, 0).credit).toBe(e6.foundation_5m);
+    expect(washTier(p, 'shell', 100_000_000, 10, 0, 0).credit).toBe(e6.shell_1m);
+    expect(washTier(p, 'shell', 5_000_000, 10, 0, 0).accepted).toBe(0);
+    expect(washTier(p, 'foundation', 500_000_000, 15, 0, 0).credit).toBe(e6.foundation_5m);
     const e7 = G['EX-ML-07']!;
     expect(t.foundation!.papers_probability_per_day).toBe(e7.p_day);
-    expect(papersConfiscation(t.foundation!, 950_000_000)).toBe(e7.confiscated);
+    expect(papersConfiscation(p, 950_000_000)).toBe(e7.confiscated);
     const e8 = G['EX-ML-08']!;
     const k = loanShark(p);
     // Eingaben wie verify.py ex_ml_08 (Schwelle max_assets 200 €, ADR-023-Nachtrag)
-    expect(loanSharkEligible(k, 1, 0, 15_000, 0, false)).toBe(e8.eligible_ok);
-    expect(loanSharkEligible(k, 2, 0, 15_000, 0, false)).toBe(e8.eligible_2_vehicles);
-    expect(loanSharkEligible(k, 1, 1, 15_000, 0, false)).toBe(e8.eligible_weapon);
-    if ('eligible_rich' in e8) expect(loanSharkEligible(k, 1, 0, 15_000, 10_000, false)).toBe(e8.eligible_rich);
+    expect(loanSharkEligible(p, 1, 0, 15_000, 0, false)).toBe(e8.eligible_ok);
+    expect(loanSharkEligible(p, 2, 0, 15_000, 0, false)).toBe(e8.eligible_2_vehicles);
+    expect(loanSharkEligible(p, 1, 1, 15_000, 0, false)).toBe(e8.eligible_weapon);
+    if ('eligible_rich' in e8) expect(loanSharkEligible(p, 1, 0, 15_000, 10_000, false)).toBe(e8.eligible_rich);
     expect(k.amount).toBe(e8.amount);
-    const outstanding = Math.floor(k.amount * k.repay_factor + 0.5);
-    const repay = loanSharkRepay(k, 100_000, outstanding);
+    const outstanding = loanSharkRepayTotal(p);
+    const repay = loanSharkRepay(p, 100_000, outstanding);
     expect(repay).toBe(e8.repay);
     if ('to_player' in e8) expect(100_000 - repay).toBe(e8.to_player);
     if ('outstanding' in e8) expect(outstanding - repay).toBe(e8.outstanding);

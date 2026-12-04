@@ -2,8 +2,11 @@
  * ÜBERGANGS-Formelschicht (ADR-012): Städte, Reisen, Kontrollen nach Agent 2
  * (cities.md F-CTY-01…03, travel.md F-TRV-01…06), Progression (professions.md F-PRF-01/02).
  */
-import type { Params } from '../params.js';
-import { ceilCt, clamp, EPS, loc, ticksPerHour } from './economy.js';
+import * as L from '../../../backend/src/domain/laundering.js';
+import * as PRF from '../../../backend/src/domain/professions.js';
+import type { GameParameters } from '../../../backend/src/domain/parameters/schema.js';
+import { domainParams, type Params } from '../params.js';
+import { ceilCt, clamp, EPS, gp, loc, ticksPerHour } from './economy.js';
 import { bonus } from './trade.js';
 
 /** F-CTY-01: H_{t+n} = H_t · (1 − δ_0 · (1 − d · Polizei))^n. */
@@ -106,38 +109,28 @@ export function controlProbability(
  * mit ADR-023 (T-120) gibt es keine Strafe mehr, dafür wird mitgeführtes Bargeld beschlagnahmt.
  */
 export function bust(p: Params, cargo: Record<string, number>, police: number, lSchmuggel: number, cashBlack = 0) {
-  let V = 0;
-  for (const [g, q] of Object.entries(cargo)) V += q * p.goods[g]!.base_price;
-  const bribeCost = ceilCt(p.travel.bribe_cost_rate * V * (1 + police));
+  // ADR-023 (T-121): Domain-bust; vor ADR-023 zusätzlich Strafe aus `travel.fine_rate` (nur alte Parameterstände)
+  const b = L.bust(domainParams<GameParameters>(p), cargo, police, lSchmuggel, BigInt(cashBlack));
+  const V = Number(b.cargoBaseValue);
   return {
     cargoBaseValue: V,
     fine: p.travel.fine_rate === undefined ? 0 : ceilCt(p.travel.fine_rate * V),
-    confiscatedCash: cashBlack,
-    bribePossible: cashBlack >= bribeCost,
-    cashAfterBribeSuccess: cashBlack >= bribeCost ? cashBlack - bribeCost : null,
-    bribeCost,
-    bribeChance: clamp(
-      p.travel.bribe_base_success - p.travel.bribe_police_penalty * police + (p.professions.schmuggel_bribe_bonus as number) * lSchmuggel,
-      p.travel.bribe_success_min,
-      p.travel.bribe_success_max,
-    ),
+    confiscatedCash: Number(b.confiscatedCash),
+    bribePossible: b.bribePossible,
+    cashAfterBribeSuccess: b.cashAfterBribeSuccess === null ? null : Number(b.cashAfterBribeSuccess),
+    bribeCost: Number(b.bribeCost),
+    bribeChance: b.bribeChance,
   };
 }
 
-/** F-PRF-01: L = min(L_max, ⌊√(XP / k)⌋). */
-export function level(p: Params, xp: number): number {
-  return Math.min(p.professions.level_max, Math.floor(Math.sqrt(Math.floor(Math.floor(xp) / p.professions.xp_per_level_k))));
-}
+/** F-PRF-01: L = min(L_max, ⌊√(XP / k)⌋) (Domain, T-121). */
+export const level = (p: Params, xp: number) => PRF.level(gp(p), Math.floor(xp));
 
-export function xpForLevel(p: Params, L: number): number {
-  return p.professions.xp_per_level_k * L * L;
-}
+export const xpForLevel = (p: Params, L: number) => PRF.xpForLevel(gp(p), L);
 
-/** F-PRF-02 (Handel, Schmuggel). */
-export function xpHandel(p: Params, volumeCt: number): number {
-  return Math.floor((volumeCt / 100) * p.professions.handel_xp_per_eur + EPS);
-}
+/** F-PRF-02 (Handel, Schmuggel, Finanzen), Domain xpGain. */
+export const xpHandel = (p: Params, volumeCt: number) => PRF.xpGain(gp(p), { field: 'handel', volumeCt: BigInt(volumeCt) });
 
-export function xpSchmuggel(p: Params, km: number, hv: number): number {
-  return Math.floor(km * p.professions.schmuggel_xp_per_km + hv * p.professions.schmuggel_xp_per_cargo_heat + EPS);
-}
+export const xpSchmuggel = (p: Params, km: number, hv: number) => PRF.xpGain(gp(p), { field: 'schmuggel', km, hv });
+
+export const xpFinanzen = (p: Params, washedCt: number) => PRF.xpGain(gp(p), { field: 'finanzen', washedCt: BigInt(washedCt) });

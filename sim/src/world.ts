@@ -39,8 +39,9 @@ import {
   travelTicks,
   xpHandel,
   xpSchmuggel,
+  xpFinanzen,
 } from './model/travel.js';
-import { expectedRate, loanSharkEligible, loanSharkRepay, papersConfiscation, tiers, wash as washTier } from './model/laundering.js';
+import { expectedRate, loanSharkEligible, loanSharkRepay, loanSharkRepayTotal, papersConfiscation, tiers, wash as washTier } from './model/laundering.js';
 import { npcTraderFlows } from './model/npc.js';
 import type { Params, Proposals } from './params.js';
 import { normal, uniform } from './rng.js';
@@ -552,7 +553,7 @@ export class World {
     if (pl.debt > 0) {
       const pay =
         this.o.adr023 && this.p.loan_shark
-          ? loanSharkRepay(this.p.loan_shark, res.revenue, pl.debt)
+          ? loanSharkRepay(this.p, res.revenue, pl.debt)
           : Math.min(pl.debt, Math.floor(res.revenue * (this.p.travel.debt_repayment_rate ?? 0.5)));
       pl.debt -= pay;
       pl.cash -= pay;
@@ -712,7 +713,7 @@ export class World {
     const used = pl.washUsedToday.get(tierKey) ?? 0;
     const lFin = this.levelFinanzen(pl);
     const u = t.rate === undefined ? uniform(this.o.seed, this.t, `gamble/${pl.id}/${pl.washOps + 1}`, 0) : 0;
-    const r = washTier(t, Math.min(amount, pl.cash), lFin, used, u);
+    const r = washTier(this.p, tierKey, Math.min(amount, pl.cash), lFin, used, u);
     if (r.accepted <= 0) return 0;
     pl.washOps += 1;
     pl.washUsedToday.set(tierKey, used + r.accepted);
@@ -720,7 +721,7 @@ export class World {
     pl.bank += r.credit;
     this.book(pl, 'washFee', r.accepted - r.credit);
     pl.washedCt += r.accepted;
-    pl.xpFinanzen += Math.floor((r.accepted / 100) * (this.p.professions.finanzen_xp_per_eur as number) + 1e-9);
+    pl.xpFinanzen += xpFinanzen(this.p, r.accepted);
     if (t.papers_probability_per_day) pl.w4Credits.push([this.t, r.credit]);
     for (const L of [2, 10, 15]) if (this.levelFinanzen(pl) >= L && pl.milestones[`finanzen:${L}`] === undefined) pl.milestones[`finanzen:${L}`] = this.t;
     return r.credit;
@@ -745,7 +746,7 @@ export class World {
         if (!pl.w4Credits.length) continue;
         if (uniform(this.o.seed, this.t, `papers/${key}/${pl.id}`) >= t.papers_probability_per_day) continue;
         const sum = pl.w4Credits.reduce((a, [, c]) => a + c, 0);
-        const take = Math.min(pl.bank, papersConfiscation(t, sum));
+        const take = Math.min(pl.bank, papersConfiscation(this.p, sum));
         pl.bank -= take;
         this.book(pl, 'papers', take);
         pl.papersHits += 1;
@@ -757,12 +758,12 @@ export class World {
   private loanSharkCheck(pl: Player): void {
     if (!this.o.loanShark || !this.p.loan_shark) return;
     const k = this.p.loan_shark;
-    if (!loanSharkEligible(k, pl.vehicles.length, 0, pl.cash, pl.bank, pl.debt > 0)) return;
+    if (!loanSharkEligible(this.p, pl.vehicles.length, 0, pl.cash, pl.bank, pl.debt > 0)) return;
     if (pl.lots.size > 0) return; // [Annahme] Spieler mit Ware verkauft zuerst
     if (this.o.loanAfterConfiscation && this.t - pl.lastConfiscationTick > 7 * this.tpd) return;
     if (this.o.loanToBank) pl.bank += k.amount;
     else pl.cash += k.amount;
-    pl.debt += Math.round(k.amount * k.repay_factor);
+    pl.debt += loanSharkRepayTotal(this.p);
     this.book(pl, 'loan', k.amount);
     pl.loans += 1;
   }

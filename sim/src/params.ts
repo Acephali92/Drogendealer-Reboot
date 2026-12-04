@@ -57,6 +57,11 @@ export interface MarketEvent {
 
 /** Ausschnitt aus parameters.toml, den die Simulation nutzt. Weitere Abschnitte bleiben untypisiert. */
 export interface Params {
+  /**
+   * Pfade der in TOML ganzzahlig geschriebenen Werte (Geld in ct, Mengen). Die Simulation rechnet mit
+   * number; die Domain (backend/src/domain, ADR-019) erwartet dort bigint. Siehe `domainParams`.
+   */
+  __bigint?: string[][];
   meta: { version: string; tick_minutes: number; ticks_per_day: number };
   player: { start_cash_black: number; start_cash_white: number; backpack_capacity: number };
   heat: { max: number; decay_base: number; police_decay_damping: number; trade_heat_per_keur: number };
@@ -172,7 +177,39 @@ export function loadParams(explicit?: string): LoadedToml<Params> {
   }
   const loaded = loadToml<Params>(path);
   validate(loaded.data);
+  loaded.data.__bigint = bigintPaths(parse(readFileSync(path, 'utf8'), { integersAsBigInt: true }));
   return loaded;
+}
+
+/** Alle Pfade, die smol-toml mit `integersAsBigInt` als bigint liefert (wie das Backend parst). */
+function bigintPaths(raw: unknown, prefix: string[] = [], out: string[][] = []): string[][] {
+  if (typeof raw === 'bigint') out.push(prefix);
+  else if (raw !== null && typeof raw === 'object') for (const [k, v] of Object.entries(raw)) bigintPaths(v, [...prefix, k], out);
+  return out;
+}
+
+const domainCache = new WeakMap<object, unknown>();
+
+/**
+ * Sim-Parameter als Domain-Parameter mit bigint an den ganzzahligen Pfaden (wie
+ * `parseGameParameters` im Backend). Overrides (`withOverride`) gelten mit, weil die Umwandlung
+ * auf dem jeweiligen Objekt arbeitet. Ergebnis je Objekt gecacht.
+ */
+export function domainParams<T>(p: Params): T {
+  const hit = domainCache.get(p);
+  if (hit) return hit as T;
+  const copy = structuredClone(p) as Record<string, unknown>;
+  for (const path of p.__bigint ?? []) {
+    let cur: Record<string, unknown> | undefined = copy;
+    for (const k of path.slice(0, -1)) cur = cur?.[k] as Record<string, unknown> | undefined;
+    const last = path[path.length - 1]!;
+    const v = cur?.[last];
+    if (typeof v !== 'number') continue;
+    if (!Number.isSafeInteger(v)) throw new Error(`Parameter ${path.join('.')} ist in TOML ganzzahlig, Wert ${v} nicht (Override prüfen)`);
+    cur![last] = BigInt(v);
+  }
+  domainCache.set(p, copy);
+  return copy as T;
 }
 
 export function loadProposals(explicit?: string): LoadedToml<Proposals> {
