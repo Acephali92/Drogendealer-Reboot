@@ -17,6 +17,7 @@
 | 8 | **ADR-023 (Totalbeschlagnahme):** Ohne Wäsche liegen 74 % der Durchschnittsspieler unter dem Startkapital. Mit Wäsche, Kredithai 1.000 € (ab < 200 € Restvermögen), Finanzen-XP ×10 und W0 Ø 0,85 sind es **6 %**. Der Kredithai mit 100.000 € ist eine Schuldenfalle (52 %). | §4 | B-8…B-10 |
 | 9 | **NPC-Händler unter ADR-023 (B-11):** Bei k = 1 liegen 38 % (A) und 20 % (B) unter dem Startkapital. Mit `npc.trader_threshold_base` 0,15 → 0,45 sind es 4 %/7 % nach 90 und 4 %/8 % nach 365 Tagen, die Top-Route bleibt gedämpft (2,26 statt 3,05). | §5 | B-11 |
 | 10 | **Kokain-Dominanz (B-2):** 65 % des Handelsumsatzes, entsteht im Fernhandel mit Fahrzeugen. Nur der Kokain-Konsum wirkt (0,003: 56 %), kostet aber Handelsvolumen. Empfehlung: vorerst keine Änderung, Umsatzanteil je Ware als neue Kennzahl. Strohmann 0,88 (User) ist für Sackgassen neutral. | §5.5, §6 | B-2, B-13 |
+| 11 | **Frühe Totalverluste (B-13):** Durchschnittsspieler stürzen in der ersten Woche durch eine Kontrolle auf einer Bahnfahrt ab. Notkredit 2.000 € statt 1.000 € (gepaart): B 12 → 7 % nach 365 Tagen; vom PO übernommen. Wer danach erneut alles verliert, bleibt im Minus (B-14, nur dokumentiert). | §7 | B-13, B-14 |
 | 7 | **0 Invariantenverletzungen** in allen Läufen: Geldbilanz je Tick exakt, keine negativen Bestände, deterministisch. | alle | – |
 
 ## 0. Änderungen am Modell
@@ -1158,3 +1159,49 @@ Invariantenverletzungen in allen Läufen: **0**.
 5. **Ein Teil der „Dominanz“ ist ein Preiseffekt.** Kokain hat den höchsten Basispreis (80 €) der Erdwaren. Ein Umsatzanteil in Euro überzeichnet daher seine Rolle gegenüber billigen Waren. Gras folgt mit 15–26 %.
 
 **Empfehlung (B-2): vorerst keine Parameteränderung.** `goods.kokain.consumption` 0,003 ist der einzige Hebel mit deutlicher Wirkung auf die Warenverteilung, kostet aber Handelsvolumen und lässt B langfristig nicht unter 10 % (13 %, gleiche Größenordnung wie die Streuung). Als Option für den Product Owner, falls eine breitere Warenverteilung gewünscht ist, steht er in BALANCING_PARAMETERS P-4. Neue Leitkennzahl für B-2: Umsatzanteil je Ware (Ziel [Design]: keine Ware > 50 %) statt Route-Dominanz-Index.
+
+## 7. B-13: frühe Totalverluste und Notkredit
+
+> Läufe vom 2026-12-01 mit `parameters.toml` von main (T-120-Endstand, Werte identisch mit `0129894`), NPC-Händler k = 1, Simulation auf Domain-Funktionen (T-103, #48). Gepaarte Vergleiche: gleiche Seeds über `seedPrefix`, genau eine Änderung.
+
+### 7.1 Diagnose [gemessen]
+
+Neue Kennzahlen (reine Messung): Kontroll-Log je Spieler und der Tag, ab dem das Nettovermögen **dauerhaft** unter dem Startkapital liegt (bis Laufende nicht mehr darüber). Der Diagnoselauf `t120-final-365` liefert **dieselben 24 Determinismus-Hashes** wie der Lauf vor dem Einbau. Die Kennzahlen ändern also nichts am Ablauf, und die Domain-Umstellung (#48) ist damit auch über 365 Tage bestätigt.
+
+`t120-final-365` (365 Tage × 24 Seeds, Notkredit 1.000 €):
+
+| Profil | n | dauerhaft abgestürzt | davon durch Kontrolle | Absturztag Median (P25–P75) | NW am Vortag (Median) | größter Verlust (Median, Anteil NW) | Verkehrsmittel | je unter Startkapital | davon erholt | Endvermögen der Abgestürzten (Median) |
+|---|---:|---:|---:|---|---:|---:|---|---:|---:|---:|
+| A | 312 | 11 | 73 % | 17 (2–30) | 2.054 € | 57 % | Bahn | 72 % | 95 % | −187 € |
+| **B** | 216 | **26** | **100 %** | **3 (1–7)** | 2.209 € | **94 %** | **Bahn** | 46 % | 74 % | **−135 €** |
+| C | 144 | 17 | 100 % | 5 (2–8) | 2.911 € | 100 % | Bahn | 38 % | 69 % | −225 € |
+| D | 96 | 78 | 73 % | 6 (2–10) | 2.380 € | 93 % | Bahn | 96 % | 15 % | −180 € |
+| E | 72 | 2 | 100 % | 5 | 4.653 € | – | Bahn | 25 % | 89 % | −927 € |
+
+**Befund:** Die Hypothese „späte Totalverluste mit großen Fahrzeugladungen“ ist **widerlegt**. Durchschnittsspieler stürzen in der **ersten Woche** ab, immer durch **eine Kontrolle auf einer Bahnfahrt**: Ware und mitgeführtes Schwarzgeld sind weg, rund 94 % des Vermögens. Drei Viertel erholen sich, der Rest endet mit offener Kredithai-Schuld im Minus.
+
+### 7.2 Gepaarter Vergleich: Notkredit 1.000 € → 2.000 € [gemessen]
+
+| Szenario | Tage × Seeds | A | **B** | C | D | E | B mit Kredit | Ø Sackgassen-Tage B | Endvermögen abgestürzter B | Geldmenge Ende |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `t120-final` (1.000 €) | 90 × 48 | 4 % | **9 %** | 13 % | 84 % | 1 % | 39 % | 6,1 | −254 € | 1,71 Mio. € |
+| `b13-loan2k` (2.000 €) | 90 × 48 | 6 % | **5 %** | 8 % | 81 % | 1 % | 37 % | 3,2 | −532 € | 1,76 Mio. € |
+| `t120-final-365` (1.000 €) | 365 × 24 | 4 % | **12 %** | 12 % | 81 % | 3 % | 40 % | 38,5 | −135 € | 8,99 Mio. € |
+| `b13-loan2k-365` (2.000 €) | 365 × 24 | 4 % | **7 %** | 7 % | 78 % | 1 % | 44 % | 23,9 | −1.083 € | 9,13 Mio. € |
+
+Invariantenverletzungen: **0**.
+
+1. **Ein Notkredit in Höhe des Startkapitals erlaubt nach einem frühen Totalverlust einen vollen Neustart.** B sinkt auf 5 % (90 Tage) bzw. 7 % (365 Tage), C ebenso. Das Ziel ≤ 10 % ist damit auch nach einem Jahr erfüllt.
+2. **Kein Missbrauch:** Die Schwelle (Restvermögen < 200 €) bleibt, der Anteil der B mit Kredit ändert sich kaum (37–44 %). Die Geldmenge steigt nur um 1–3 %.
+3. **Nebenwirkung:** Wer trotzdem scheitert, ist tiefer verschuldet (Median −1.083 € statt −135 €). Vorsichtige Spieler A liegen nach 90 Tagen 2 Prozentpunkte höher (6 %), nach 365 Tagen gleich.
+
+**Entscheidung des Product Owners (2026-12-04): `loan_shark.amount` = 200 000 ct (2.000 €)** → P-14.
+
+### 7.3 B-14: Schuldensackgasse [gemessen, Mechanismus]
+
+Wer nach dem Notkredit noch einmal alles verliert, kommt nicht mehr heraus:
+- Ein zweiter Kredit ist bei offener Schuld gesperrt (F-ML-10).
+- Getilgt wird nur aus Verkaufserlösen (50 %).
+- Ohne Geld kann man nichts kaufen, also nichts verkaufen.
+
+Diese Spieler bleiben dauerhaft im Minus (siehe Endvermögen der Abgestürzten). Betroffen sind nach 365 Tagen 7 % der B (2.000 €) bzw. 12 % (1.000 €), vor allem aber D (78–81 %). **Entscheidung des Product Owners (2026-12-04): nur dokumentieren, keine Maßnahme.**

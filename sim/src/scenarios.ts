@@ -216,6 +216,19 @@ export const EXPERIMENTS: Record<string, Experiment> = {
     overrides: { 'laundering.tiers.strawman.rate': 0.75 },
     hypothesis: 'Gepaarter Vergleich zu t120-final-365: Der Strohmann-Kurs 0,88 statt 0,75 verschlechtert B nicht (höherer Kurs = weniger Waschverlust).',
   },
+  // ---------------------------------------------------------------- B-13: frühe Totalverluste
+  // Diagnose (t120-final-365): Abstürze von B passieren in der ersten Woche durch eine Kontrolle mit der Bahn.
+  // Gepaart über seedPrefix (gleiche Seeds), genau eine Änderung.
+  'b13-loan2k': {
+    scenario: { ...sc('b13-loan2k', 'B-13: wie t120-final, loan_shark.amount 1 000 → 2 000 € (gepaart)', 90, 48, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1 }), seedPrefix: 't120-final' },
+    overrides: { 'loan_shark.amount': 200_000 },
+    hypothesis: 'Ein Notkredit in Höhe des Startkapitals erlaubt nach einem frühen Totalverlust einen vollen Neustart; der Anteil dauerhaft abgestürzter B sinkt, ohne dass der Kredit ohne Not genommen wird (Schwelle bleibt 200 €).',
+  },
+  'b13-loan2k-365': {
+    scenario: { ...sc('b13-loan2k-365', 'B-13: wie t120-final-365, loan_shark.amount 1 000 → 2 000 € (gepaart)', 365, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1 }), seedPrefix: 't120-final-365' },
+    overrides: { 'loan_shark.amount': 200_000 },
+    hypothesis: 'Wie b13-loan2k, langfristig.',
+  },
   // ---------------------------------------------------------------- B-2: Kokain-Dominanz
   // Basis = b11-theta45 (ADR-023-Empfehlung + NPC-Händler k = 1, θ₀ = 0,45); je eine Änderung.
   'b2-coke-cons': {
