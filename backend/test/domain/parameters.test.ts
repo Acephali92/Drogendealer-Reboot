@@ -165,6 +165,32 @@ describe('invalid parameters are rejected with a precise path', () => {
       'images.base_dir',
     ],
     [
+      'gambling rate above 1 (T-121)',
+      (r: Raw) => (section(r, 'laundering', 'tiers', 'gambling').rate_max = 1.2),
+      'laundering.tiers.gambling.rate_max',
+    ],
+    [
+      'gambling rate_min above rate_max',
+      (r: Raw) =>
+        Object.assign(section(r, 'laundering', 'tiers', 'gambling'), { rate_min: 0.95, rate_max: 0.9 }),
+      'laundering.tiers.gambling',
+    ],
+    [
+      'fixed rate of 0',
+      (r: Raw) => (section(r, 'laundering', 'tiers', 'strawman').rate = 0),
+      'laundering.tiers.strawman.rate',
+    ],
+    [
+      'minimum amount above the daily cap',
+      (r: Raw) => (section(r, 'laundering', 'tiers', 'shell').min_amount = 200_000_000n),
+      'laundering.tiers.shell.min_amount',
+    ],
+    [
+      'duplicate tier number',
+      (r: Raw) => (section(r, 'laundering', 'tiers', 'shell').tier = 1n),
+      'laundering.tiers',
+    ],
+    [
       'duplicate rank',
       (r: Raw) => (section(r, 'clans').ranks = ['GODFATHER', 'GODFATHER', 'CAPO', 'SOLDIER', 'ASSOCIATE']),
       'clans.ranks',

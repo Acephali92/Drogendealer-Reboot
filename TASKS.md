@@ -30,7 +30,7 @@
 | T-101 | Parameterdatei im Backend laden und beim Start validieren | A3 | todo | T-003, T-004 |
 | T-102 | Seed-Daten: Städte, Verbindungen, Waren aus Parametern | A3 | todo | T-101 |
 | T-103 | Preisformeln als reine Funktionen + Tests gegen Prüfskript | A3 (Review A2) | done ([#39](https://github.com/Acephali92/Drogendealer-Reboot/pull/39), 547 Tests); Nachtrag `ev_d`-Golden-Fälle (TD-021) erledigt in #44 | T-003 |
-| T-104 | Markt-Tick-Job (idempotent, Tick-Nummer) | A3 | todo | T-103, T-105 |
+| T-104 | Markt-Tick-Job (idempotent, Tick-Nummer), Weltuhr und `WorldTick` (TD-023) | A3 | done ([#47](https://github.com/Acephali92/Drogendealer-Reboot/pull/47); nachträglich von A1 auf `main` geprüft: 567 Tests, Migration ohne Drift) | T-103, T-105 |
 | T-105 | Preisänderungsjournal `MarketPriceChange` mit Ursache, per DB-Trigger auf `MarketPrice` | A3 (gemergt) | review | T-005 |
 | T-106 | Handels-Endpunkte Kaufen/Verkaufen inkl. Journale | A3 | todo | T-102, T-105 |
 | T-107 | API-Vertrag nach `docs/api/API-CONTRACT.md` übernehmen und mit A4-Entwurf abgleichen | A3 + A4 | in progress: Vertrag gemergt; A4 muss Abweichungen bestätigen | T-006 |
@@ -91,7 +91,7 @@
 | T-507 | Langzeit-Wachstum der Journale: Partitionierung/Archivierung (ADR-016) | A3 | M5 |
 | T-508 | Ranglisten für Zeiträume ohne Reset (Woche/Monat) | A2 + A3 + A4 | M5 |
 | T-601 | ~~Hosting-Entscheidung~~ erledigt durch ADR-014; offen: Domain (Q10) | Product Owner | M6 |
-| T-602 | VPS-Deployment laut ADR-014: Produktions-Compose, Caddy, GitHub-Actions-Deployment, Backups, Härtung, Monitoring | A3 | M6 |
+| T-602 | VPS-Deployment laut ADR-014: Produktions-Compose, Caddy, GitHub-Actions-Deployment, Backups, Härtung, Monitoring. **Pflicht vor dem ersten Produktionsstart (TD-023):** `WORLD_EPOCH` und `GAME_SEED` als Secrets setzen; danach **nie mehr ändern**, sonst verweigert der Server den Start. | A3 | M6 |
 | T-603 | Impressum- und Datenschutz-Texte mit eigenen Angaben ausfüllen, kurze rechtliche Prüfung (Jugendschutz) | Product Owner | M6 |
 | T-604 | Sicherheits-Review | A1 | M6 |
 | T-605 | Löschfrist für IP-Adressen/User-Agent an Refresh-Tokens und in Logs (ADR-015; vom PO zurückgestellt) – **Release-Blocker** | A3 | M6 |

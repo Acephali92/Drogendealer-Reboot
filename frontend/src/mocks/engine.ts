@@ -623,7 +623,7 @@ export function register(
     p,
     'WELCOME',
     'Willkommen auf der Straße',
-    'Du startest mit 2.000 € Bargeld und einem Rucksack. Wähle eine Stadt und mach was draus.',
+    `Du startest mit ${(START.cashBlack / 100).toLocaleString('de-DE')} € Bargeld und einem Rucksack. Wähle eine Stadt und mach was draus.`,
     { link: '/start' },
     now,
   );

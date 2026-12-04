@@ -256,3 +256,30 @@
   - T-121 (Tageslimits, Glücksspiel), T-202 (Reiseauflösung) und T-506 (NPC) können auf Weltuhr, Seed und Tick-Job aufbauen.
   - `GET /world/clock` liefert dem Frontend Tick und nächste Tick-Grenze.
   - Wer neue Float-Zustände schreibt (Heat, NPC-Intensität), nutzt `exactFloat()` und liest per Raw-SQL.
+
+## TD-024 – Direktwäsche, Kredithai, Kontrollen und Idempotenz (T-121)
+
+- **Kontext:** T-120 hat die Regeln für Wäsche, Totalbeschlagnahme und Kredithai festgelegt (ADR-023). Der User hat entschieden: T-121 umfasst die Aktionen (Direktwäsche, Kredithai) und Bausteine für Kontrolle und Tilgung. Die Weltuhr dafür kommt aus T-104. Mit dem ersten schreibenden Spielzug kommt die Idempotenz (C-5).
+- **Entscheidung:**
+  - **Regeln** als reine Funktionen in `domain/laundering.ts` und `domain/professions.ts`, 1:1 aus `verify.py`, centgenau gegen die Golden Vectors getestet.
+  - **Wäsche:**
+    - Eine Wäsche ist eine Aktion des Spielers in einer Transaktion: `CASH −x′` und `BANK +⌊x′ · Kurs⌋` (`LAUNDERING`), dazu `LaunderingEntry` und Finanzen-XP, alles unter einer `correlationId`.
+    - Die Tageslimits werden aus `LaunderingEntry` je (Spieler, Stufe, Spieltag) summiert. Es gibt keine Zählertabelle, die abweichen kann.
+    - Der Spieler-Datensatz wird gesperrt (`FOR UPDATE`), damit parallele Wäschen das Limit nicht überschreiten.
+    - Glücksspiel: `U(seed, tick, "gamble/<spieler>/<n>", 0)`, n = laufende Nummer.
+    - DB-CHECKs: Kurs in (0, 1], `bankCredit ≤ cashIn`.
+  - **Vorläufige Regel:** Gewaschen wird nur, wenn der Spieler nicht unterwegs ist (`PLAYER_BUSY`). Die Frage liegt bei Agent 2; die Antwort wird übernommen.
+  - **Kredithai:**
+    - `LoanSharkLoan` mit Auszahlung `EMERGENCY_LOAN` und Tilgungen `LOAN_REPAYMENT` (refId = Kredit).
+    - Invariante L-2; höchstens ein offener Kredit (Teil-Index).
+    - `repayLoanFromRevenue()` ist der Baustein für den Verkauf (T-106). Bei Kontolöschung verfällt der Rest.
+  - **Zufallsereignisse:** `GameEvent` speichert jede Zufallsentscheidung mit p und U (CHECK `occurred = U < p`, G-4).
+    - `resolvePoliceControl()` / `confiscateCarried()` sind der Baustein für die Reise (T-202): Bestechung aus Bargeld, Beschlagnahme von Bargeld und Ware, Heat.
+    - „Papers“ (F-ML-09) ist Tick-Schritt 5 am Tageswechsel.
+  - **Idempotenz:** `runCommand()` mit Header `Idempotency-Key`. `CommandLog` wird in derselben Transaktion wie die Wirkung geschrieben; bei parallelen Requests gewinnt einer, der andere bekommt dessen Antwort.
+  - **Berufe:** `PlayerProfession` speichert XP je Feld. Das Level wird immer berechnet (F-PRF-01).
+- **Konsequenzen:**
+  - T-202 und T-106 rufen nur noch die Bausteine auf.
+  - Neue schreibende Endpunkte nutzen `runCommand()`.
+  - W2 (Betriebe) folgt mit T-501.
+  - Die neuen Prüfungen X-05, X-06 (aus #40) und L-2 ergeben 0 Verstöße.
