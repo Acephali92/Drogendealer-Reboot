@@ -245,6 +245,7 @@ model WorldTick {
   marketStateChanges       MarketStateChange[]
   launderingEntries        LaunderingEntry[]
   gameEvents               GameEvent[]
+  inventoryLots            InventoryLot[]
 
   @@index([parameterSetHash])
 }
@@ -389,7 +390,7 @@ model MoneyTransaction {
   actor     Player?   @relation("MoneyTransactionActor", fields: [actorPlayerId], references: [id], onDelete: Restrict)
 
   @@index([playerId, createdAt])
-  @@index([playerId, account])
+  @@index([playerId, account, seq])
   @@index([reason, createdAt])
   @@index([correlationId])
   @@index([tick])
@@ -399,16 +400,19 @@ model MoneyTransaction {
 
 /// Warenstapel eines Spielers je Kaufzeitpunkt (trade.md §2, für Verderb und Einstandspreis).
 model InventoryLot {
-  id          String   @id @default(cuid())
-  playerId    String
-  commodityId String
-  quantity    Int
+  id           String   @id @default(cuid())
+  playerId     String
+  commodityId  String
+  quantity     Int
   /// Einstandskosten des verbleibenden Stapels in Cent (für den Durchschnitts-Einkaufspreis).
-  costBasis   BigInt   @default(0)
-  acquiredAt  DateTime @default(now())
+  costBasis    BigInt   @default(0)
+  acquiredAt   DateTime @default(now())
+  /// Kauf-Tick t0 des Stapels (Q0 = quantity), Grundlage des Verderbs F-TRD-04 (T-106).
+  acquiredTick Int
 
   player    Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
   commodity Commodity @relation(fields: [commodityId], references: [id], onDelete: Restrict)
+  worldTick WorldTick @relation(fields: [acquiredTick], references: [tick], onDelete: Restrict)
 
   @@index([playerId, commodityId])
   @@index([commodityId])
@@ -666,6 +670,7 @@ model ClanTreasuryTransaction {
   actor     Player?   @relation("ClanTreasuryTransactionActor", fields: [actorPlayerId], references: [id], onDelete: Restrict)
 
   @@index([clanId, createdAt])
+  @@index([clanId, account, seq])
   @@index([playerId])
   @@index([correlationId])
   @@index([tick])

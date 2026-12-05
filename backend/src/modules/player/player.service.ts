@@ -48,9 +48,26 @@ export async function createPlayerForUser(
   return player;
 }
 
-export async function getPlayerProfileByUserId(prisma: PrismaClient, params: GameParameters, userId: string) {
+export function getPlayerProfileByUserId(prisma: PrismaClient, params: GameParameters, userId: string) {
+  return playerProfile(prisma, params, { userId });
+}
+
+/** Profile by player id; also usable inside a transaction (e.g. the response of a trade). */
+export function getPlayerProfileById(
+  db: PrismaClient | Prisma.TransactionClient,
+  params: GameParameters,
+  playerId: string,
+) {
+  return playerProfile(db, params, { id: playerId });
+}
+
+async function playerProfile(
+  prisma: PrismaClient | Prisma.TransactionClient,
+  params: GameParameters,
+  where: { userId: string } | { id: string },
+) {
   const player = await prisma.player.findUnique({
-    where: { userId },
+    where,
     select: {
       id: true,
       name: true,

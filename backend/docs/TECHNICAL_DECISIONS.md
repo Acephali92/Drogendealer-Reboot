@@ -283,3 +283,30 @@
   - Neue schreibende Endpunkte nutzen `runCommand()`.
   - W2 (Betriebe) folgt mit T-501.
   - Die neuen Prüfungen X-05, X-06 (aus #40) und L-2 ergeben 0 Verstöße.
+
+## TD-025 – Handel, Lazy-Verderb und Saldo-Kette in der DB (T-106)
+
+- **Kontext:** T-106 bringt Kaufen und Verkaufen (trade.md §5/§6) mit allen Journalen. Agent 4 hat eine exakte Preisvorschau gewünscht. Für T-106 war außerdem G-8 zugesagt: Saldo-Kette und Projektionsprüfung in der DB (DATA_MODEL §7).
+- **Entscheidung:**
+  - **Order als Aktion:** Eine Order ist eine Aktion in einer Transaktion (`runCommand`).
+    - Spieler und Marktzeile werden gesperrt (`FOR UPDATE`), damit Orders je Markt serialisiert laufen.
+    - Kauf: zuerst Bargeld, dann Bank. Verkauf: immer Bargeld, danach `repayLoanFromRevenue`.
+    - Der Markt wird roh geschrieben (`exactFloat`, Ursache `TRADE` mit `refId` und `detail`).
+    - Heat (F-TRD-05) und Handel-XP (F-PRF-02) laufen mit.
+    - Alle Zeilen tragen eine `correlationId` (X-03).
+  - **Vorschau:** `quoteTrade` rechnet mit demselben Zustand und denselben Funktionen wie die Order. Die bezahlbare Menge ermittelt eine Binärsuche über `buyCost`, das monoton ist. Die Slippage-Toleranz gilt nur zu Ungunsten des Spielers.
+  - **Verderb (F-TRD-04, lazy):**
+    - Ein Stapel ist `(Q0, t0 = acquiredTick)`. Angezeigt wird ⌊Q0 · (1 − r)^(t − t0)⌋.
+    - Gebucht (`SPOILAGE`) wird erst, wenn ein Stapel berührt wird (Verkauf FIFO, Beschlagnahme). Ein angebrochener Stapel geht als `(Rest, jetzt)` weiter, mit anteilig gekürztem Einstandspreis.
+    - I-1 gilt immer auf den gespeicherten Mengen.
+    - trade.md legt den Teilverkauf nicht fest. Das ist meine Lesart, Agent 2 ist gefragt.
+  - **G-8:**
+    - Ein BEFORE-INSERT-Trigger prüft die Kette `balanceAfter = letzter Saldo + amount` (Geld und Clan-Kasse).
+    - Aufgeschobene Constraint-Trigger prüfen beim COMMIT, dass Projektion = letzter `balanceAfter` ist. Sie hängen an den Journalen und an `Player.cash/bank` bzw. `Clan.treasury*`.
+    - Neue Buchungen für gelöschte Spieler sind gesperrt (außer `ACCOUNT_DELETION`).
+    - `bookMoney()` bleibt unverändert.
+    - Trigger-Hinweis: PL/pgSQL wertet in `CASE` beide Zweige aus, deshalb `IF` für `NEW."id"` bzw. `NEW."playerId"`.
+  - **Fehler:** `AppError` hat optionale `details` (z. B. `maxOrder`, `owned`, `total`), die in `error.details` ausgeliefert werden.
+- **Konsequenzen:**
+  - Kein Code (auch kein Test) kann Geld mehr ohne Buchung ändern. Tests setzen Guthaben über `setMoney()` (ADMIN-Buchungen).
+  - T-202 nutzt `resolvePoliceControl`. Die Beschlagnahme berücksichtigt den Verderb jetzt ebenfalls.

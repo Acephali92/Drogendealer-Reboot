@@ -7,6 +7,8 @@
 import type { FastifyInstance } from 'fastify';
 import type { ClanRole, EquipmentSlot, Prisma } from '@prisma/client';
 import { type JournalActor, setJournalContext } from '../src/modules/journal/context.js';
+import { currentTick } from '../src/modules/world/world-clock.js';
+import { bookMoney } from '../src/modules/money/ledger.js';
 import { register } from './helpers.js';
 
 let seq = 0;
@@ -100,6 +102,7 @@ export async function addLot(
   commodityId: string,
   quantity: number,
   costBasis = 0n,
+  acquiredTick?: number,
 ) {
   const before = await app.prisma.inventoryLot.aggregate({
     where: { playerId, commodityId },
@@ -108,7 +111,10 @@ export async function addLot(
   await inJournal(
     app,
     async (tx) => {
-      await tx.inventoryLot.create({ data: { playerId, commodityId, quantity, costBasis } });
+      const tick = acquiredTick ?? (await currentTick(tx));
+      await tx.inventoryLot.create({
+        data: { playerId, commodityId, quantity, costBasis, acquiredTick: tick },
+      });
       await tx.inventoryMovement.create({
         data: {
           playerId,
@@ -123,15 +129,61 @@ export async function addLot(
   );
 }
 
+/**
+ * Sets cash and/or bank of a player with ADMIN bookings. Direct updates of the projection are refused
+ * by the database at COMMIT (G-8).
+ */
+export async function setMoney(
+  app: FastifyInstance,
+  playerId: string,
+  target: { cash?: bigint; bank?: bigint },
+) {
+  const p = await app.prisma.player.findUniqueOrThrow({
+    where: { id: playerId },
+    select: { cash: true, bank: true },
+  });
+  await inJournal(
+    app,
+    async (tx) => {
+      if (target.cash !== undefined && target.cash !== p.cash) {
+        await bookMoney(tx, { playerId, account: 'CASH', amount: target.cash - p.cash, reason: 'ADMIN' });
+      }
+      if (target.bank !== undefined && target.bank !== p.bank) {
+        await bookMoney(tx, { playerId, account: 'BANK', amount: target.bank - p.bank, reason: 'ADMIN' });
+      }
+    },
+    { actor: { type: 'ADMIN' } },
+  );
+}
+
 export async function createClan(
   app: FastifyInstance,
   tag: string,
   members: { playerId: string; role: ClanRole }[],
   treasuryCash = 0n,
 ) {
-  return app.prisma.clan.create({
-    data: { name: `Clan ${tag}`, tag, treasuryCash, members: { create: members } },
-  });
+  // An opening balance goes through the treasury journal: the projection check (G-8) requires it.
+  return inJournal(
+    app,
+    async (tx) => {
+      const clan = await tx.clan.create({
+        data: { name: `Clan ${tag}`, tag, treasuryCash, members: { create: members } },
+      });
+      if (treasuryCash !== 0n) {
+        await tx.clanTreasuryTransaction.create({
+          data: {
+            clanId: clan.id,
+            account: 'CASH',
+            amount: treasuryCash,
+            balanceAfter: treasuryCash,
+            reason: 'ADMIN',
+          },
+        });
+      }
+      return clan;
+    },
+    { actor: { type: 'ADMIN' } },
+  );
 }
 
 export const auth = (token: string) => ({ authorization: `Bearer ${token}` });

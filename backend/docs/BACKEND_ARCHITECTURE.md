@@ -122,7 +122,7 @@ Es zählt nur, was im Code existiert. Belege sind als Datei:Zeile angegeben. Tes
 
 | #    | System                                                                                                                                                                                                            | Abhängig von                    |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| C-1  | Schreibende Spielaktionen: erste umgesetzt mit T-121 (Wäsche W0/W1/W3/W4, Kredithai). Offen: Kaufen/Verkaufen, Reise starten, Fahrzeug/Ausrüstung kaufen, Startstadt, Kampf, Clan-Aktionen                        | Regeln A2, Schema A5            |
+| C-1  | Schreibende Spielaktionen: umgesetzt mit T-121 (Wäsche, Kredithai) und T-106 (Kaufen/Verkaufen). Offen: Reise starten, Fahrzeug/Ausrüstung kaufen, Startstadt, Kampf, Clan-Aktionen                               | Regeln A2, Schema A5            |
 | C-3  | ✅ Preis- und Handelsformeln als Domain-Funktionen (T-103): `domain/economy.ts` (F-ECO-01…09, `marketTick`), `domain/trade.ts` (F-TRD-01…06). Reise-, Städte-, Kampf- und Wäscheformeln folgen mit ihren Aufgaben | Formeln + Golden Vectors von A2 |
 | C-4  | ✅ Tick-Scheduler, `WorldTick`, Markt-Tick (T-104, TD-023). Weitere Tick-Schritte (Reisen, Heat, NPC, Betriebe, Clans) folgen mit ihren Aufgaben                                                                  | C-2, C-3, Schema A5             |
 | C-5  | ✅ Idempotenz-Schlüssel für Spielzüge: `CommandLog`, Header `Idempotency-Key`, `runCommand()` (T-121, TD-024)                                                                                                     | –                               |
@@ -165,7 +165,7 @@ Behoben: Testdaten nutzen fiktive Namen (ADR-013); Lint/Format/CI ergänzt; C-2 
 
 - **D-3:** IP-Löschfrist (T-605).
 - **B-1, B-2:** Status und Reisen werden nicht aufgelöst.
-- **C-1:** Erste schreibende Spielzüge sind umgesetzt (T-121: Wäsche, Kredithai, mit Idempotenz C-5). Kauf und Verkauf (T-106), Reisen (T-202) und Clan-Aktionen (T-309) fehlen noch; ihre Bausteine (Tilgung, Kontrolle) liegen bereit.
+- **C-1:** Schreibende Spielzüge: Wäsche und Kredithai (T-121), Kaufen und Verkaufen (T-106), alle mit Idempotenz (C-5). Reisen (T-202) und Clan-Aktionen (T-309) fehlen noch; der Baustein für die Kontrolle liegt bereit.
 - **C-4:** Tick-System (`WorldTick`).
 - **C-7, C-8:** NPCs, Immobilien und weitere Systeme.
 
