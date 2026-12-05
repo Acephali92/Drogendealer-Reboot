@@ -1317,7 +1317,7 @@ EXPECTED: dict[str, dict] = {
     'EX-ML-05': {'U': 0.969025, 'rate': 0.990707, 'cap_L0': 200000, 'credit': 148606, 'cap_L5': 700000, 'accepted_L5': 700000, 'rate_min': 0.7, 'rate_max': 1.0},
     'EX-ML-06': {'L0': 'gambling', 'L2': 'gambling,strawman', 'L10': 'gambling,strawman,shell', 'L15': 'gambling,strawman,shell,foundation', 'shell_1m': 92000000, 'shell_50k': 'unter Mindestbetrag', 'foundation_5m': 475000000, 'foundation_L12': 'Level zu niedrig'},
     'EX-ML-07': {'p_day': 0.002, 'p_year': 0.5184, 'confiscated': 237500000},
-    'EX-ML-08': {'eligible_ok': True, 'eligible_2_vehicles': False, 'eligible_weapon': False, 'eligible_rich': False, 'amount': 100000, 'repay': 50000, 'to_player': 50000, 'outstanding': 50000},
+    'EX-ML-08': {'eligible_ok': True, 'eligible_2_vehicles': False, 'eligible_weapon': False, 'eligible_rich': False, 'amount': 200000, 'repay': 50000, 'to_player': 50000, 'outstanding': 150000},
     'EX-RE-01': {'R': 17708, 'U': 6600, 'net_day': 1599552, 'invest': 80000000, 'payback_days': 50.01},
     'EX-RE-02': {'waschsalon': 69.44, 'bar': 80.13, 'spielhalle': 74.4, 'bordell': 77.16, 'autowerkstatt': 92.59},
     'EX-RE-03': {'p_tick': 0.0004, 'p_day': 0.056},

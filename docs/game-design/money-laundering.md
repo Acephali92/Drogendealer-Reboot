@@ -54,7 +54,7 @@ Geldwäsche.
 | – | `laundering.tiers.foundation.rate` / `laundering.tiers.foundation.min_amount` / `laundering.tiers.foundation.daily_cap` | 0,95 / 1 Mio. € / 10 Mio. € | Stiftung (W4), ab L15 |
 | $p_P$ | `laundering.tiers.foundation.papers_probability_per_day` | 0,002 | „Papers“-Enthüllung pro Tag |
 | – | `laundering.tiers.foundation.papers_confiscation_rate` / `laundering.tiers.foundation.papers_lookback_ticks` | 0,25 / 4 320 | Beschlagnahme der W4-Gutschriften der letzten 30 Tage |
-| – | `loan_shark.amount` | 1 000 € | Kredithai, Auszahlung als Schwarzgeld |
+| – | `loan_shark.amount` | 2 000 € | Kredithai, Auszahlung als Schwarzgeld |
 | – | `loan_shark.max_vehicles` / `loan_shark.max_weapons` / `loan_shark.max_assets` | 1 / 0 / 200 € | Bedingungen Kredithai |
 | – | `loan_shark.repayment_rate` / `loan_shark.repay_factor` | 0,5 / 1,0 | Tilgung aus Verkaufserlösen, Rückzahlungsfaktor |
 
@@ -190,8 +190,9 @@ Ausweg für Spieler, die nach einer Beschlagnahme nichts mehr haben. Verfügbar,
 - Schwarz- + Weißgeld < `loan_shark.max_assets` = 200 €,
 - kein offener Kredithai-Kredit.
 
-Auszahlung: 1 000 € als **Schwarzgeld** (also wieder beschlagnahmbar). Kalibriert per Simulation (Agent 5,
-ADR-023-Nachtrag): Ein großer Kredit (100 000 €) ging bei der nächsten Kontrolle verloren und hinterließ nur Schulden. Rückzahlung
+Auszahlung: 2 000 € als **Schwarzgeld** (also wieder beschlagnahmbar), so viel wie das Startkapital, damit nach einem
+frühen Totalverlust ein voller Neustart möglich ist (P-14, B-13, User-Entscheidung 2026-12-04). Kalibriert per
+Simulation (Agent 5): Ein großer Kredit (100 000 €) ging bei der nächsten Kontrolle verloren und hinterließ nur Schulden. Rückzahlung
 $K = \text{amount} \cdot \text{repay\_factor}$, getilgt automatisch aus jedem Verkaufserlös $E$:
 
 ```math
@@ -290,8 +291,8 @@ $p = 0{,}002$ pro Tag → über ein Jahr $1 - 0{,}998^{365} =$ **0,5184**. Hat e
 | 1 Waffe | **False** |
 | 150 € Bargeld + 100 € Konto (≥ 200 €) | **False** |
 
-Auszahlung **100 000 ct**. Erster Verkauf über 1 000 €: Tilgung **50 000 ct**, an den Spieler **50 000 ct**,
-Rest **50 000 ct**.
+Auszahlung **200 000 ct**. Erster Verkauf über 1 000 €: Tilgung **50 000 ct**, an den Spieler **50 000 ct**,
+Rest **150 000 ct**.
 
 ## 8. Balancing-Ziele & Exploit-Analyse
 

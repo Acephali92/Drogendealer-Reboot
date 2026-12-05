@@ -641,7 +641,7 @@ papers_heat = 40.0
 # Kredithai (Notkredit für gestrandete Spieler, F-ML-10)
 [loan_shark]
 name = "Onkel Kredit-Klaus"
-amount = 100_000                  # 1 000 €, ausgezahlt als Schwarzgeld
+amount = 200_000                  # 2 000 €, ausgezahlt als Schwarzgeld (P-14, B-13)
 max_assets = 20_000               # nur wenn Schwarz- + Weißgeld unter 200 €
 max_vehicles = 1                  # alle Fahrzeuge bis auf eins verkauft
 max_weapons = 0                   # alle Waffen verkauft
