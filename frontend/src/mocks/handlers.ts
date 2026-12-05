@@ -215,7 +215,7 @@ const gameHandlers: HttpHandler[] = [
   /* Geldwäsche & Kredithai (T-121) */
   http.get(
     P('/laundering'),
-    run((c) => E.launderingDto(me(c))),
+    run((c) => E.launderingDto(me(c), Date.now(), c.s)),
   ),
   http.post(
     P('/laundering'),

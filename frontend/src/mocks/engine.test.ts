@@ -148,7 +148,8 @@ describe('Mock-Engine (Vertragsformat)', () => {
   it('wäscht Bargeld zu Bankgeld mit Tageslimit, Stufen-Sperre und Finanzen-XP (F-ML-07/08)', () => {
     const { s, p } = setup();
     p.cash = 1_000_000;
-    const info = E.launderingDto(p, NOW);
+    const info = E.launderingDto(p, NOW, s);
+    expect(info.day).toBeLessThan(2); // Spieltag zählt ab Start der Demo-Welt
     expect(info.tiers.map((t) => t.key)).toEqual(['gambling', 'strawman', 'shell', 'foundation']);
     const gamble = info.tiers[0]!;
     expect(gamble).toMatchObject({ unlocked: true, rate: null });
@@ -168,8 +169,8 @@ describe('Mock-Engine (Vertragsformat)', () => {
     ).toEqual(['BANK', 'CASH']);
     expect(() => E.launder(s, p, { tier: 'gambling', amount: '100' }, NOW)).toThrow(/Tageslimit/);
     // neuer Spieltag → Limit frei
-    const next = Date.parse(E.launderingDto(p, NOW).nextDayAt) + 1;
-    expect(E.launderingDto(p, next).tiers[0]!.usedToday).toBe('0');
+    const next = Date.parse(E.launderingDto(p, NOW, s).nextDayAt) + 1;
+    expect(E.launderingDto(p, next, s).tiers[0]!.usedToday).toBe('0');
     expect(() => E.launder(s, p, { tier: 'gambling', amount: '-5' }, NOW)).toThrow(E.MockApiError);
   });
 

@@ -70,9 +70,11 @@ function TierCard({ tier, cash, disabled }: { tier: LaunderingTier; cash: string
   return (
     <article className={cn('panel relative overflow-hidden animate-fade-up', !tier.unlocked && 'opacity-70')}>
       <header className="panel-header">
-        <div className="flex min-w-0 items-center gap-2">
-          <Badge tone={tier.unlocked ? 'brass' : 'neutral'}>{t('laundering.tier', { n: tier.tier })}</Badge>
-          <h2 className="truncate font-display font-semibold text-ink">{tier.name}</h2>
+        <div className="flex min-w-0 items-start gap-2">
+          <Badge tone={tier.unlocked ? 'brass' : 'neutral'} className="mt-0.5">
+            {t('laundering.tier', { n: tier.tier })}
+          </Badge>
+          <h2 className="font-display font-semibold leading-snug text-ink">{tier.name}</h2>
         </div>
         {gamble ? <Dices className="h-4 w-4 text-warn" aria-hidden /> : null}
       </header>

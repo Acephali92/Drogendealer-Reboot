@@ -122,6 +122,8 @@ interface UserRow {
 
 export interface MockState {
   version: 4;
+  /** Start der Demo-Welt (Spieltag 0) */
+  startedAt?: number;
   rng: number;
   lastTick: number;
   idSeq: number;
@@ -236,6 +238,7 @@ function targetMid(cId: string, coId: string, event: string | null = null) {
 export function createState(now: number = Date.now(), seed = 1337): MockState {
   const s: MockState = {
     version: 4,
+    startedAt: now,
     rng: seed,
     lastTick: now,
     idSeq: 0,
@@ -1262,7 +1265,13 @@ export function online(s: MockState): C.OnlineDto {
 
 /** Absoluter Mock-Tick und Spieltag (ticks_per_day aus parameters.toml). */
 export const mockTick = (now = Date.now()) => Math.floor(now / MOCK_TICK_MS);
-const mockDay = (now = Date.now()) => Math.floor(mockTick(now) / TICKS_PER_DAY);
+const DAY_MS = TICKS_PER_DAY * MOCK_TICK_MS;
+/** Spieltag relativ zum Start der Demo-Welt (auf volle Spieltage gerundet). */
+let worldStart = 0;
+const syncWorldStart = (s: MockState) => {
+  worldStart = Math.floor((s.startedAt ?? s.lastTick) / DAY_MS) * DAY_MS;
+};
+const mockDay = (now = Date.now()) => Math.floor((now - worldStart) / DAY_MS);
 
 /** F-PRF-01: XP(L) = k · L² */
 export const finanzenLevel = (xp: number) =>
@@ -1280,14 +1289,15 @@ function usage(p: PlayerRow, now: number) {
   return p.laundering.used;
 }
 
-export function launderingDto(p: PlayerRow, now = Date.now()): C.LaunderingDto {
+export function launderingDto(p: PlayerRow, now = Date.now(), s?: MockState): C.LaunderingDto {
+  if (s) syncWorldStart(s);
   p.finanzenXp ??= 0;
   const level = finanzenLevel(p.finanzenXp);
   const used = usage(p, now);
   const day = mockDay(now);
   return {
     day,
-    nextDayAt: iso((day + 1) * TICKS_PER_DAY * MOCK_TICK_MS),
+    nextDayAt: iso(worldStart + (day + 1) * DAY_MS),
     cash: String(p.cash),
     bank: String(p.bank),
     finanzen: {
@@ -1322,6 +1332,7 @@ export function launder(
   body: { tier?: string; amount?: string },
   now = Date.now(),
 ): C.LaunderResultDto {
+  syncWorldStart(s);
   const t =
     LAUNDERING_TIERS.find((x) => x.key === body.tier) ?? fail(400, 'VALIDATION_ERROR', 'Unbekannte Stufe.');
   if (typeof body.amount !== 'string' || !/^[1-9]\d*$/.test(body.amount))
