@@ -81,7 +81,7 @@ async function launderingFloats(playerId: string) {
 async function heatOf(playerId: string, cityId: string): Promise<number> {
   const [row] = await app.prisma.$queryRaw<{ heat: number }[]>`
     SELECT "heat" FROM "PlayerCityHeat" WHERE "playerId" = ${playerId} AND "cityId" = ${cityId}`;
-  return row!.heat;
+  return row?.heat ?? 0;
 }
 
 async function eventFloats(id: string) {
@@ -512,6 +512,43 @@ describe('"Papers" in the tick job (F-ML-09)', () => {
       bankBefore - confiscated,
     );
     expect(await heatOf(u.playerId, city.id)).toBe(app.gameParams.laundering.tiers.foundation.papers_heat);
+    await expectMoneyJournalConsistent(u.playerId);
+  });
+
+  it('puts the heat into the destination city while the player travels (Agent 2, #52)', async () => {
+    const u = await createUser(app);
+    const from = await createCity(app, 'berlin');
+    const to = await createCity(app, 'muenchen');
+    await app.prisma.player.update({ where: { id: u.playerId }, data: { currentCityId: from.id } });
+    await setFinanzenLevel(u.playerId, 15);
+    await setCash(u.playerId, 100_000_000n);
+    await startTick(app, 100);
+    expect((await wash(u.token, 'foundation', '100000000')).statusCode).toBe(200);
+    // On the road: no current city, a trip to München in progress.
+    await app.prisma.player.update({
+      where: { id: u.playerId },
+      data: { currentCityId: null, status: 'TRAVELING' },
+    });
+    await app.prisma.travel.create({
+      data: {
+        playerId: u.playerId,
+        fromCityId: from.id,
+        toCityId: to.id,
+        arrivesAt: new Date(Date.now() + 3_600_000),
+      },
+    });
+
+    const day = app.gameParams.meta.ticks_per_day;
+    const p = app.gameParams.laundering.tiers.foundation.papers_probability_per_day;
+    let hit = '';
+    for (let i = 0; !hit; i++)
+      if (uniform(`travel-papers-${i}`, day, `papers/${u.playerId}`, 0) < p) hit = `travel-papers-${i}`;
+    await processTick(app.prisma, app.gameParams, { ...app.world, seed: hit }, day);
+
+    const event = await app.prisma.gameEvent.findFirstOrThrow({ where: { type: 'PAPERS' } });
+    expect(event).toMatchObject({ occurred: true, cityId: to.id });
+    expect(await heatOf(u.playerId, to.id)).toBe(app.gameParams.laundering.tiers.foundation.papers_heat);
+    expect(await heatOf(u.playerId, from.id)).toBe(0);
     await expectMoneyJournalConsistent(u.playerId);
   });
 });

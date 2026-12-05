@@ -32,3 +32,9 @@ export async function setJournalContext(tx: Prisma.TransactionClient, ctx: Journ
     SELECT set_journal_context(${ctx.tick}::integer, ${correlationId}::uuid, ${ctx.actor.type}, ${playerId})::text`;
   return correlationId;
 }
+
+/** The tick of the journal context of the current transaction (set by setJournalContext). */
+export async function contextTick(tx: Prisma.TransactionClient): Promise<number> {
+  const [row] = await tx.$queryRaw<{ tick: string }[]>`SELECT journal_context('app.tick') AS "tick"`;
+  return Number(row!.tick);
+}

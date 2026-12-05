@@ -30,6 +30,7 @@ import rankingRoutes from './modules/rankings/rankings.routes.js';
 import notificationRoutes from './modules/notifications/notifications.routes.js';
 import tickerRoutes from './modules/ticker/ticker.routes.js';
 import launderingRoutes from './modules/laundering/laundering.routes.js';
+import tradeRoutes from './modules/trade/trade.routes.js';
 
 export const API_PREFIX = '/api/v1';
 
@@ -129,6 +130,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
         await game.register(notificationRoutes);
         await game.register(tickerRoutes);
         await game.register(launderingRoutes);
+        await game.register(tradeRoutes);
       });
     },
     { prefix: API_PREFIX },

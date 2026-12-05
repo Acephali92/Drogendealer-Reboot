@@ -4,7 +4,8 @@
  * Once per game day (the tick at the day boundary) every player with foundation (W4) credits in the
  * last papers_lookback_ticks is rolled: U(seed, t, "papers/<player>", 0) < papers_probability_per_day.
  * On a hit ⌈papers_confiscation_rate · Σ W4 credits⌉ is confiscated from the bank account (at most down
- * to 0, no debt) and heat += papers_heat in the player's current city. Every roll is journaled
+ * to 0, no debt) and heat += papers_heat in the player's current city – while travelling in the
+ * destination city of the trip (like F-TRV-06; Agent 2, PR #52). Every roll is journaled
  * (GameEvent PAPERS with p and U), each player as an action of its own (correlationId).
  */
 import { randomUUID } from 'node:crypto';
@@ -36,15 +37,21 @@ export async function papersStep(
     await setJournalContext(tx, { tick, actor: { type: 'SYSTEM' }, correlationId: randomUUID() });
     const player = await tx.player.findUniqueOrThrow({
       where: { id: c.playerId },
-      select: { bank: true, currentCityId: true },
+      select: {
+        bank: true,
+        currentCityId: true,
+        travels: { where: { status: 'IN_PROGRESS' }, select: { toCityId: true }, take: 1 },
+      },
     });
+    // Heat city: the current city, or the destination of a running trip (like F-TRV-06, Agent 2 in #52).
+    const heatCityId = player.currentCityId ?? player.travels[0]?.toCityId ?? null;
     const due = papersEvent(params, c.credits).confiscated;
     const confiscated = player.bank < due ? player.bank : due;
     const roll = uniform(seed, tick, `papers/${c.playerId}`, 0);
     const event = await recordGameEvent(tx, {
       type: 'PAPERS',
       playerId: c.playerId,
-      cityId: player.currentCityId,
+      cityId: heatCityId,
       probability: t.papers_probability_per_day,
       roll,
       detail: {
@@ -61,7 +68,7 @@ export async function papersStep(
       reason: 'CONFISCATION',
       refId: event.id,
     });
-    if (player.currentCityId) await addHeat(tx, params, c.playerId, player.currentCityId, t.papers_heat);
+    if (heatCityId) await addHeat(tx, params, c.playerId, heatCityId, t.papers_heat);
   }
   return { rolled: candidates.length, revealed };
 }

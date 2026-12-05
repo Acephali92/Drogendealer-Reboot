@@ -9,7 +9,9 @@ import type { GameEventType, Prisma } from '@prisma/client';
 import { bust, type GameParameters } from '../../domain/index.js';
 import { AppError } from '../../lib/errors.js';
 import { exactFloat } from '../../lib/float.js';
+import { contextTick } from '../journal/context.js';
 import { bookMoney } from '../money/ledger.js';
+import { effectiveQuantity, playerLots, removeAllLots } from '../trade/lots.js';
 
 type Detail = Record<string, string | number | boolean | null | Record<string, number>>;
 
@@ -54,19 +56,19 @@ export async function addHeat(
   return heat;
 }
 
-/** Carried goods per commodity (all inventory lots; warehouses do not exist yet). */
-async function carriedGoods(tx: Prisma.TransactionClient, playerId: string) {
-  const lots = await tx.inventoryLot.findMany({
-    where: { playerId },
-    select: { commodityId: true, quantity: true, commodity: { select: { slug: true } } },
-  });
-  const perGood = new Map<string, { slug: string; quantity: number }>();
-  for (const l of lots) {
-    const cur = perGood.get(l.commodityId) ?? { slug: l.commodity.slug, quantity: 0 };
-    cur.quantity += l.quantity;
-    perGood.set(l.commodityId, cur);
+/** Carried goods per good slug with their effective quantity (lazy spoilage, F-TRD-04). */
+async function carriedCargo(
+  tx: Prisma.TransactionClient,
+  params: GameParameters,
+  playerId: string,
+  tick: number,
+) {
+  const cargo: Record<string, number> = {};
+  for (const lot of await playerLots(tx, playerId)) {
+    const q = effectiveQuantity(params, lot, tick);
+    if (q > 0) cargo[lot.slug] = (cargo[lot.slug] ?? 0) + q;
   }
-  return perGood;
+  return cargo;
 }
 
 /**
@@ -88,23 +90,11 @@ export async function confiscateCarried(
     reason: 'CONFISCATION',
     refId: opts.refId,
   });
-  const goods: Record<string, number> = {};
-  for (const [commodityId, g] of await carriedGoods(tx, playerId)) {
-    if (g.quantity > 0) {
-      await tx.inventoryMovement.create({
-        data: {
-          playerId,
-          commodityId,
-          delta: -g.quantity,
-          quantityAfter: 0,
-          reason: 'CONFISCATION',
-          refId: opts.refId,
-        },
-      });
-      goods[g.slug] = g.quantity;
-    }
-  }
-  await tx.inventoryLot.deleteMany({ where: { playerId } });
+  // Effective quantities after lazy spoilage; touched stacks are materialised (TD-025).
+  const goods = await removeAllLots(tx, params, playerId, await contextTick(tx), {
+    reason: 'CONFISCATION',
+    refId: opts.refId,
+  });
   await addHeat(tx, params, playerId, opts.heatCityId, params.travel.heat_on_bust);
   return { cash: player.cash, goods };
 }
@@ -137,8 +127,7 @@ export async function resolvePoliceControl(
 ) {
   const { playerId } = input;
   const player = await tx.player.findUniqueOrThrow({ where: { id: playerId }, select: { cash: true } });
-  const goods = await carriedGoods(tx, playerId);
-  const cargo = Object.fromEntries([...goods.values()].map((g) => [g.slug, g.quantity]));
+  const cargo = await carriedCargo(tx, params, playerId, await contextTick(tx));
   const b = bust(params, cargo, input.policeAvg, input.lSchmuggel, player.cash);
   const controlled = input.roll < input.probability;
   if (controlled && input.decision === 'BRIBE') {

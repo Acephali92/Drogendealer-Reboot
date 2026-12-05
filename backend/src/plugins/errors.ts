@@ -12,9 +12,9 @@ export default fp(
   async (app) => {
     app.setErrorHandler((err, request, reply) => {
       if (err instanceof AppError) {
-        return reply
-          .status(err.statusCode)
-          .send({ error: { code: err.code, message: err.message } } satisfies ErrorBody);
+        const error: ErrorBody['error'] = { code: err.code, message: err.message };
+        if (err.details !== undefined) error.details = err.details;
+        return reply.status(err.statusCode).send({ error } satisfies ErrorBody);
       }
 
       if (err instanceof ZodError) {
