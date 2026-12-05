@@ -1,11 +1,16 @@
 /**
- * ÜBERGANGS-Formelschicht (ADR-012): Geldwäsche-Stufen und Kredithai nach Agent 2
- * (docs/game-design/money-laundering.md F-ML-07…10, ADR-023). Referenz: verify.py
- * `gambling`, `tier_wash`, `papers_event`, `loan_shark_eligible`, `loan_shark_repay`.
+ * Geldwäsche-Stufen und Kredithai F-ML-07…10 (ADR-023) aus backend/src/domain/laundering.ts (T-121).
+ *
+ * Adapter wie economy.ts/trade.ts: Sim-Parameter rein (über `domainParams` mit bigint an den in TOML
+ * ganzzahligen Pfaden, wie das Backend parst), Cent-Beträge als number raus.
+ * Eigen bleibt nur `expectedRate`, eine Bot-Heuristik (keine Spielregel).
  * W2 (eigene Betriebe, F-ML-01…06) ist nicht abgebildet.
  */
-import type { LoanShark, Params, WashTier } from '../params.js';
-import { ceilCt, floorCt } from './economy.js';
+import * as L from '../../../backend/src/domain/laundering.js';
+import type { GameParameters } from '../../../backend/src/domain/parameters/schema.js';
+import { domainParams, type LoanShark, type Params, type WashTier } from '../params.js';
+
+const dp = (p: Params) => domainParams<GameParameters>(p);
 
 export function tiers(p: Params): Record<string, WashTier> {
   const t = p.laundering?.tiers;
@@ -23,40 +28,39 @@ export function hasAdr023(p: Params): boolean {
 }
 
 /** F-ML-07 (a): r = r_min + (r_max − r_min) · U. */
-export function gamblingRate(t: WashTier, u: number): number {
-  return t.rate_min! + (t.rate_max! - t.rate_min!) * u;
-}
+export const gamblingRate = (p: Params, u: number) => L.gamblingRate(dp(p), u);
 
 /** Tageslimit einer Stufe (W0 wächst mit dem Finanzen-Level). */
-export function dailyCap(t: WashTier, lFin: number): number {
-  return t.daily_cap ?? t.daily_cap_base! + t.daily_cap_per_level! * lFin;
+export function dailyCap(p: Params, tier: string, lFin: number): number {
+  if (tier === 'gambling') return Number(L.gamblingDailyCap(dp(p), lFin));
+  return tiers(p)[tier]!.daily_cap!;
 }
 
-/** Erwarteter Kurs einer Stufe. */
+/** Erwarteter Kurs einer Stufe (Bot-Heuristik für die Reihenfolge, keine Spielregel). */
 export function expectedRate(t: WashTier): number {
   return t.rate ?? (t.rate_min! + t.rate_max!) / 2;
 }
 
 /** F-ML-07/08: angenommener Betrag und Gutschrift. `u` nur für W0 (Glücksspiel). */
-export function wash(t: WashTier, x: number, lFin: number, usedToday: number, u: number): { accepted: number; credit: number; rate: number } {
-  if (lFin < t.min_level) return { accepted: 0, credit: 0, rate: 0 };
-  if (x < (t.min_amount ?? 0)) return { accepted: 0, credit: 0, rate: 0 };
-  const accepted = Math.max(0, Math.min(x, dailyCap(t, lFin) - usedToday));
-  const rate = t.rate ?? gamblingRate(t, u);
-  return { accepted, credit: floorCt(accepted * rate), rate };
+export function wash(p: Params, tier: string, x: number, lFin: number, usedToday: number, u: number): { accepted: number; credit: number; rate: number } {
+  if (tier === 'gambling') {
+    const r = L.gambling(dp(p), BigInt(x), lFin, BigInt(usedToday), u);
+    return { accepted: Number(r.accepted), credit: Number(r.credit), rate: r.rate };
+  }
+  const r = L.tierWash(dp(p), tier as L.FixedTier, BigInt(x), lFin, BigInt(usedToday));
+  return r.status === 'ok' ? { accepted: Number(r.accepted), credit: Number(r.credit), rate: r.rate } : { accepted: 0, credit: 0, rate: 0 };
 }
 
-/** F-ML-09: Beschlagnahme bei „Papers“ = ⌈r · Gutschriften im Rückblick⌉ (höchstens Kontostand). */
-export function papersConfiscation(t: WashTier, creditsLookback: number): number {
-  return ceilCt((t.papers_confiscation_rate ?? 0) * creditsLookback);
-}
+/** F-ML-09: Beschlagnahme bei „Papers“ = ⌈r · Gutschriften im Rückblick⌉ (höchstens Kontostand, Aufrufer). */
+export const papersConfiscation = (p: Params, creditsLookback: number) => Number(L.papersEvent(dp(p), BigInt(creditsLookback)).confiscated);
 
 /** F-ML-10 (a). */
-export function loanSharkEligible(k: LoanShark, vehicles: number, weapons: number, cashBlack: number, cashWhite: number, openLoan: boolean): boolean {
-  return vehicles <= k.max_vehicles && weapons <= k.max_weapons && cashBlack + cashWhite < k.max_assets && !openLoan;
+export function loanSharkEligible(p: Params, vehicles: number, weapons: number, cashBlack: number, cashWhite: number, openLoan: boolean): boolean {
+  return L.loanSharkEligible(dp(p), { vehicles, weapons, cash: BigInt(cashBlack), bank: BigInt(cashWhite), openLoan });
 }
 
+/** F-ML-10: Rückzahlungsbetrag K = amount · repay_factor (kaufmännisch gerundet). */
+export const loanSharkRepayTotal = (p: Params) => Number(L.loanSharkRepayTotal(dp(p)));
+
 /** F-ML-10 (b): Tilgung = min(Rest, ⌈r · Erlös⌉). */
-export function loanSharkRepay(k: LoanShark, revenue: number, outstanding: number): number {
-  return Math.min(outstanding, ceilCt(k.repayment_rate * revenue));
-}
+export const loanSharkRepay = (p: Params, revenue: number, outstanding: number) => Number(L.loanSharkRepay(dp(p), BigInt(revenue), BigInt(outstanding)).repay);

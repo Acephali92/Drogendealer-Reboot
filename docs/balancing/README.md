@@ -102,5 +102,5 @@ Mehr dazu in [MARKET_SIMULATION.md §2](MARKET_SIMULATION.md#2-bedienung).
 | 5 Spielertypen getestet | erfüllt (A–E, 10–150 Spieler) |
 | 6 Langfristige Auswirkungen | erfüllt (365 Tage) |
 | 7 Nachvollziehbar | erfüllt (Seeds, Parameter-Hash, deterministisch) |
-| 8 Agent 3 bestätigt Umsetzung | **erfüllt für Zufall, Wirtschaft und Handel**: F-GLB-01/02 (RNG), F-ECO-01…09 und F-TRD-01…06 kommen aus `backend/src/domain` (T-103) und werden von der Simulation importiert. Ein Test belegt, dass der Markt-Tick der Simulation exakt `marketTick` entspricht. Noch eigen in `sim/`: Reisen/Kontrollen, NPC-Händler, Wäsche/Kredithai (je eigene Aufgabe bei Agent 3). |
+| 8 Agent 3 bestätigt Umsetzung | **erfüllt für Zufall, Wirtschaft und Handel**: F-GLB-01/02 (RNG), F-ECO-01…09 und F-TRD-01…06 kommen aus `backend/src/domain` (T-103) und werden von der Simulation importiert. Ein Test belegt, dass der Markt-Tick der Simulation exakt `marketTick` entspricht. Seit T-121 auch Wäsche/Kredithai (F-ML-07…10), Kontrolle (`bust`, F-TRV-06) und Berufe (F-PRF-01/02). Noch eigen in `sim/`: Reisezeit, Kosten und Kontrollwahrscheinlichkeit (F-TRV-01…05) sowie NPC-Händler (F-NPC-01/04, T-506). |
 | 9 Keine kritischen Balancing-Probleme | **offen**: siehe kritische Befunde in [GAME_BALANCING.md §6](GAME_BALANCING.md#6-befunde-und-empfehlungen) |
