@@ -144,4 +144,50 @@ describe('Mock-Engine (Vertragsformat)', () => {
     expect(s.players[p.id]).toBeUndefined();
     expect(() => E.playerForToken(s, auth.accessToken)).toThrow(E.MockApiError);
   });
+
+  it('wäscht Bargeld zu Bankgeld mit Tageslimit, Stufen-Sperre und Finanzen-XP (F-ML-07/08)', () => {
+    const { s, p } = setup();
+    p.cash = 1_000_000;
+    const info = E.launderingDto(p, NOW);
+    expect(info.tiers.map((t) => t.key)).toEqual(['gambling', 'strawman', 'shell', 'foundation']);
+    const gamble = info.tiers[0]!;
+    expect(gamble).toMatchObject({ unlocked: true, rate: null });
+    expect(info.tiers[1]!.unlocked).toBe(false);
+    expect(() => E.launder(s, p, { tier: 'strawman', amount: '1000' }, NOW)).toThrow(/Level/);
+    const cap = Number(gamble.dailyCap);
+    const r = E.launder(s, p, { tier: 'gambling', amount: String(cap + 50_000) }, NOW);
+    expect(r.accepted).toBe(String(cap)); // auf das Tageslimit gekürzt
+    expect(Number(r.credit)).toBe(Math.floor(cap * r.rate));
+    expect(r.rate).toBeGreaterThanOrEqual(gamble.rateMin!);
+    expect(r.rate).toBeLessThanOrEqual(gamble.rateMax!);
+    expect(
+      p.transactions
+        .slice(0, 2)
+        .map((t) => t.account)
+        .sort(),
+    ).toEqual(['BANK', 'CASH']);
+    expect(() => E.launder(s, p, { tier: 'gambling', amount: '100' }, NOW)).toThrow(/Tageslimit/);
+    // neuer Spieltag → Limit frei
+    const next = Date.parse(E.launderingDto(p, NOW).nextDayAt) + 1;
+    expect(E.launderingDto(p, next).tiers[0]!.usedToday).toBe('0');
+    expect(() => E.launder(s, p, { tier: 'gambling', amount: '-5' }, NOW)).toThrow(E.MockApiError);
+  });
+
+  it('vergibt den Notkredit nur gestrandeten Spielern und tilgt aus Verkaufserlösen (F-ML-10)', () => {
+    const { s, p } = setup();
+    expect(E.loanSharkDto(p).eligible).toBe(false); // 2.000 € Startkapital > Grenze
+    p.cash = 0;
+    const offer = E.loanSharkDto(p);
+    expect(offer.eligible).toBe(true);
+    const { loan } = E.takeLoan(s, p, NOW);
+    expect(p.cash).toBe(Number(offer.amount));
+    expect(p.transactions[0]!.reason).toBe('EMERGENCY_LOAN');
+    expect(() => E.takeLoan(s, p, NOW)).toThrow(/offenen Kredit/);
+    E.setStartCity(s, p, city('berlin').id);
+    const gras = com('gras');
+    E.trade(s, p, { cityId: city('berlin').id, commodityId: gras.id, side: 'BUY', quantity: 10 }, NOW);
+    E.trade(s, p, { cityId: city('berlin').id, commodityId: gras.id, side: 'SELL', quantity: 10 }, NOW);
+    expect(p.transactions[0]!.reason).toBe('LOAN_REPAYMENT');
+    expect(Number(E.loanSharkDto(p).openLoan!.outstanding)).toBeLessThan(Number(loan.outstanding));
+  });
 });

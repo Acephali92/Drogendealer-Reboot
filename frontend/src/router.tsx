@@ -66,6 +66,10 @@ export const router = createBrowserRouter([
           },
           { path: 'waffen', element: page(() => import('@/features/weapons/WeaponsPage'), 'WeaponsPage') },
           { path: 'markt', element: page(() => import('@/features/market/MarketPage'), 'MarketPage') },
+          {
+            path: 'geldwaesche',
+            element: page(() => import('@/features/laundering/LaunderingPage'), 'LaunderingPage'),
+          },
           { path: 'clans', element: page(() => import('@/features/clans/ClansPage'), 'ClansPage') },
           {
             path: 'clans/:id',

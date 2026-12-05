@@ -135,3 +135,16 @@ export const notificationApi = {
   read: (id: string) => post<unknown>(`/notifications/${id}/read`),
   readAll: () => post<{ updated: number }>('/notifications/read-all'),
 };
+
+/* Geldwäsche und Kredithai (T-121, ADR-023) */
+export const launderingApi = {
+  get: () => get<C.LaunderingDto>('/laundering'),
+  /** amount: Cent-String; Glücksspiel-Kurs steht erst in der Antwort */
+  launder: (tier: C.LaunderingTierKey, amount: string) =>
+    post<C.LaunderResultDto>('/laundering', { tier, amount }),
+};
+
+export const loanSharkApi = {
+  get: () => get<C.LoanSharkDto>('/loan-shark'),
+  take: () => post<{ loan: C.LoanDto; cash: C.Cents }>('/loan-shark'),
+};
