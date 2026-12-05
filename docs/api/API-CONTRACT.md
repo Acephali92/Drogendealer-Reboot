@@ -5,7 +5,7 @@ Basis-URL: `/api/v1`. Alle Antworten sind JSON.
 ## Konventionen
 
 - **Auth:** Alle Endpunkte außer `/health`, `/images` und `/auth/*` brauchen den Header `Authorization: Bearer <accessToken>`. Ohne gültiges Token kommt `401 INVALID_ACCESS_TOKEN`.
-- **Fehler:** `{ "error": { "code": "STRING", "message": "…", "details"?: [{ "path", "message" }] } }`.
+- **Fehler:** `{ "error": { "code": "STRING", "message": "…", "details"?: … } }`. Bei `400 VALIDATION_ERROR` ist `details` eine Liste `[{ "path", "message" }]`. Bei fachlichen Fehlern kann es ein Objekt mit Zusatzwerten sein, z. B. `{ "maxOrder": 18 }` (T-106).
   `400 VALIDATION_ERROR`, `401`, `404 *_NOT_FOUND`, `409 *_TAKEN`, `429 RATE_LIMITED`, `500 INTERNAL_ERROR`.
 - **Geld (ADR-019):** Alle Beträge sind **ganzzahlige Cent** als String (`"cash": "150000"` = 1.500,00 €). Das gilt für alle Geldfelder (`cash`, `bank`, Preise, `amount`, `balanceAfter`, `value` in Ranglisten …). Gleitkommazahlen kommen nicht vor; in Euro umgerechnet wird nur bei der Anzeige. Grund für den String: In der DB ist Geld `BigInt` und kann die Genauigkeit von JS-Zahlen übersteigen.
 - **Zeit:** ISO-8601-Strings in UTC.
@@ -127,7 +127,7 @@ Was dabei passiert (ADR-017, Details in `docs/database/DATA_MODEL.md` §5):
   - `Commodity` = `{ id, slug, name, realm, basePrice, unitVolume, image }`.
   - `stock` ist der Marktbestand (Kommazahl).
   - `referencePrice` ist der Gleichgewichtspreis P* nach F-ECO-07 in Cent (String, kaufmännisch gerundet). Er dient nur zur Anzeige.
-  - Kauf- und Verkaufspreise für eine konkrete Menge berechnen `buyCost`/`sellRevenue` (T-103). Ausgeliefert werden sie mit T-106.
+  - Kauf- und Verkaufspreise für eine konkrete Menge liefert `GET /cities/:slug/market/quote` (T-106, Abschnitt „Handel“).
 - **GET `/market/overview`**: Antwort `{ commodities: [{ commodity, lowestPrice: { city, referencePrice }, highestPrice: { city, referencePrice } }] }`.
 - **GET `/world/clock`** (neu mit T-104, additiv): Antwort `{ tick, lastProcessedTick, tickStartedAt, nextTickAt, tickMinutes }`.
   - `tick` ist der Tick der Weltuhr (vor dem Weltbeginn `null`), `lastProcessedTick` der zuletzt verarbeitete Tick oder `null`.
@@ -163,6 +163,68 @@ Was dabei passiert (ADR-017, Details in `docs/database/DATA_MODEL.md` §5):
 - **POST `/notifications/:id/read`**: Antwort `{ notification }`. Mehrfaches Aufrufen schadet nicht. Bei fremden IDs kommt `404 NOTIFICATION_NOT_FOUND`.
 - **POST `/notifications/read-all`**: Antwort `{ updated }`.
 - **GET `/ticker?limit`**: Antwort `{ events: [{ id, type, message, data, createdAt }] }`. Standard sind 50 Einträge, höchstens 100. Die neuesten kommen zuerst.
+
+## Handel (T-106)
+
+Regeln: `docs/game-design/trade.md` (F-TRD-01…06, Ablauf §5). Gehandelt wird nur in der Stadt, in der der Spieler steht (`currentCity`), und nicht während einer Reise. Die Wahl der Startstadt folgt mit einer späteren Aufgabe.
+
+### GET `/cities/:slug/market/quote?commodityId&side=BUY|SELL&quantity?`
+
+Exakte Vorschau mit demselben Marktzustand und denselben Funktionen wie die Order (trade.md §6).
+
+```json
+{
+  "side": "BUY",
+  "quantity": 12,
+  "total": "12345",
+  "unitPrice": "1028",
+  "maxQuantity": 30,
+  "limitedBy": "CAPACITY",
+  "spread": 0.1,
+  "stock": 10656
+}
+```
+
+- **`total`** ist der Preis für `quantity` in Cent: beim Kauf die Kosten, beim Verkauf der Erlös. Ohne `quantity` oder bei einer zu großen Kaufmenge ist `total` gleich `null`.
+- **`unitPrice`** = `total / quantity`, nur zur Anzeige.
+- **`maxQuantity`** ist die größte mögliche Menge. `limitedBy` nennt, was sie begrenzt:
+  - `STOCK`: höchstens 90 % des Marktbestands je Order
+  - `CAPACITY`: Laderaum
+  - `CASH`: Bargeld plus Bankkonto
+  - `OWNED`: beim Verkauf der eigene Bestand
+- **`spread`** enthält bereits den Bonus des Handel-Levels.
+
+### POST `/trade`
+
+Body `{ "cityId", "commodityId", "side": "BUY" | "SELL", "quantity", "expectedTotal"? }`. `expectedTotal` ist ein Cent-String aus der Vorschau. Weicht der Preis um mehr als `trade.slippage_tolerance` (2 %) zu Ungunsten des Spielers ab, wird die Order abgelehnt.
+
+`Idempotency-Key` wird empfohlen. Antwort `200`:
+
+```json
+{ "transaction": { "id", "cityId", "commodityId", "side", "quantity", "unitPrice", "total", "createdAt" },
+  "loanRepayment": "0", "player": { … wie GET /players/me … }, "inventory": { … wie GET /inventory … } }
+```
+
+**Geld:**
+
+- Ein Kauf bezahlt zuerst mit Bargeld, den Rest vom Bankkonto.
+- Ein Verkauf bringt immer Bargeld. Bei offenem Kredithai-Kredit geht `loanRepayment` direkt an ihn ab.
+
+**Verderb (F-TRD-04):** Bestände verderben über die Zeit.
+
+- `GET /inventory` zeigt die aktuelle Menge.
+- Ein Verkauf nimmt die ältesten Stapel zuerst.
+
+| Fehler                      | Bedeutung                                                                     |
+| --------------------------- | ----------------------------------------------------------------------------- |
+| `409 NOT_IN_CITY`           | nicht in dieser Stadt                                                         |
+| `409 PLAYER_BUSY`           | unterwegs oder beschäftigt                                                    |
+| `404 MARKET_NOT_FOUND`      | die Ware wird hier nicht gehandelt                                            |
+| `422 ORDER_TOO_LARGE`       | mehr als 90 % des Bestands; `details.maxOrder`                                |
+| `422 INSUFFICIENT_CAPACITY` | Laderaum reicht nicht                                                         |
+| `422 INSUFFICIENT_FUNDS`    | Bargeld plus Bank reichen nicht                                               |
+| `422 INSUFFICIENT_STOCK`    | beim Verkauf mehr als vorhanden; `details.owned`                              |
+| `409 PRICE_CHANGED`         | Preis außerhalb der Slippage-Toleranz; `details.total` ist der aktuelle Preis |
 
 ## Geldwäsche und Kredithai (T-121, ADR-023)
 
@@ -253,7 +315,6 @@ Fehler:
 Diese Endpunkte warten auf die Regeln des Game Designers. Das Frontend simuliert sie bis dahin (Entwurf: `docs/frontend/API-CONTRACT.md`).
 
 - `POST /players/me/start-city`
-- `POST /trade`
 - `POST /vehicles`, `/vehicles/:id/activate`, `/vehicles/:id/sell`
 - `POST /equipment`
 - `POST /travel`
