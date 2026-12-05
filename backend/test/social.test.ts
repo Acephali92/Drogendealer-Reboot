@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
+import { bookMoney } from '../src/modules/money/ledger.js';
 import { createTestApp, truncateAll } from './helpers.js';
-import { auth, createClan, createUser, inJournal } from './fixtures.js';
+import { auth, createClan, createUser, inJournal, setMoney } from './fixtures.js';
 
 let app: FastifyInstance;
 
@@ -78,19 +79,11 @@ describe('player profile & presence', () => {
   it('pages the money ledger newest first', async () => {
     const u = await createUser(app);
     for (let i = 1; i <= 3; i++) {
+      // Through the ledger: the database checks the balance chain (G-8).
       await inJournal(
         app,
         (tx) =>
-          tx.moneyTransaction.create({
-            data: {
-              playerId: u.playerId,
-              account: 'CASH',
-              amount: BigInt(i * 100),
-              balanceAfter: BigInt(i * 100),
-              reason: 'ADMIN',
-              createdAt: new Date(Date.now() + i * 1000),
-            },
-          }),
+          bookMoney(tx, { playerId: u.playerId, account: 'CASH', amount: BigInt(i * 100), reason: 'ADMIN' }),
         { actor: { type: 'ADMIN' } },
       );
     }
@@ -181,11 +174,9 @@ describe('rankings', () => {
     const rich = await createUser(app, 'rich');
     const famous = await createUser(app, 'famous');
     const veteran = await createUser(app, 'veteran');
-    await app.prisma.player.update({
-      where: { id: rich.playerId },
-      data: { cash: 5_000_000_000n, bank: 1n },
-    });
-    await app.prisma.player.update({ where: { id: famous.playerId }, data: { reputation: 999, cash: 10n } });
+    await setMoney(app, rich.playerId, { cash: 5_000_000_000n, bank: 1n });
+    await setMoney(app, famous.playerId, { cash: 10n });
+    await app.prisma.player.update({ where: { id: famous.playerId }, data: { reputation: 999 } });
     await app.prisma.player.update({ where: { id: veteran.playerId }, data: { level: 30, experience: 5 } });
     await createClan(app, 'RCH', [{ playerId: rich.playerId, role: 'GODFATHER' }], 100n);
     await createClan(app, 'FAM', [{ playerId: famous.playerId, role: 'GODFATHER' }], 1000n);

@@ -230,12 +230,8 @@ describe('all journals are append-only (ADR-010)', () => {
     const { commodity } = await seedMarket();
     const user = await createUser(app);
     await addLot(app, user.playerId, commodity.id, 2);
-    const clan = await createClan(app, 'JRN', [{ playerId: user.playerId, role: 'GODFATHER' }]);
-    await inJournal(app, (tx) =>
-      tx.clanTreasuryTransaction.create({
-        data: { clanId: clan.id, account: 'CASH', amount: 1n, balanceAfter: 1n, reason: 'ADMIN' },
-      }),
-    );
+    // The opening balance of 1 ct creates a treasury journal row (createClan books it, G-8).
+    await createClan(app, 'JRN', [{ playerId: user.playerId, role: 'GODFATHER' }], 1n);
 
     const tables = [
       app.prisma.marketStateChange,
