@@ -212,6 +212,24 @@ const gameHandlers: HttpHandler[] = [
     ),
   ),
 
+  /* Geldwäsche & Kredithai (T-121) */
+  http.get(
+    P('/laundering'),
+    run((c) => E.launderingDto(me(c), Date.now(), c.s)),
+  ),
+  http.post(
+    P('/laundering'),
+    run(async (c) => E.launder(c.s, me(c), await json(c.request))),
+  ),
+  http.get(
+    P('/loan-shark'),
+    run((c) => E.loanSharkDto(me(c))),
+  ),
+  http.post(
+    P('/loan-shark'),
+    run((c) => E.takeLoan(c.s, me(c)), 201),
+  ),
+
   /* Clans */
   http.get(
     P('/clans'),

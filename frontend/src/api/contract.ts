@@ -300,3 +300,67 @@ export interface TradeResultDto {
     createdAt: ISO;
   };
 }
+
+/* Geldwäsche und Kredithai (T-121, ADR-023) */
+export type LaunderingTierKey = 'gambling' | 'strawman' | 'shell' | 'foundation';
+export interface LaunderingTierDto {
+  key: LaunderingTierKey;
+  tier: number;
+  name: string;
+  minLevel: number;
+  unlocked: boolean;
+  /** Fester Kurs; null bei gambling (Kurs je Vorgang gewürfelt) */
+  rate: number | null;
+  rateMin: number | null;
+  rateMax: number | null;
+  minAmount: Cents;
+  dailyCap: Cents;
+  usedToday: Cents;
+  remainingToday: Cents;
+}
+export interface FinanzenDto {
+  xp: number;
+  level: number;
+  /** null auf dem Höchstlevel */
+  xpForNextLevel: number | null;
+}
+export interface LaunderingDto {
+  day: number;
+  nextDayAt: ISO;
+  cash: Cents;
+  bank: Cents;
+  finanzen: FinanzenDto;
+  tiers: LaunderingTierDto[];
+}
+export interface LaunderResultDto {
+  tier: LaunderingTierKey;
+  requested: Cents;
+  accepted: Cents;
+  rate: number;
+  credit: Cents;
+  cash: Cents;
+  bank: Cents;
+  usedToday: Cents;
+  remainingToday: Cents;
+  finanzen: { xp: number; level: number; xpGained: number; levelUp: boolean };
+}
+export interface LoanDto {
+  principal: Cents;
+  repayTotal: Cents;
+  outstanding: Cents;
+  openedTick: number;
+}
+export interface LoanSharkDto {
+  name: string;
+  amount: Cents;
+  repayTotal: Cents;
+  repaymentRate: number;
+  eligible: boolean;
+  conditions: {
+    vehicles: { current: number; max: number; ok: boolean };
+    weapons: { current: number; max: number; ok: boolean };
+    assets: { current: Cents; maxExclusive: Cents; ok: boolean };
+    noOpenLoan: { ok: boolean };
+  };
+  openLoan: LoanDto | null;
+}

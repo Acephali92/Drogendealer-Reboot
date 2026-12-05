@@ -163,6 +163,58 @@ export const CLAN_FOUNDING_COST = num(table('clans'), 'founding_cost', 5_000_000
 export const TICKS_PER_HOUR = 6;
 export const SECONDS_PER_TICK = 600;
 
+/* -------------------------------------------- Geldwäsche & Kredithai */
+
+export interface LaunderingTierSeed {
+  key: 'gambling' | 'strawman' | 'shell' | 'foundation';
+  tier: number;
+  name: string;
+  minLevel: number;
+  rate: number | null;
+  rateMin: number | null;
+  rateMax: number | null;
+  minAmount: number;
+  dailyCap: number;
+  dailyCapPerLevel: number;
+}
+
+const tiersTable = (table('laundering').tiers ?? {}) as Record<string, Table>;
+const TIER_ORDER = ['gambling', 'strawman', 'shell', 'foundation'] as const;
+export const LAUNDERING_TIERS: LaunderingTierSeed[] = TIER_ORDER.filter((k) => tiersTable[k]).map((key) => {
+  const t = tiersTable[key]!;
+  return {
+    key,
+    tier: num(t, 'tier'),
+    name: str(t, 'name') ?? '—',
+    minLevel: num(t, 'min_level'),
+    rate: typeof t.rate === 'number' ? t.rate : null,
+    rateMin: typeof t.rate_min === 'number' ? t.rate_min : null,
+    rateMax: typeof t.rate_max === 'number' ? t.rate_max : null,
+    minAmount: num(t, 'min_amount'),
+    dailyCap: num(t, 'daily_cap', num(t, 'daily_cap_base')),
+    dailyCapPerLevel: num(t, 'daily_cap_per_level'),
+  };
+});
+
+const shark = table('loan_shark');
+export const LOAN_SHARK = {
+  name: str(shark, 'name') ?? '—',
+  amount: num(shark, 'amount', 100_000),
+  maxAssets: num(shark, 'max_assets', 20_000),
+  maxVehicles: num(shark, 'max_vehicles', 1),
+  maxWeapons: num(shark, 'max_weapons', 0),
+  repaymentRate: num(shark, 'repayment_rate', 0.5),
+  repayFactor: num(shark, 'repay_factor', 1),
+};
+
+const prof = table('professions');
+export const PROFESSIONS = {
+  xpPerLevelK: num(prof, 'xp_per_level_k', 100),
+  levelMax: num(prof, 'level_max', 20),
+  finanzenXpPerEur: num(prof, 'finanzen_xp_per_eur', 0.01),
+};
+export const TICKS_PER_DAY = num(table('meta'), 'ticks_per_day', 144);
+
 /* --------------------------------------------------------- Nur Demo */
 
 export const BOT_NAMES = [

@@ -304,3 +304,13 @@ export interface TickerEvent {
 export interface ApiErrorBody {
   error: { code: string; message: string; details?: { path: string; message: string }[] };
 }
+
+/* Geldwäsche und Kredithai (T-121, ADR-023): UI-Modelle entsprechen dem Vertrag 1:1. */
+export type {
+  LaunderingTierKey,
+  LaunderingTierDto as LaunderingTier,
+  LaunderingDto as Laundering,
+  LaunderResultDto as LaunderResult,
+  LoanDto as Loan,
+  LoanSharkDto as LoanShark,
+} from './contract';

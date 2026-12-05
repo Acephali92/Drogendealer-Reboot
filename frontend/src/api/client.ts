@@ -18,6 +18,8 @@ type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 interface RequestOptions {
   body?: unknown;
+  /** Idempotency-Key für schreibende Spielzüge; wird bei Wiederholungen wiederverwendet. */
+  idempotencyKey?: string;
   /** Kein Bearer, kein Auto-Refresh (Login, Registrierung, Refresh). */
   anonymous?: boolean;
   signal?: AbortSignal;
@@ -53,6 +55,7 @@ async function raw<T>(method: Method, path: string, opts: RequestOptions = {}): 
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
   const token = useAuth.getState().accessToken;
   if (!opts.anonymous && token) headers.Authorization = `Bearer ${token}`;
+  if (opts.idempotencyKey) headers['Idempotency-Key'] = opts.idempotencyKey;
 
   let res: Response;
   try {
@@ -84,8 +87,21 @@ async function raw<T>(method: Method, path: string, opts: RequestOptions = {}): 
   return data as T;
 }
 
-/** API-Aufruf mit Bearer-Token; bei 401 einmal Token erneuern und wiederholen. */
+/** Eindeutiger Schlüssel je Aktion (UUID); Fallback für Umgebungen ohne crypto.randomUUID. */
+export function newIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+}
+
+/**
+ * API-Aufruf mit Bearer-Token; bei 401 einmal Token erneuern und wiederholen.
+ * Schreibende Aufrufe (POST/PUT/PATCH/DELETE) bekommen einen Idempotency-Key je Aufruf;
+ * die automatische Wiederholung nach dem Refresh nutzt denselben Schlüssel (keine Doppelbuchung).
+ */
 export async function api<T>(method: Method, path: string, opts: RequestOptions = {}): Promise<T> {
+  if (method !== 'GET' && !opts.anonymous && !opts.idempotencyKey) {
+    opts = { ...opts, idempotencyKey: newIdempotencyKey() };
+  }
   if (!opts.anonymous && !useAuth.getState().accessToken && useAuth.getState().refreshToken) {
     await refreshSession();
   }

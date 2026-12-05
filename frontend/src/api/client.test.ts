@@ -40,6 +40,34 @@ describe('api client', () => {
     expect(useAuth.getState().refreshToken).toBeNull();
   });
 
+  it('sendet bei Spielzügen einen Idempotency-Key und nutzt ihn bei der Wiederholung erneut', async () => {
+    useAuth.getState().setSession({ accessToken: 'ALT', refreshToken: 'R1' });
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(json(401, { error: { code: 'INVALID_ACCESS_TOKEN', message: 'x' } }))
+      .mockResolvedValueOnce(json(200, { accessToken: 'NEU', refreshToken: 'R2' }))
+      .mockResolvedValueOnce(json(200, { ok: 1 }));
+    await api('POST', '/laundering', { body: { tier: 'gambling', amount: '100' } });
+    const key = (c: number) =>
+      (fetchMock.mock.calls[c]![1]!.headers as Record<string, string>)['Idempotency-Key'];
+    expect(key(0)).toMatch(/.{8,}/);
+    expect(key(2)).toBe(key(0));
+    expect(key(1)).toBeUndefined(); // Refresh ist anonym, ohne Schlüssel
+  });
+
+  it('nutzt für jede neue Aktion einen neuen Schlüssel, für GET keinen', async () => {
+    useAuth.getState().setSession({ accessToken: 'A1', refreshToken: 'R1' });
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json(200, {}));
+    await api('POST', '/loan-shark');
+    await api('POST', '/loan-shark');
+    await api('GET', '/laundering');
+    const keys = fetchMock.mock.calls.map(
+      (c) => (c[1]!.headers as Record<string, string>)['Idempotency-Key'],
+    );
+    expect(keys[0]).not.toBe(keys[1]);
+    expect(keys[2]).toBeUndefined();
+  });
+
   it('übersetzt das Fehlerformat {error:{code,message}}', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       json(409, { error: { code: 'INSUFFICIENT_FUNDS', message: 'zu arm' } }),

@@ -19,9 +19,13 @@ import {
   EQUIPMENT,
   EVENT_DEMO_BOOST,
   EVENTS,
+  LAUNDERING_TIERS,
+  LOAN_SHARK,
   MOCK_TICK_MS,
+  PROFESSIONS,
   SECONDS_PER_TICK,
   START,
+  TICKS_PER_DAY,
   TICKS_PER_HOUR,
   TRAIN,
   TRAVEL_TIME_SCALE,
@@ -79,6 +83,11 @@ interface PlayerRow {
   travel: { id: string; from: string; to: string; vehicleId: string | null; dep: number; arr: number } | null;
   notifications: C.NotificationDto[];
   transactions: C.MoneyTransactionDto[];
+  /** Finanzen-XP (F-PRF-02) */
+  finanzenXp: number;
+  /** Tagesverbrauch je Waschstufe im Spieltag `day` */
+  laundering: { day: number; used: Record<string, number> };
+  loan: { principal: number; repayTotal: number; outstanding: number; openedTick: number } | null;
   botWealth?: number;
 }
 
@@ -112,7 +121,9 @@ interface UserRow {
 }
 
 export interface MockState {
-  version: 3;
+  version: 4;
+  /** Start der Demo-Welt (Spieltag 0) */
+  startedAt?: number;
   rng: number;
   lastTick: number;
   idSeq: number;
@@ -226,7 +237,8 @@ function targetMid(cId: string, coId: string, event: string | null = null) {
 
 export function createState(now: number = Date.now(), seed = 1337): MockState {
   const s: MockState = {
-    version: 3,
+    version: 4,
+    startedAt: now,
     rng: seed,
     lastTick: now,
     idSeq: 0,
@@ -317,6 +329,9 @@ function emptyPlayer(id: string, name: string, now: number): PlayerRow {
     travel: null,
     notifications: [],
     transactions: [],
+    finanzenXp: 0,
+    laundering: { day: -1, used: {} },
+    loan: null,
   };
 }
 
@@ -889,6 +904,7 @@ export function trade(
     row.stock += qty;
     row.mid = Math.round(row.mid * (1 - Math.min(0.08, qty / Math.max(1, row.stock) / 4)));
     book(s, p, 'CASH', unit * qty, 'TRADE_SELL', now);
+    repayLoan(s, p, unit * qty, now);
     if (profit > 0) p.reputation += Math.max(1, Math.round(profit / 10_000));
   } else {
     return fail(400, 'VALIDATION_ERROR', 'Ungültige Handelsseite.');
@@ -1243,4 +1259,181 @@ export function online(s: MockState): C.OnlineDto {
       clanTag: clanOf(s, p.id)?.tag ?? null,
     })),
   };
+}
+
+/* ------------------------------------------- Geldwäsche & Kredithai (T-121) */
+
+/** Absoluter Mock-Tick und Spieltag (ticks_per_day aus parameters.toml). */
+export const mockTick = (now = Date.now()) => Math.floor(now / MOCK_TICK_MS);
+const DAY_MS = TICKS_PER_DAY * MOCK_TICK_MS;
+/** Spieltag relativ zum Start der Demo-Welt (auf volle Spieltage gerundet). */
+let worldStart = 0;
+const syncWorldStart = (s: MockState) => {
+  worldStart = Math.floor((s.startedAt ?? s.lastTick) / DAY_MS) * DAY_MS;
+};
+const mockDay = (now = Date.now()) => Math.floor((now - worldStart) / DAY_MS);
+
+/** F-PRF-01: XP(L) = k · L² */
+export const finanzenLevel = (xp: number) =>
+  Math.min(PROFESSIONS.levelMax, Math.floor(Math.sqrt(Math.max(0, xp) / PROFESSIONS.xpPerLevelK)));
+const xpForLevel = (l: number) => PROFESSIONS.xpPerLevelK * l * l;
+
+function tierCap(t: (typeof LAUNDERING_TIERS)[number], level: number) {
+  return t.dailyCap + t.dailyCapPerLevel * level;
+}
+
+function usage(p: PlayerRow, now: number) {
+  const day = mockDay(now);
+  p.laundering ??= { day, used: {} };
+  if (p.laundering.day !== day) p.laundering = { day, used: {} };
+  return p.laundering.used;
+}
+
+export function launderingDto(p: PlayerRow, now = Date.now(), s?: MockState): C.LaunderingDto {
+  if (s) syncWorldStart(s);
+  p.finanzenXp ??= 0;
+  const level = finanzenLevel(p.finanzenXp);
+  const used = usage(p, now);
+  const day = mockDay(now);
+  return {
+    day,
+    nextDayAt: iso(worldStart + (day + 1) * DAY_MS),
+    cash: String(p.cash),
+    bank: String(p.bank),
+    finanzen: {
+      xp: p.finanzenXp,
+      level,
+      xpForNextLevel: level >= PROFESSIONS.levelMax ? null : xpForLevel(level + 1),
+    },
+    tiers: LAUNDERING_TIERS.map((t) => {
+      const cap = tierCap(t, level);
+      const u = used[t.key] ?? 0;
+      return {
+        key: t.key,
+        tier: t.tier,
+        name: t.name,
+        minLevel: t.minLevel,
+        unlocked: level >= t.minLevel,
+        rate: t.rate,
+        rateMin: t.rateMin,
+        rateMax: t.rateMax,
+        minAmount: String(t.minAmount),
+        dailyCap: String(cap),
+        usedToday: String(u),
+        remainingToday: String(Math.max(0, cap - u)),
+      };
+    }),
+  };
+}
+
+export function launder(
+  s: MockState,
+  p: PlayerRow,
+  body: { tier?: string; amount?: string },
+  now = Date.now(),
+): C.LaunderResultDto {
+  syncWorldStart(s);
+  const t =
+    LAUNDERING_TIERS.find((x) => x.key === body.tier) ?? fail(400, 'VALIDATION_ERROR', 'Unbekannte Stufe.');
+  if (typeof body.amount !== 'string' || !/^[1-9]\d*$/.test(body.amount))
+    fail(400, 'VALIDATION_ERROR', 'Betrag muss ein positiver Cent-String sein.');
+  if (p.status === 'TRAVELING') fail(409, 'PLAYER_BUSY', 'Unterwegs kannst du nicht waschen.');
+  p.finanzenXp ??= 0;
+  const level = finanzenLevel(p.finanzenXp);
+  if (level < t.minLevel) fail(403, 'TIER_LOCKED', `Erst ab Finanzen-Level ${t.minLevel}.`);
+  const requested = Number(body.amount);
+  if (requested < t.minAmount) fail(422, 'BELOW_MIN_AMOUNT', 'Betrag unter dem Mindestbetrag.');
+  const used = usage(p, now);
+  const remaining = Math.max(0, tierCap(t, level) - (used[t.key] ?? 0));
+  if (remaining <= 0) fail(422, 'DAILY_CAP_REACHED', 'Tageslimit ausgeschöpft.');
+  const accepted = Math.min(requested, remaining);
+  if (accepted > p.cash) fail(422, 'INSUFFICIENT_FUNDS', 'Nicht genug Bargeld.');
+  const rate = t.rate ?? (t.rateMin ?? 0.7) + rand(s) * ((t.rateMax ?? 1) - (t.rateMin ?? 0.7));
+  const credit = Math.floor(accepted * rate);
+  book(s, p, 'CASH', -accepted, 'LAUNDERING', now);
+  book(s, p, 'BANK', credit, 'LAUNDERING', now);
+  used[t.key] = (used[t.key] ?? 0) + accepted;
+  // F-PRF-02: Finanzen-XP auf den angenommenen Betrag
+  const xpGained = Math.floor((accepted / 100) * PROFESSIONS.finanzenXpPerEur);
+  p.finanzenXp += xpGained;
+  const newLevel = finanzenLevel(p.finanzenXp);
+  if (newLevel > level)
+    notify(s, p, 'LEVEL_UP', `Finanzen-Level ${newLevel}!`, 'Neue Waschstufen könnten jetzt offen sein.', {
+      link: '/geldwaesche',
+    });
+  return {
+    tier: t.key,
+    requested: String(requested),
+    accepted: String(accepted),
+    rate: Math.round(rate * 1e6) / 1e6,
+    credit: String(credit),
+    cash: String(p.cash),
+    bank: String(p.bank),
+    usedToday: String(used[t.key]),
+    remainingToday: String(Math.max(0, tierCap(t, newLevel) - used[t.key]!)),
+    finanzen: { xp: p.finanzenXp, level: newLevel, xpGained, levelUp: newLevel > level },
+  };
+}
+
+const loanDto = (l: NonNullable<PlayerRow['loan']>): C.LoanDto => ({
+  principal: String(l.principal),
+  repayTotal: String(l.repayTotal),
+  outstanding: String(l.outstanding),
+  openedTick: l.openedTick,
+});
+
+export function loanSharkDto(p: PlayerRow): C.LoanSharkDto {
+  const vehicles = p.vehicles.length;
+  const weapons = p.equipment.filter(
+    (e) => equipmentTypes.find((t) => t.id === e.typeId)?.slot === 'WEAPON',
+  ).length;
+  const assets = p.cash + p.bank;
+  const conditions = {
+    vehicles: { current: vehicles, max: LOAN_SHARK.maxVehicles, ok: vehicles <= LOAN_SHARK.maxVehicles },
+    weapons: { current: weapons, max: LOAN_SHARK.maxWeapons, ok: weapons <= LOAN_SHARK.maxWeapons },
+    assets: {
+      current: String(assets),
+      maxExclusive: String(LOAN_SHARK.maxAssets),
+      ok: assets < LOAN_SHARK.maxAssets,
+    },
+    noOpenLoan: { ok: !p.loan },
+  };
+  return {
+    name: LOAN_SHARK.name,
+    amount: String(LOAN_SHARK.amount),
+    repayTotal: String(Math.round(LOAN_SHARK.amount * LOAN_SHARK.repayFactor)),
+    repaymentRate: LOAN_SHARK.repaymentRate,
+    eligible: Object.values(conditions).every((c) => c.ok),
+    conditions,
+    openLoan: p.loan ? loanDto(p.loan) : null,
+  };
+}
+
+export function takeLoan(s: MockState, p: PlayerRow, now = Date.now()) {
+  if (p.loan) fail(409, 'LOAN_ALREADY_OPEN', 'Du hast schon einen offenen Kredit.');
+  if (!loanSharkDto(p).eligible) fail(409, 'LOAN_NOT_ELIGIBLE', 'Onkel Klaus leiht dir nichts.');
+  const repayTotal = Math.round(LOAN_SHARK.amount * LOAN_SHARK.repayFactor);
+  p.loan = { principal: LOAN_SHARK.amount, repayTotal, outstanding: repayTotal, openedTick: mockTick(now) };
+  book(s, p, 'CASH', LOAN_SHARK.amount, 'EMERGENCY_LOAN', now);
+  return { loan: loanDto(p.loan), cash: String(p.cash) };
+}
+
+/** F-ML-10: Jeder Verkaufserlös tilgt ⌈repaymentRate · Erlös⌉, bis der Kredit zurückgezahlt ist. */
+function repayLoan(s: MockState, p: PlayerRow, revenue: number, now: number) {
+  if (!p.loan || p.loan.outstanding <= 0) return;
+  const pay = Math.min(p.loan.outstanding, Math.ceil(LOAN_SHARK.repaymentRate * revenue));
+  book(s, p, 'CASH', -pay, 'LOAN_REPAYMENT', now);
+  p.loan.outstanding -= pay;
+  if (p.loan.outstanding <= 0) {
+    p.loan = null;
+    notify(
+      s,
+      p,
+      'LOAN_REPAID',
+      'Kredit abbezahlt',
+      'Onkel Klaus ist zufrieden. Vorerst.',
+      { link: '/geldwaesche' },
+      now,
+    );
+  }
 }
