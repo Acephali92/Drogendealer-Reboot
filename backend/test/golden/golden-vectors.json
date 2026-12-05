@@ -178,12 +178,12 @@
       "p_year": 0.5184
     },
     "EX-ML-08": {
-      "amount": 100000,
+      "amount": 200000,
       "eligible_2_vehicles": false,
       "eligible_ok": true,
       "eligible_rich": false,
       "eligible_weapon": false,
-      "outstanding": 50000,
+      "outstanding": 150000,
       "repay": 50000,
       "to_player": 50000
     },
@@ -4939,8 +4939,8 @@
           "to_player": 0
         },
         {
-          "outstanding": 100000,
-          "outstanding_before": 100000,
+          "outstanding": 200000,
+          "outstanding_before": 200000,
           "repay": 0,
           "revenue": 0,
           "to_player": 0
@@ -4967,8 +4967,8 @@
           "to_player": 0
         },
         {
-          "outstanding": 99999,
-          "outstanding_before": 100000,
+          "outstanding": 199999,
+          "outstanding_before": 200000,
           "repay": 1,
           "revenue": 1,
           "to_player": 0
@@ -4995,8 +4995,8 @@
           "to_player": 49
         },
         {
-          "outstanding": 99950,
-          "outstanding_before": 100000,
+          "outstanding": 199950,
+          "outstanding_before": 200000,
           "repay": 50,
           "revenue": 99,
           "to_player": 49
@@ -5023,8 +5023,8 @@
           "to_player": 50000
         },
         {
-          "outstanding": 50000,
-          "outstanding_before": 100000,
+          "outstanding": 150000,
+          "outstanding_before": 200000,
           "repay": 50000,
           "revenue": 100000,
           "to_player": 50000
@@ -5052,13 +5052,13 @@
         },
         {
           "outstanding": 0,
-          "outstanding_before": 100000,
-          "repay": 100000,
+          "outstanding_before": 200000,
+          "repay": 200000,
           "revenue": 3333333,
-          "to_player": 3233333
+          "to_player": 3133333
         }
       ],
-      "loan_repay_total": 100000,
+      "loan_repay_total": 200000,
       "papers": [
         {
           "confiscated": 0,
@@ -28698,7 +28698,7 @@
       }
     },
     "loan_shark": {
-      "amount": 100000,
+      "amount": 200000,
       "max_assets": 20000,
       "max_vehicles": 1,
       "max_weapons": 0,
@@ -29620,7 +29620,7 @@
     }
   ],
   "sources": {
-    "parameters.toml": "419bc2ed397c419a1cc77877a3319043bdf62d5d360f7b7bbf62538f0656ada9",
-    "verify.py": "199c64b258d8dec9a5938edae622dc306470af6cd77b4e703e7683ae1b41c77a"
+    "parameters.toml": "c2cd5e00348549311ba0bc35fede414477af92640208c9966ecb2168d8b4570d",
+    "verify.py": "1eb4ca9eac0e7cbe891de2ca3d2a9a57dab5a64ff9cc013cf89caee8848eaf25"
   }
 }
