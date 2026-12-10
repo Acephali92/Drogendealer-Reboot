@@ -1,6 +1,18 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { gamblingRate, uniform, xpForLevel } from '../src/domain/index.js';
+import {
+  bust,
+  gamblingDailyCap,
+  gamblingRate,
+  level,
+  loanSharkRepay,
+  loanSharkRepayTotal,
+  papersEvent,
+  tierWash,
+  uniform,
+  xpForLevel,
+  xpGain,
+} from '../src/domain/index.js';
 import { exactFloat } from '../src/lib/float.js';
 import { recordGameEvent, resolvePoliceControl } from '../src/modules/laundering/control.service.js';
 import { repayLoanFromRevenue } from '../src/modules/laundering/loan-shark.service.js';
@@ -104,63 +116,71 @@ async function expectMoneyJournalConsistent(playerId: string) {
 
 describe('GET /laundering', () => {
   it('lists the direct tiers with unlock state, rates, caps and usage', async () => {
+    const p = app.gameParams;
+    const t = p.laundering.tiers;
     const u = await createUser(app);
     const res = await api('GET', '/laundering', u.token);
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(body).toMatchObject({
       day: 0,
-      finanzen: { xp: 0, level: 0, xpForNextLevel: xpForLevel(app.gameParams, 1) },
+      finanzen: { xp: 0, level: 0, xpForNextLevel: xpForLevel(p, 1) },
     });
     // Daily caps reset at the start of the next game day (Agent 4: countdown).
-    const dayMs = app.gameParams.meta.ticks_per_day * app.world.clock.tickLengthMs;
+    const dayMs = p.meta.ticks_per_day * app.world.clock.tickLengthMs;
     expect(Date.parse(body.nextDayAt)).toBe(app.world.clock.epochMs + dayMs);
-    expect(body.tiers.map((t: { key: string; unlocked: boolean }) => [t.key, t.unlocked])).toEqual([
-      ['gambling', true],
-      ['strawman', false],
-      ['shell', false],
-      ['foundation', false],
-    ]);
+    expect(body.tiers.map((x: { key: string; unlocked: boolean }) => [x.key, x.unlocked])).toEqual(
+      (['gambling', 'strawman', 'shell', 'foundation'] as const).map((k) => [k, t[k].min_level <= 0]),
+    );
     expect(body.tiers[0]).toMatchObject({
-      rateMin: 0.7,
-      rateMax: 1,
+      rateMin: t.gambling.rate_min,
+      rateMax: t.gambling.rate_max,
       rate: null,
-      dailyCap: '200000',
+      dailyCap: gamblingDailyCap(p, 0).toString(),
       usedToday: '0',
     });
-    expect(body.tiers[1]).toMatchObject({ rate: 0.88, dailyCap: '1000000', minLevel: 2 });
-    expect(body.tiers[2]).toMatchObject({ minAmount: '10000000' });
+    expect(body.tiers[1]).toMatchObject({
+      rate: t.strawman.rate,
+      dailyCap: t.strawman.daily_cap.toString(),
+      minLevel: t.strawman.min_level,
+    });
+    expect(body.tiers[2]).toMatchObject({ minAmount: t.shell.min_amount.toString() });
   });
 });
 
 describe('POST /laundering', () => {
   it('gambling: deterministic rate, both bookings and the entry as one action, Finanzen XP', async () => {
+    const p = app.gameParams;
+    const cap = gamblingDailyCap(p, 0);
+    const amount = (cap * 3n) / 4n; // below the daily cap and below the start capital
+    expect(amount).toBeLessThanOrEqual(p.player.start_cash_black);
     const u = await createUser(app);
-    const res = await wash(u.token, 'gambling', '150000');
+    const res = await wash(u.token, 'gambling', amount.toString());
     expect(res.statusCode).toBe(200);
     const body = res.json();
 
     const u1 = uniform(app.world.seed, 0, `gamble/${u.playerId}/1`, 0);
-    const rate = gamblingRate(app.gameParams, u1);
-    const credit = BigInt(Math.floor(150_000 * rate + 1e-9));
+    const rate = gamblingRate(p, u1);
+    const credit = BigInt(Math.floor(Number(amount) * rate + 1e-9));
+    const xp = xpGain(p, { field: 'finanzen', washedCt: amount });
     expect(body).toMatchObject({
       tier: 'gambling',
-      requested: '150000',
-      accepted: '150000',
+      requested: amount.toString(),
+      accepted: amount.toString(),
       rate,
       credit: credit.toString(),
-      usedToday: '150000',
-      remainingToday: '50000',
-      finanzen: { xp: 15, level: 0, xpGained: 15, levelUp: false },
+      usedToday: amount.toString(),
+      remainingToday: (cap - amount).toString(),
+      finanzen: { xp, level: level(p, xp), xpGained: xp, levelUp: level(p, xp) > 0 },
     });
-    expect(BigInt(body.cash)).toBe(app.gameParams.player.start_cash_black - 150_000n);
-    expect(BigInt(body.bank)).toBe(app.gameParams.player.start_cash_white + credit);
+    expect(BigInt(body.cash)).toBe(p.player.start_cash_black - amount);
+    expect(BigInt(body.bank)).toBe(p.player.start_cash_white + credit);
 
     const entry = await app.prisma.launderingEntry.findFirstOrThrow({ where: { playerId: u.playerId } });
     expect(entry).toMatchObject({
       tier: 'GAMBLING',
       day: 0,
-      cashIn: 150_000n,
+      cashIn: amount,
       bankCredit: credit,
       gambleNumber: 1,
     });
@@ -170,7 +190,7 @@ describe('POST /laundering', () => {
       orderBy: { seq: 'asc' },
     });
     expect(money.map((m) => [m.account, m.amount, m.refId])).toEqual([
-      ['CASH', -150_000n, entry.id],
+      ['CASH', -amount, entry.id],
       ['BANK', credit, entry.id],
     ]);
     for (const m of money) {
@@ -184,19 +204,21 @@ describe('POST /laundering', () => {
   });
 
   it('applies the daily cap per game day and resets it on the next day', async () => {
+    const p = app.gameParams;
+    const cap = gamblingDailyCap(p, 0);
+    const first = (cap * 3n) / 4n;
     const u = await createUser(app);
-    await setCash(u.playerId, 1_000_000n);
-    expect((await wash(u.token, 'gambling', '150000')).statusCode).toBe(200);
-    const second = await wash(u.token, 'gambling', '100000');
-    expect(second.json()).toMatchObject({ accepted: '50000', remainingToday: '0' });
-    expect(second.json().rate).toBe(
-      gamblingRate(app.gameParams, uniform(app.world.seed, 0, `gamble/${u.playerId}/2`, 0)),
-    );
+    await setCash(u.playerId, cap * 5n);
+    expect((await wash(u.token, 'gambling', first.toString())).statusCode).toBe(200);
+    // The second request asks for more than is left: only the rest of the cap is accepted.
+    const second = await wash(u.token, 'gambling', (cap - first + 1n).toString());
+    expect(second.json()).toMatchObject({ accepted: (cap - first).toString(), remainingToday: '0' });
+    expect(second.json().rate).toBe(gamblingRate(p, uniform(app.world.seed, 0, `gamble/${u.playerId}/2`, 0)));
     const third = await wash(u.token, 'gambling', '1000');
     expect(third.statusCode).toBe(422);
     expect(third.json().error.code).toBe('DAILY_CAP_REACHED');
 
-    await startTick(app, app.gameParams.meta.ticks_per_day); // next game day
+    await startTick(app, p.meta.ticks_per_day); // next game day
     const nextDay = await wash(u.token, 'gambling', '1000');
     expect(nextDay.statusCode).toBe(200);
     expect(nextDay.json()).toMatchObject({ accepted: '1000', usedToday: '1000' });
@@ -204,29 +226,42 @@ describe('POST /laundering', () => {
   });
 
   it('unlocks tiers by Finanzen level and enforces minimum amounts', async () => {
+    const p = app.gameParams;
+    const { strawman, shell } = p.laundering.tiers;
+    const strawAmount = strawman.daily_cap / 10n;
     const u = await createUser(app);
-    const locked = await wash(u.token, 'strawman', '100000');
+    await setCash(u.playerId, strawAmount);
+    const locked = await wash(u.token, 'strawman', strawAmount.toString());
     expect(locked.statusCode).toBe(403);
     expect(locked.json().error.code).toBe('TIER_LOCKED');
 
-    await setFinanzenLevel(u.playerId, 2);
-    const ok = await wash(u.token, 'strawman', '100000');
+    await setFinanzenLevel(u.playerId, strawman.min_level);
+    const ok = await wash(u.token, 'strawman', strawAmount.toString());
     expect(ok.statusCode).toBe(200);
-    expect(ok.json()).toMatchObject({ accepted: '100000', rate: 0.88, credit: '88000' });
+    const straw = tierWash(p, 'strawman', strawAmount, strawman.min_level);
+    expect(straw.status).toBe('ok');
+    expect(ok.json()).toMatchObject({
+      accepted: strawAmount.toString(),
+      rate: strawman.rate,
+      credit: straw.credit.toString(),
+    });
 
-    await setFinanzenLevel(u.playerId, 10);
-    await setCash(u.playerId, 200_000_000n);
-    const below = await wash(u.token, 'shell', '5000000');
+    await setFinanzenLevel(u.playerId, shell.min_level);
+    await setCash(u.playerId, shell.min_amount * 2n);
+    const below = await wash(u.token, 'shell', (shell.min_amount - 1n).toString());
     expect(below.statusCode).toBe(422);
     expect(below.json().error.code).toBe('BELOW_MIN_AMOUNT');
-    const shell = await wash(u.token, 'shell', '100000000');
-    expect(shell.json()).toMatchObject({ accepted: '100000000', credit: '92000000' });
+    const shellRes = await wash(u.token, 'shell', shell.min_amount.toString());
+    expect(shellRes.json()).toMatchObject({
+      accepted: shell.min_amount.toString(),
+      credit: tierWash(p, 'shell', shell.min_amount, shell.min_level).credit.toString(),
+    });
     await expectMoneyJournalConsistent(u.playerId);
   });
 
   it('refuses without enough cash, while travelling and for invalid input – without any booking', async () => {
     const u = await createUser(app);
-    await setFinanzenLevel(u.playerId, 2);
+    await setFinanzenLevel(u.playerId, app.gameParams.laundering.tiers.strawman.min_level);
     await setCash(u.playerId, 1_000n);
     const poor = await wash(u.token, 'strawman', '50000');
     expect(poor.statusCode).toBe(422);
@@ -323,13 +358,17 @@ describe('raw-SQL write paths are fail-closed (TD-022/TD-024, Agent 1)', () => {
 
 describe('loan shark (F-ML-10)', () => {
   it('lends only to players without assets, once, as cash', async () => {
+    const k = app.gameParams.loan_shark;
+    const amount = k.amount.toString();
+    const repayTotal = loanSharkRepayTotal(app.gameParams).toString();
     const u = await createUser(app);
     let status = (await api('GET', '/loan-shark', u.token)).json();
-    expect(status).toMatchObject({ eligible: false, amount: '100000', repayTotal: '100000', openLoan: null });
+    expect(status).toMatchObject({ eligible: false, amount, repayTotal, openLoan: null });
     expect(status.conditions.assets.ok).toBe(false);
     expect((await api('POST', '/loan-shark', u.token)).json().error.code).toBe('LOAN_NOT_ELIGIBLE');
 
-    await setCash(u.playerId, 15_000n);
+    const leftover = k.max_assets - 1n; // just below the asset limit
+    await setCash(u.playerId, leftover);
     const messer = await createEquipmentType(app, 'messer', 'WEAPON');
     const weapon = await app.prisma.playerEquipment.create({
       data: { playerId: u.playerId, equipmentTypeId: messer.id },
@@ -340,16 +379,18 @@ describe('loan shark (F-ML-10)', () => {
     const taken = await api('POST', '/loan-shark', u.token);
     expect(taken.statusCode).toBe(201);
     expect(taken.json()).toMatchObject({
-      cash: '115000',
-      loan: { principal: '100000', outstanding: '100000' },
+      cash: (leftover + k.amount).toString(),
+      loan: { principal: amount, outstanding: repayTotal },
     });
     status = (await api('GET', '/loan-shark', u.token)).json();
-    expect(status).toMatchObject({ eligible: false, openLoan: { outstanding: '100000' } });
+    expect(status).toMatchObject({ eligible: false, openLoan: { outstanding: repayTotal } });
     expect((await api('POST', '/loan-shark', u.token)).json().error.code).toBe('LOAN_ALREADY_OPEN');
     await expectMoneyJournalConsistent(u.playerId);
   });
 
   it('repays from sale revenue until the loan is closed (L-2), and forfeits it on account deletion', async () => {
+    const p = app.gameParams;
+    const total = loanSharkRepayTotal(p);
     const u = await createUser(app);
     await setCash(u.playerId, 0n);
     await api('POST', '/loan-shark', u.token);
@@ -367,8 +408,14 @@ describe('loan shark (F-ML-10)', () => {
         },
         { actor: { type: 'PLAYER', playerId: u.playerId } },
       );
-    expect(await sale(100_000n)).toEqual({ repay: 50_000n, toPlayer: 50_000n });
-    expect(await sale(300_000n)).toEqual({ repay: 50_000n, toPlayer: 250_000n });
+    // A partial repayment, then one that closes the loan, then a sale without an open loan.
+    let outstanding = total;
+    for (const revenue of [total / 2n, total * 4n]) {
+      const expected = loanSharkRepay(p, revenue, outstanding);
+      expect(await sale(revenue)).toEqual({ repay: expected.repay, toPlayer: expected.toPlayer });
+      outstanding = expected.outstanding;
+    }
+    expect(outstanding).toBe(0n);
     expect(await sale(10_000n)).toEqual({ repay: 0n, toPlayer: 10_000n });
 
     const loan = await app.prisma.loanSharkLoan.findFirstOrThrow({ where: { playerId: u.playerId } });
@@ -393,11 +440,16 @@ describe('loan shark (F-ML-10)', () => {
     const forfeited = await app.prisma.loanSharkLoan.findFirstOrThrow({
       where: { playerId: u.playerId, closeReason: 'FORFEITED' },
     });
-    expect(forfeited.outstanding).toBe(100_000n);
+    expect(forfeited.outstanding).toBe(total);
   });
 });
 
 describe('police control (F-TRV-06)', () => {
+  const L_SCHMUGGEL = 4;
+  // EX-TRV-03: mean police strength of Rotterdam and München
+  const policeAvg = () => (app.gameParams.city.rotterdam!.police + app.gameParams.city.muenchen!.police) / 2;
+  const expectedBust = (cash: bigint) =>
+    bust(app.gameParams, { kokain: 200 }, policeAvg(), L_SCHMUGGEL, cash);
   async function carrier(cash: bigint) {
     const u = await createUser(app);
     const city = await createCity(app, 'muenchen');
@@ -417,9 +469,8 @@ describe('police control (F-TRV-06)', () => {
         cityId,
         probability: 0.3,
         roll: 0.1,
-        // EX-TRV-03: mean police strength of Rotterdam and München
-        policeAvg: (app.gameParams.city.rotterdam!.police + app.gameParams.city.muenchen!.police) / 2,
-        lSchmuggel: 4,
+        policeAvg: policeAvg(),
+        lSchmuggel: L_SCHMUGGEL,
         decision: 'COOPERATE',
         ...over,
       }),
@@ -444,28 +495,36 @@ describe('police control (F-TRV-06)', () => {
   });
 
   it('journals a missed control without effect and resolves bribes', async () => {
-    const { u, city } = await carrier(2_000_000n);
+    // Enough cash for exactly one bribe: the rest after paying is below the bribe cost.
+    const { bribeCost, bribeChance } = expectedBust(0n);
+    const cash = bribeCost + bribeCost / 2n;
+    const success = bribeChance / 2;
+    const failure = (bribeChance + 1) / 2;
+    const { u, city } = await carrier(cash);
     const miss = await control(u.playerId, city.id, { roll: 0.9 });
     expect(miss).toMatchObject({ controlled: false });
     expect((await app.prisma.gameEvent.findUniqueOrThrow({ where: { id: miss.eventId } })).occurred).toBe(
       false,
     );
 
-    // EX-TRV-03: bribe 1 300 000 ct, chance 0.3475 – success keeps goods and the rest.
-    const ok = await control(u.playerId, city.id, { decision: 'BRIBE', bribeRoll: 0.2 });
-    expect(ok).toMatchObject({ controlled: true, bribePaid: 1_300_000n, confiscated: null });
-    expect((await app.prisma.player.findUniqueOrThrow({ where: { id: u.playerId } })).cash).toBe(700_000n);
+    // Success keeps goods and the rest of the cash.
+    expect(expectedBust(cash).bribePossible).toBe(true);
+    const ok = await control(u.playerId, city.id, { decision: 'BRIBE', bribeRoll: success });
+    expect(ok).toMatchObject({ controlled: true, bribePaid: bribeCost, confiscated: null });
+    expect((await app.prisma.player.findUniqueOrThrow({ where: { id: u.playerId } })).cash).toBe(
+      cash - bribeCost,
+    );
 
     // Not enough cash for another bribe.
-    await expect(control(u.playerId, city.id, { decision: 'BRIBE', bribeRoll: 0.2 })).rejects.toMatchObject({
-      code: 'BRIBE_NOT_POSSIBLE',
-    });
+    await expect(
+      control(u.playerId, city.id, { decision: 'BRIBE', bribeRoll: success }),
+    ).rejects.toMatchObject({ code: 'BRIBE_NOT_POSSIBLE' });
     // Failed bribe: cost is gone, the rest is confiscated.
-    await setCash(u.playerId, 2_000_000n);
-    const failed = await control(u.playerId, city.id, { decision: 'BRIBE', bribeRoll: 0.9 });
+    await setCash(u.playerId, cash);
+    const failed = await control(u.playerId, city.id, { decision: 'BRIBE', bribeRoll: failure });
     expect(failed).toMatchObject({
-      bribePaid: 1_300_000n,
-      confiscated: { cash: 700_000n, goods: { kokain: 200 } },
+      bribePaid: bribeCost,
+      confiscated: { cash: cash - bribeCost, goods: { kokain: 200 } },
     });
     await expectMoneyJournalConsistent(u.playerId);
   });
@@ -476,11 +535,13 @@ describe('"Papers" in the tick job (F-ML-09)', () => {
     const u = await createUser(app);
     const city = await createCity(app, 'berlin');
     await app.prisma.player.update({ where: { id: u.playerId }, data: { currentCityId: city.id } });
-    await setFinanzenLevel(u.playerId, 15);
-    await setCash(u.playerId, 100_000_000n);
+    const w4 = app.gameParams.laundering.tiers.foundation;
+    await setFinanzenLevel(u.playerId, w4.min_level);
+    await setCash(u.playerId, w4.min_amount);
     await startTick(app, 100);
-    const res = await wash(u.token, 'foundation', '100000000');
-    expect(res.json()).toMatchObject({ credit: '95000000' });
+    const credit = tierWash(app.gameParams, 'foundation', w4.min_amount, w4.min_level).credit;
+    const res = await wash(u.token, 'foundation', w4.min_amount.toString());
+    expect(res.json()).toMatchObject({ credit: credit.toString() });
 
     const day = app.gameParams.meta.ticks_per_day;
     const p = app.gameParams.laundering.tiers.foundation.papers_probability_per_day;
@@ -507,7 +568,7 @@ describe('"Papers" in the tick job (F-ML-09)', () => {
     await processTick(app.prisma, app.gameParams, world(hit), 2 * day);
     events = await app.prisma.gameEvent.findMany({ where: { type: 'PAPERS' }, orderBy: { seq: 'asc' } });
     expect(events.at(-1)).toMatchObject({ occurred: true, tick: 2 * day });
-    const confiscated = 23_750_000n; // ⌈0.25 · 95 000 000⌉
+    const confiscated = papersEvent(app.gameParams, credit).confiscated; // ⌈rate · W4 credits⌉
     expect((await app.prisma.player.findUniqueOrThrow({ where: { id: u.playerId } })).bank).toBe(
       bankBefore - confiscated,
     );
@@ -520,10 +581,11 @@ describe('"Papers" in the tick job (F-ML-09)', () => {
     const from = await createCity(app, 'berlin');
     const to = await createCity(app, 'muenchen');
     await app.prisma.player.update({ where: { id: u.playerId }, data: { currentCityId: from.id } });
-    await setFinanzenLevel(u.playerId, 15);
-    await setCash(u.playerId, 100_000_000n);
+    const w4 = app.gameParams.laundering.tiers.foundation;
+    await setFinanzenLevel(u.playerId, w4.min_level);
+    await setCash(u.playerId, w4.min_amount);
     await startTick(app, 100);
-    expect((await wash(u.token, 'foundation', '100000000')).statusCode).toBe(200);
+    expect((await wash(u.token, 'foundation', w4.min_amount.toString())).statusCode).toBe(200);
     // On the road: no current city, a trip to München in progress.
     await app.prisma.player.update({
       where: { id: u.playerId },

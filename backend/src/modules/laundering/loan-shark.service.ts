@@ -118,6 +118,19 @@ export async function takeLoan(tx: Prisma.TransactionClient, params: GameParamet
  * ⌈repayment_rate · revenue⌉ (at most the rest) inside the same transaction and journal context.
  * Returns what the player keeps. Without an open loan the player keeps everything.
  */
+/** Repayment that a sale of `revenue` would trigger now (quote preview, no booking). */
+export async function previewLoanRepayment(
+  db: Db,
+  params: GameParameters,
+  playerId: string,
+  revenue: bigint,
+): Promise<{ repay: bigint; toPlayer: bigint }> {
+  const loan = await openLoanOf(db, playerId);
+  if (!loan || revenue <= 0n) return { repay: 0n, toPlayer: revenue };
+  const { repay, toPlayer } = loanSharkRepay(params, revenue, loan.outstanding);
+  return { repay, toPlayer };
+}
+
 export async function repayLoanFromRevenue(
   tx: Prisma.TransactionClient,
   params: GameParameters,

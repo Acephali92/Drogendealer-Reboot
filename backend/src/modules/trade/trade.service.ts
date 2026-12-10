@@ -26,9 +26,9 @@ import { exactFloat } from '../../lib/float.js';
 import { activeVehicleSlug, getInventory } from '../inventory/inventory.service.js';
 import { setJournalContext } from '../journal/context.js';
 import { addHeat } from '../laundering/control.service.js';
-import { repayLoanFromRevenue } from '../laundering/loan-shark.service.js';
+import { previewLoanRepayment, repayLoanFromRevenue } from '../laundering/loan-shark.service.js';
 import { addProfessionXp, professionXp } from '../laundering/professions.service.js';
-import { bookMoney } from '../money/ledger.js';
+import { bookMoney, payCashFirst, splitPayment } from '../money/ledger.js';
 import { getPlayerProfileById } from '../player/player.service.js';
 import { setMarketChangeContext } from '../world/market-journal.js';
 import { currentTick } from '../world/world-clock.js';
@@ -155,10 +155,22 @@ export async function quoteTrade(
     else if (q.quantity <= maxOrder(params, market.S))
       total = buyCost(params, row.city, row.good, market, q.quantity, lHandel).cost;
   }
+  // What the order would book (Agent 4): payment split of a purchase, loan repayment of a sale.
+  // Same rules as executeTrade; null without a total, a purchase beyond cash + bank has no split.
+  const payment =
+    q.side === 'BUY' && total !== null && total <= player.cash + player.bank
+      ? splitPayment(player.cash, total)
+      : null;
+  const loanRepayment =
+    q.side === 'SELL' && total !== null
+      ? (await previewLoanRepayment(prisma, params, playerId, total)).repay
+      : null;
   return {
     side: q.side,
     quantity: q.quantity ?? null,
     total,
+    payment,
+    loanRepayment,
     unitPrice: total === null || q.quantity === undefined ? null : total / BigInt(q.quantity),
     maxQuantity,
     limitedBy,
@@ -264,21 +276,7 @@ export async function executeTrade(
   let loanRepayment = 0n;
   if (o.side === 'BUY') {
     // Black money first, the rest from the bank account (trade.md §5/§6).
-    const fromCash = player.cash < total ? player.cash : total;
-    await bookMoney(tx, {
-      playerId,
-      account: 'CASH',
-      amount: -fromCash,
-      reason: 'TRADE_BUY',
-      refId: tradeId,
-    });
-    await bookMoney(tx, {
-      playerId,
-      account: 'BANK',
-      amount: -(total - fromCash),
-      reason: 'TRADE_BUY',
-      refId: tradeId,
-    });
+    await payCashFirst(tx, { playerId, cash: player.cash, total, reason: 'TRADE_BUY', refId: tradeId });
     const stored = (await playerLots(tx, playerId, o.commodityId)).reduce((sum, l) => sum + l.quantity, 0);
     await tx.inventoryLot.create({
       data: { playerId, commodityId: o.commodityId, quantity: q, costBasis: total, acquiredTick: tick },

@@ -177,6 +177,8 @@ Exakte Vorschau mit demselben Marktzustand und denselben Funktionen wie die Orde
   "side": "BUY",
   "quantity": 12,
   "total": "12345",
+  "payment": { "cash": "10000", "bank": "2345" },
+  "loanRepayment": null,
   "unitPrice": "1028",
   "maxQuantity": 30,
   "limitedBy": "CAPACITY",
@@ -186,6 +188,8 @@ Exakte Vorschau mit demselben Marktzustand und denselben Funktionen wie die Orde
 ```
 
 - **`total`** ist der Preis für `quantity` in Cent: beim Kauf die Kosten, beim Verkauf der Erlös. Ohne `quantity` oder bei einer zu großen Kaufmenge ist `total` gleich `null`.
+- **`payment`** (additiv seit dem Fix nach #55): Aufteilung der Kaufkosten wie bei der Order – zuerst Bargeld (`cash`), den Rest vom Bankkonto (`bank`). `null` beim Verkauf, ohne `total` oder wenn Bargeld plus Bankkonto nicht reichen.
+- **`loanRepayment`** (additiv): beim Verkauf der Teil des Erlöses, der an den Kredithai geht (F-ML-10), Cent-String; `"0"` ohne offenen Kredit. `null` beim Kauf oder ohne `total`. Die Order bucht genau diesen Betrag (sofern sich der Markt nicht bewegt).
 - **`unitPrice`** = `total / quantity`, nur zur Anzeige.
 - **`maxQuantity`** ist die größte mögliche Menge. `limitedBy` nennt, was sie begrenzt:
   - `STOCK`: höchstens 90 % des Marktbestands je Order
