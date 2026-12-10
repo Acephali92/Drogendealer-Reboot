@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/stores/auth';
 import {
   clanApi,
+  launderingApi,
+  loanSharkApi,
   equipmentApi,
   notificationApi,
   playerApi,
@@ -11,7 +13,7 @@ import {
   vehicleApi,
   worldApi,
 } from './endpoints';
-import type { RankingType, TradeSide } from './types';
+import type { LaunderingTierKey, RankingType, TradeSide, TravelMode } from './types';
 
 /** Zentrale Query-Keys – Invalidierungen laufen nur hierüber. */
 export const qk = {
@@ -34,6 +36,8 @@ export const qk = {
   invites: ['clan-invites'] as const,
   rankings: (t: RankingType) => ['rankings', t] as const,
   notifications: ['notifications'] as const,
+  laundering: ['laundering'] as const,
+  loanShark: ['loan-shark'] as const,
 };
 
 /** Polling-Intervalle (kein WebSocket im Backend, siehe API-CONTRACT.md → Echtzeit). */
@@ -129,7 +133,8 @@ export function useTrade() {
 export function useStartTravel() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: travelApi.start,
+    mutationFn: ({ toCityId, mode }: { toCityId: string; mode: TravelMode }) =>
+      travelApi.start(toCityId, mode),
     onSuccess: (t) => {
       qc.setQueryData(qk.travel, t);
       void qc.invalidateQueries({ queryKey: qk.me });
@@ -239,5 +244,39 @@ export function useReadNotification() {
   return useMutation({
     mutationFn: (id: string | 'all') => (id === 'all' ? notificationApi.readAll() : notificationApi.read(id)),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.notifications }),
+  });
+}
+
+/* ------------------------------------------------- Geldwäsche & Kredithai */
+
+export const useLaundering = () =>
+  useQuery({ queryKey: qk.laundering, queryFn: launderingApi.get, refetchInterval: POLL.market });
+
+export function useLaunder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ tier, amount }: { tier: LaunderingTierKey; amount: string }) =>
+      launderingApi.launder(tier, amount),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.laundering });
+      void qc.invalidateQueries({ queryKey: qk.me });
+      void qc.invalidateQueries({ queryKey: qk.transactions });
+      void qc.invalidateQueries({ queryKey: qk.loanShark });
+    },
+  });
+}
+
+export const useLoanShark = () => useQuery({ queryKey: qk.loanShark, queryFn: loanSharkApi.get });
+
+export function useTakeLoan() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: loanSharkApi.take,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.loanShark });
+      void qc.invalidateQueries({ queryKey: qk.me });
+      void qc.invalidateQueries({ queryKey: qk.transactions });
+      void qc.invalidateQueries({ queryKey: qk.laundering });
+    },
   });
 }

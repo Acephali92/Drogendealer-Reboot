@@ -27,6 +27,8 @@
 
 ## TD-004 – Preisjournal per DB-Trigger mit transaktionslokalem Kontext
 
+> **Weitergeführt in TD-018:** Mit Datenmodell v2 journalisiert derselbe Mechanismus den Marktzustand (`MarketStateChange`).
+
 - **Kontext:** Jede Preisänderung muss rekonstruierbar sein (T-105, ADR-010), auch wenn Code am Service vorbei schreibt.
 - **Entscheidung:**
   - Ein `AFTER INSERT OR UPDATE`-Trigger auf `MarketPrice` schreibt `MarketPriceChange`.
@@ -119,6 +121,8 @@
 
 ## TD-015 – Spielparameter: Laden beim Start, vollständige Validierung, Fail-fast
 
+> **Nachtrag 2026-11-17:** `[bounds]` akzeptiert verschachtelte Pfade beliebiger Tiefe (z. B. `laundering.tiers.strawman.rate`, T-120). Aufgelöst wird nur über eigene Eigenschaften, Prototyp-Schlüssel werden nie getroffen. Seit ADR-024 passen Agent 2 und Agent 5 `schema.ts` bei neuen Schlüsseln im eigenen PR an; `validate.ts` bleibt bei Agent 3.
+
 - **Kontext:** `docs/game-design/parameters.toml` ist die einzige Quelle für Spielwerte (ARCHITECTURE §3, T-101).
 - **Entscheidung:**
   - **Parsen:** smol-toml mit `integersAsBigInt`. So bleiben Ganzzahl- und Gleitkomma-Literale unterscheidbar, und ein Geldbetrag wie `10.5` fällt auf.
@@ -131,3 +135,178 @@
   - Für das Deployment (T-602) muss die Datei ins Container-Image kopiert werden.
   - Ändert Agent 2 die Parameter, schlägt die Backend-CI fehl, bis `test/golden/golden-vectors.json` neu erzeugt ist. Das ist gewollt: Jede Parameteränderung wird im Backend bewusst übernommen.
   - Parameteränderungen im Live-Betrieb treffen eine dauerhafte Welt (ADR-016). Eine Versionierung der Parameter wird später nötig.
+
+## TD-016 – Bildfelder im Parameter-Schema (T-114a) und Übergang der Clan-Ränge (ADR-021)
+
+> **Nachtrag 2026-11-15:** T-117 ist in `main`; die Übergangsabbildung der deutschen Ränge ist entfernt. Es gelten nur noch die technischen Werte.
+
+- **Kontext:** ADR-020 führt optionale `image`-Felder und `[images]` mit `fallback.<kategorie>` in `parameters.toml` ein. Das strikte Schema (TD-015) würde diese Felder ablehnen. ADR-021 legt die Clan-Ränge technisch auf `GODFATHER/CONSIGLIERE/CAPO/SOLDIER/ASSOCIATE` fest; `parameters.toml` verwendet noch `PATE/SOLDAT/MITLAEUFER`, bis Agent 2 T-117 umsetzt.
+- **Entscheidung:**
+  - **`image`** ist optional bei Waren, Fahrzeugen, Waffen, Rüstungen, Crew und Schiffen.
+    - Der Pfad muss relativ sein: kein `..`, kein führendes `/`, kein `://` und kein Backslash.
+    - Erlaubte Zeichen sind `[a-z0-9_-/.]`, die Endung ist `.webp`, `.png` oder `.svg`. Das sind dieselben Regeln wie bei `safeImagePath` im Frontend.
+    - Der Pfad muss im Ordner der eigenen Kategorie liegen, zum Beispiel eine Ware unter `goods/`.
+  - **`[images]`** ist optional und hat das Format aus T-113 (PR #17): `base_dir` (relativer Ordner im Repo, ohne `..`), `allowed_extensions` (Teilmenge von `.webp`, `.png`, `.svg`, eindeutig) und `[images.fallback]` mit `<kategorie>` = Pfad, für den dieselben Regeln gelten. Jede Bildendung muss in `allowed_extensions` stehen.
+  - Anders als das Frontend lehnt das Backend ungültige Pfade beim Start ab (Fail-fast), statt sie still zu ignorieren.
+  - **Ränge:** Akzeptiert werden die Enum-Werte und **übergangsweise** die alten deutschen Werte. Letztere werden abgebildet (`PATE→GODFATHER`, `SOLDAT→SOLDIER`, `MITLAEUFER→ASSOCIATE`) und beim Start als Warnung geloggt.
+  - Ein Test sichert ab, dass `CLAN_RANKS` exakt dem DB-Enum `ClanRole` entspricht.
+- **Konsequenzen:**
+  - Agent 2 kann T-113 (Bildpfade) eintragen, ohne dass der Start bricht.
+  - Nach T-117 entfernt ein Folge-Commit `LEGACY_CLAN_RANKS`, dann gilt die strikte Prüfung.
+  - Die Auslieferung der Bilder über die API ist T-114.
+
+## TD-017 – Katalogwerte nur aus `parameters.toml`, DB hält nur Schlüssel
+
+- **Kontext:** Waren, Orte, Fahrzeuge und Ausrüstung standen mit Werten in der DB und in `parameters.toml`. Das Risiko war doppelte Pflege. Entscheidung des Users: eine Quelle; Agent 1 hat das ausdrücklich gewünscht.
+- **Entscheidung:**
+  - `City`, `Commodity`, `VehicleType` und `EquipmentType` enthalten nur `id` + `slug` (+ `slot`).
+  - Beim Start legt `syncCatalog()` fehlende Schlüssel an. Unbekannte Schlüssel oder ein falscher Slot brechen den Start ab.
+  - Die API-Sichten (`cityView`, `commodityView` …) setzen die Werte aus `app.gameParams` zusammen.
+- **Konsequenzen:**
+  - Werteänderungen brauchen keine Migration, nur eine Parameteränderung.
+  - Ein Schlüssel kann nicht aus `parameters.toml` entfernt werden, solange er in der DB steht; das schützt die Journale.
+  - Tests verwenden echte Schlüssel.
+
+## TD-018 – Marktzustand statt Preise speichern; Journal über Trigger
+
+- **Kontext:** economy.md §2: Gespeichert werden Bestand S und Rauschen x (beide Float) sowie das aktive Ereignis; der Preis ist abgeleitet. GAME_ECONOMY.md §7 T-2/T-6 verlangt dazu die Ursache `NPC` und den Tick.
+- **Entscheidung:** `MarketState` ersetzt `MarketPrice`, `MarketStateChange` ersetzt `MarketPriceChange`. Das Trigger-Muster aus TD-004 bleibt, erweitert um einen Tick-Kontext.
+- **Konsequenzen:**
+  - Historische Preise lassen sich aus Journal und Parametern rekonstruieren.
+  - Bis T-103 liefert die API nur den Gleichgewichtspreis (F-ECO-07) als `referencePrice`.
+
+## TD-019 – Geld nur über `bookMoney()`, bedingtes Update gegen Überziehung
+
+- **Kontext:** Invariante M-1 (Projektion = Σ Journal) und ADR-023 mit den zwei Konten Bargeld und Bank.
+- **Entscheidung:**
+  - `bookMoney(tx, { playerId, account, amount, reason, refId })` ist der einzige Schreibweg. Er macht ein bedingtes `updateMany` (`WHERE cash >= Betrag`) und schreibt danach die Journalzeile mit `balanceAfter`.
+  - Reicht das Guthaben nicht, kommt `422 INSUFFICIENT_FUNDS`, und die Transaktion wird zurückgerollt.
+  - Das Startkapital wird als `START_CAPITAL` gebucht.
+- **Konsequenzen:** Das Verfahren ist sicher bei gleichzeitigen Buchungen, ohne Lese-Schreib-Wettlauf. Künftige Geldbewegungen (Handel, Reisen, Wäsche) rufen nur diese Funktion auf.
+
+## TD-020 – Kontolöschung pseudonymisiert (ADR-017)
+
+- **Entscheidung:** Siehe `docs/database/DATA_MODEL.md` §5.
+  - Gelöscht wird der `User`; der `Player` bleibt mit Pseudonym (`Gelöschter Spieler #` + 10 Hex-Zeichen von SHA-256 der Spieler-ID) und dem Status `DELETED` erhalten.
+  - Das Vermögen wird über die Journale ausgebucht.
+  - Ein Clan ohne Mitglieder wird aufgelöst (`dissolvedAt`), seine Kasse wird per `DISSOLUTION` ausgebucht.
+- **Konsequenzen:**
+  - Journale bleiben vollständig, und der Konsistenztest gilt auch nach einer Löschung.
+  - Das Pseudonym lässt sich nicht auf Name oder E-Mail zurückführen.
+  - Ranglisten und die Online-Liste filtern `DELETED`.
+
+## TD-021 – Formelschicht 1:1 nach `verify.py`, Geld als `bigint`, Ereignisse im Handelspreis (T-103)
+
+- **Kontext:** T-103 verlangt die Preisformeln als reine Funktionen, getestet gegen das Prüfskript. Nach ADR-012 importiert die Simulation sie.
+- **Entscheidung:**
+  - `domain/economy.ts` (F-ECO-01…09, `marketTick` nach economy.md §5) und `domain/trade.ts` (F-TRD-01…06, F-PRF-03) übernehmen `verify.py` Formel für Formel, **auch in der Reihenfolge der Multiplikationen**, damit die Floats identisch bleiben. Die Namen entsprechen der Übergangsschicht in `sim/src/model/`.
+  - Zwischenwerte sind float64 wie in `verify.py`. Gerundet wird nur am Ende: `buyCost` und `sellRevenue` geben `bigint`-Cent zurück, mit `ceilCt` für Kosten und `floorCt` für Erlöse (ADR-019).
+  - `marketTick` folgt den Schritten aus `inv_monte_carlo`. Das Ereignis wird mit `U(seed, t, "<stadt>/<ware>", 0)` gewürfelt, das Rauschen mit `Z(…, 1)`. Im letzten Ereignistick gelten noch dessen Multiplikatoren.
+  - **Ereignisse im Handelspreis:** F-TRD-01/02 integrieren P(σ) aus F-ECO-06, also mit M_d. `buyCost` und `sellRevenue` nehmen deshalb optional `mods` an, wie die Simulation. **Bestätigt von Agent 2:** `verify.py` hat seit T-120 (PR #34) das optionale `ev_d` in `buy_cost` und `sell_revenue`. Die Golden Vectors prüfen Kauf und Verkauf während eines Ereignisses für alle Märkte centgenau. M_s wirkt nur auf S_target (F-ECO-04), nicht auf den Handelspreis.
+  - `MarketMods` enthält nur die beschlossenen Ereignis-Multiplikatoren. Die Erweiterungen der Simulation ab F-ECO-10 sind Vorschläge und bleiben im Sim.
+- **Konsequenzen:**
+  - Die Golden Vectors bekommen den Abschnitt `formulas` mit ungerundeten Werten (BACKEND_TESTING §5). Cent-Beträge werden exakt geprüft.
+  - T-104 (Tick-Job) und T-106 (Kauf und Verkauf) rufen nur noch diese Funktionen auf.
+  - Die Simulation kann ihre Übergangsschicht durch Importe ersetzen. Unterschiede: Geld ist `bigint`, und `p` ist `GameParameters`.
+
+## TD-022 – Journalkontext je Transaktion per DB-Default, fail-closed (Review #40)
+
+- **Kontext:** Das Review von Datenmodell v2 (PR #40, `docs/database/REVIEW-v2.md`) zeigt, was für die Rekonstruktion nach ADR-010 fehlt: Journalzeilen haben keinen Tick, keinen Zusammenhang je Aktion und keine verlässliche Reihenfolge, und das Marktjournal schrieb Änderungen ohne Ursache als `UNSPECIFIED`. T-104 und T-106 würden ohne Korrektur solche Zeilen in großer Zahl erzeugen. Nach ADR-016 gibt es später keinen Reset.
+- **Entscheidung** (Vorschlag aus `proposals/p1.sql`, angepasst):
+  - Jede schreibende Transaktion setzt einmal `setJournalContext(tx, { tick, actor, correlationId? })`. Die Journale holen `tick`, `correlationId` und `actorType` per **DB-Default** aus diesem Kontext, `actorPlayerId` per Trigger.
+  - `bookMoney()` und die übrigen `create()`-Aufrufe bleiben unverändert. Fehlt der Kontext, lehnt die DB die Zeile ab (`JOURNAL_CONTEXT_MISSING`, SQLSTATE P0001, damit Prisma die Meldung durchreicht).
+  - Ein Kontext entspricht einer fachlichen Aktion: Registrierung (Akteur SYSTEM, Startkapital), Kontolöschung (Akteur PLAYER), später Handel, Tick oder Wäsche.
+  - `seq` (Sequenz) ist die Reihenfolge in allen Journalen, `version` die je Markt.
+  - Das Marktjournal ist fail-closed: Ursache, Tick und `correlationId` sind Pflicht, `detail` mit Pflichtschlüsseln je Ursache.
+  - `currentTick()` (`src/modules/journal/context.ts`) liefert bis T-104 immer 0. T-104 ersetzt die Funktion durch `WorldTick` und fügt den FK hinzu.
+  - Akteur (G-6) ist gleich mit dabei, weil er denselben Kontext nutzt und Agent 5 ihn für die Kalibrierung braucht.
+- **Konsequenzen:**
+  - Neue Schreibwege müssen `setJournalContext()` aufrufen; ein vergessener Aufruf fällt sofort im Test auf, nicht erst bei der Auswertung.
+  - Test-Fixtures schreiben über `inJournal()`.
+  - `truncateAll()` braucht `app.allow_truncate`.
+  - Der Export (`formatVersion` 3) enthält den Journalkopf.
+  - Für G-8 (Projektionsprüfung) ist entschieden: Kette plus aufgeschobene Prüfung, nicht Journal-first (DATA_MODEL.md §7). Umsetzung mit T-106.
+
+## TD-023 – Weltuhr, Seed und Tick-Job im Backend-Prozess (T-104)
+
+- **Kontext:** Bisher fehlten eine Weltuhr und ein Server-Seed; `currentTick()` lieferte immer 0. Die Märkte sollen sich alle 10 Minuten nach economy.md §5 bewegen. Tageslimits (T-121) brauchen einen Spieltag, das Glücksspiel den geheimen Seed (F-GLB-01). Die Welt ist dauerhaft (ADR-016).
+- **Entscheidung:**
+  - **Weltuhr:** `WORLD_EPOCH` ist der Beginn von Tick 0, die Tick-Länge kommt aus `meta.tick_minutes`. Das Mapping liefert `domain/time.ts` (`createTickClock`, `tickAt`, `dueTicks`).
+  - **Seed:** `GAME_SEED` ist geheim, mindestens 32 Zeichen, nie im Repo. In Produktion sind beide Werte Pflicht; in Entwicklung und Test gelten feste Dev-Werte mit Warnung.
+  - **Schutz der Welt:** Die Tabelle `World` (genau eine Zeile) speichert Epoch und SHA-256 des Seeds. Weichen ENV und DB ab, bricht der Start ab. Ein anderer Epoch oder Seed würde jeden Tick und jeden Wurf verschieben.
+  - **`ParameterSet`:** speichert den exakten Text jeder geladenen `parameters.toml` (Hash = SHA-256). Jeder `WorldTick` verweist auf die gültige Fassung (G-7).
+  - **`WorldTick`:**
+    - Eine Zeile je begonnenem Tick; sie ist der Idempotenzschlüssel. `processTick` nimmt `pg_advisory_xact_lock`, fügt die Zeile mit `ON CONFLICT DO NOTHING` ein und verarbeitet den Tick nur, wenn sie neu ist. Alles läuft in einer Transaktion.
+    - Tick 0 ist die Welterzeugung und wird nie verarbeitet.
+    - Journalzeilen verweisen per FK auf `WorldTick`. Spieleraktionen tragen den zuletzt begonnenen Tick (`currentTick(tx)`).
+  - **Schritte:** game-design README §4. Umgesetzt sind 1 (Ereignisse) und 2 (Märkte) über `marketTickSteps()` aus `domain/economy.ts`. Ein Ereignisstart wird als `EVENT` journalisiert, der Tick-Schritt als `TICK`, beide mit `detail`-Schlüsseln wie in `verify.py`. Weitere Schritte hängen sich in derselben Reihenfolge ein.
+  - **Scheduler:** läuft im Backend-Prozess (eine Instanz nach ADR-014; das Advisory-Lock sichert mehrere ab).
+    - Beim Start holt er alle verpassten Ticks der Reihe nach auf. In einer frischen Welt beginnt er beim aktuellen Tick.
+    - Danach plant er per `setTimeout` bis zur nächsten Tick-Grenze. Bei einem Fehler gibt es ein Log und eine Wiederholung nach 10 s.
+    - `preClose` stoppt ihn und wartet einen laufenden Tick ab.
+    - `TICK_SCHEDULER=off` schaltet ihn aus (Tests).
+  - **Märkte:** Fehlende Märkte aus `parameters.toml` legt das Backend beim Start mit dem Zielbestand an (Ursache `INITIAL`). Vorhandene Märkte bleiben unverändert (Teil von T-102).
+  - **Exakte Floats:**
+    - Prisma 6 überträgt `Float` in **beiden Richtungen** mit nur etwa 16 signifikanten Stellen, sowohl bei Parametern als auch bei Model-Reads. Gemessen: `10477.376814272295` wird zu `10477.37681427229`.
+    - Für deterministischen Spielzustand würde die Welt dadurch jeden Tick vom reinen Regelmodell (`verify.py`, Simulation) abdriften.
+    - Deshalb gilt: Spielzustand-Floats werden per Raw-SQL geschrieben (`exactFloat()`, Text mit `::float8`-Cast) und gelesen (`readMarketStates()`).
+    - Lesende Anzeigen (z. B. Bestand im Markt-Endpunkt) dürfen weiter den Prisma-Client nutzen.
+- **Konsequenzen:**
+  - Der Markt-Tick ist bit-genau gleich dem reinen `marketTick` (Test über 200 Ticks mit Ereignis).
+  - T-121 (Tageslimits, Glücksspiel), T-202 (Reiseauflösung) und T-506 (NPC) können auf Weltuhr, Seed und Tick-Job aufbauen.
+  - `GET /world/clock` liefert dem Frontend Tick und nächste Tick-Grenze.
+  - Wer neue Float-Zustände schreibt (Heat, NPC-Intensität), nutzt `exactFloat()` und liest per Raw-SQL.
+
+## TD-024 – Direktwäsche, Kredithai, Kontrollen und Idempotenz (T-121)
+
+- **Kontext:** T-120 hat die Regeln für Wäsche, Totalbeschlagnahme und Kredithai festgelegt (ADR-023). Der User hat entschieden: T-121 umfasst die Aktionen (Direktwäsche, Kredithai) und Bausteine für Kontrolle und Tilgung. Die Weltuhr dafür kommt aus T-104. Mit dem ersten schreibenden Spielzug kommt die Idempotenz (C-5).
+- **Entscheidung:**
+  - **Regeln** als reine Funktionen in `domain/laundering.ts` und `domain/professions.ts`, 1:1 aus `verify.py`, centgenau gegen die Golden Vectors getestet.
+  - **Wäsche:**
+    - Eine Wäsche ist eine Aktion des Spielers in einer Transaktion: `CASH −x′` und `BANK +⌊x′ · Kurs⌋` (`LAUNDERING`), dazu `LaunderingEntry` und Finanzen-XP, alles unter einer `correlationId`.
+    - Die Tageslimits werden aus `LaunderingEntry` je (Spieler, Stufe, Spieltag) summiert. Es gibt keine Zählertabelle, die abweichen kann.
+    - Der Spieler-Datensatz wird gesperrt (`FOR UPDATE`), damit parallele Wäschen das Limit nicht überschreiten.
+    - Glücksspiel: `U(seed, tick, "gamble/<spieler>/<n>", 0)`, n = laufende Nummer.
+    - DB-CHECKs: Kurs in (0, 1], `bankCredit ≤ cashIn`.
+  - **Vorläufige Regel:** Gewaschen wird nur, wenn der Spieler nicht unterwegs ist (`PLAYER_BUSY`). Die Frage liegt bei Agent 2; die Antwort wird übernommen.
+  - **Kredithai:**
+    - `LoanSharkLoan` mit Auszahlung `EMERGENCY_LOAN` und Tilgungen `LOAN_REPAYMENT` (refId = Kredit).
+    - Invariante L-2; höchstens ein offener Kredit (Teil-Index).
+    - `repayLoanFromRevenue()` ist der Baustein für den Verkauf (T-106). Bei Kontolöschung verfällt der Rest.
+  - **Zufallsereignisse:** `GameEvent` speichert jede Zufallsentscheidung mit p und U (CHECK `occurred = U < p`, G-4).
+    - `resolvePoliceControl()` / `confiscateCarried()` sind der Baustein für die Reise (T-202): Bestechung aus Bargeld, Beschlagnahme von Bargeld und Ware, Heat.
+    - „Papers“ (F-ML-09) ist Tick-Schritt 5 am Tageswechsel.
+  - **Idempotenz:** `runCommand()` mit Header `Idempotency-Key`. `CommandLog` wird in derselben Transaktion wie die Wirkung geschrieben; bei parallelen Requests gewinnt einer, der andere bekommt dessen Antwort.
+  - **Berufe:** `PlayerProfession` speichert XP je Feld. Das Level wird immer berechnet (F-PRF-01).
+- **Konsequenzen:**
+  - T-202 und T-106 rufen nur noch die Bausteine auf.
+  - Neue schreibende Endpunkte nutzen `runCommand()`.
+  - W2 (Betriebe) folgt mit T-501.
+  - Die neuen Prüfungen X-05, X-06 (aus #40) und L-2 ergeben 0 Verstöße.
+
+## TD-025 – Handel, Lazy-Verderb und Saldo-Kette in der DB (T-106)
+
+- **Kontext:** T-106 bringt Kaufen und Verkaufen (trade.md §5/§6) mit allen Journalen. Agent 4 hat eine exakte Preisvorschau gewünscht. Für T-106 war außerdem G-8 zugesagt: Saldo-Kette und Projektionsprüfung in der DB (DATA_MODEL §7).
+- **Entscheidung:**
+  - **Order als Aktion:** Eine Order ist eine Aktion in einer Transaktion (`runCommand`).
+    - Spieler und Marktzeile werden gesperrt (`FOR UPDATE`), damit Orders je Markt serialisiert laufen.
+    - Kauf: zuerst Bargeld, dann Bank. Verkauf: immer Bargeld, danach `repayLoanFromRevenue`.
+    - Der Markt wird roh geschrieben (`exactFloat`, Ursache `TRADE` mit `refId` und `detail`).
+    - Heat (F-TRD-05) und Handel-XP (F-PRF-02) laufen mit.
+    - Alle Zeilen tragen eine `correlationId` (X-03).
+  - **Vorschau:** `quoteTrade` rechnet mit demselben Zustand und denselben Funktionen wie die Order. Die bezahlbare Menge ermittelt eine Binärsuche über `buyCost`, das monoton ist. Die Slippage-Toleranz gilt nur zu Ungunsten des Spielers.
+  - **Verderb (F-TRD-04, lazy):**
+    - Ein Stapel ist `(Q0, t0 = acquiredTick)`. Angezeigt wird ⌊Q0 · (1 − r)^(t − t0)⌋.
+    - Gebucht (`SPOILAGE`) wird erst, wenn ein Stapel berührt wird (Verkauf FIFO, Beschlagnahme). Ein angebrochener Stapel geht als `(Rest, jetzt)` weiter, mit anteilig gekürztem Einstandspreis.
+    - I-1 gilt immer auf den gespeicherten Mengen.
+    - trade.md legt den Teilverkauf nicht fest. Das ist meine Lesart, Agent 2 ist gefragt.
+  - **G-8:**
+    - Ein BEFORE-INSERT-Trigger prüft die Kette `balanceAfter = letzter Saldo + amount` (Geld und Clan-Kasse).
+    - Aufgeschobene Constraint-Trigger prüfen beim COMMIT, dass Projektion = letzter `balanceAfter` ist. Sie hängen an den Journalen und an `Player.cash/bank` bzw. `Clan.treasury*`.
+    - Neue Buchungen für gelöschte Spieler sind gesperrt (außer `ACCOUNT_DELETION`).
+    - `bookMoney()` bleibt unverändert.
+    - Trigger-Hinweis: PL/pgSQL wertet in `CASE` beide Zweige aus, deshalb `IF` für `NEW."id"` bzw. `NEW."playerId"`.
+  - **Fehler:** `AppError` hat optionale `details` (z. B. `maxOrder`, `owned`, `total`), die in `error.details` ausgeliefert werden.
+- **Konsequenzen:**
+  - Kein Code (auch kein Test) kann Geld mehr ohne Buchung ändern. Tests setzen Guthaben über `setMoney()` (ADMIN-Buchungen).
+  - T-202 nutzt `resolvePoliceControl`. Die Beschlagnahme berücksichtigt den Verderb jetzt ebenfalls.

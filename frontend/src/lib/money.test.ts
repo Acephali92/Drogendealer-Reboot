@@ -1,4 +1,13 @@
-import { affordable, formatMoney, formatWeight, multiplyMoney, percentDelta, toCents } from './money';
+import {
+  affordable,
+  formatMoney,
+  formatPercent,
+  formatVolume,
+  formatWeight,
+  multiplyMoney,
+  percentDelta,
+  toCents,
+} from './money';
 
 describe('money', () => {
   it('parst Cent-Strings als BigInt', () => {
@@ -8,10 +17,10 @@ describe('money', () => {
   });
 
   it('formatiert deutsch mit Euro', () => {
-    expect(formatMoney('3000000')).toBe('30.000 €');
-    expect(formatMoney('12345')).toBe('123,45 €');
-    expect(formatMoney('-500', { cents: true })).toBe('−5,00 €');
-    expect(formatMoney('500', { signed: true })).toBe('+5 €');
+    expect(formatMoney('3000000')).toBe('30.000\u00a0€');
+    expect(formatMoney('12345')).toBe('123,45\u00a0€');
+    expect(formatMoney('-500', { cents: true })).toBe('−5,00\u00a0€');
+    expect(formatMoney('500', { signed: true })).toBe('+5\u00a0€');
   });
 
   it('rechnet Mengen und Budget ohne Fließkomma', () => {
@@ -26,8 +35,14 @@ describe('money', () => {
     expect(percentDelta('90', '0')).toBeNull();
   });
 
+  it('formatiert Volumen und Prozent', () => {
+    expect(formatVolume(60)).toBe('60\u00a0VE');
+    expect(formatVolume(12.5)).toBe('12,5\u00a0VE');
+    expect(formatPercent(0.55)).toBe('55\u00a0%');
+  });
+
   it('formatiert Gewicht', () => {
-    expect(formatWeight(750)).toBe('750 g');
-    expect(formatWeight(242_500)).toBe('242,5 kg');
+    expect(formatWeight(750)).toBe('750\u00a0g');
+    expect(formatWeight(242_500)).toBe('242,5\u00a0kg');
   });
 });

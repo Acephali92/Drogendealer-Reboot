@@ -4,113 +4,317 @@ Basis-URL: `/api/v1`. Alle Antworten sind JSON.
 
 ## Konventionen
 
-- **Auth:** Alle Endpunkte außer `/health` und `/auth/*` brauchen den Header `Authorization: Bearer <accessToken>`. Ohne gültiges Token kommt `401 INVALID_ACCESS_TOKEN`.
-- **Fehler:** `{ "error": { "code": "STRING", "message": "…", "details"?: [{ "path", "message" }] } }`.
+- **Auth:** Alle Endpunkte außer `/health`, `/images` und `/auth/*` brauchen den Header `Authorization: Bearer <accessToken>`. Ohne gültiges Token kommt `401 INVALID_ACCESS_TOKEN`.
+- **Fehler:** `{ "error": { "code": "STRING", "message": "…", "details"?: … } }`. Bei `400 VALIDATION_ERROR` ist `details` eine Liste `[{ "path", "message" }]`. Bei fachlichen Fehlern kann es ein Objekt mit Zusatzwerten sein, z. B. `{ "maxOrder": 18 }` (T-106).
   `400 VALIDATION_ERROR`, `401`, `404 *_NOT_FOUND`, `409 *_TAKEN`, `429 RATE_LIMITED`, `500 INTERNAL_ERROR`.
 - **Geld (ADR-019):** Alle Beträge sind **ganzzahlige Cent** als String (`"cash": "150000"` = 1.500,00 €). Das gilt für alle Geldfelder (`cash`, `bank`, Preise, `amount`, `balanceAfter`, `value` in Ranglisten …). Gleitkommazahlen kommen nicht vor; in Euro umgerechnet wird nur bei der Anzeige. Grund für den String: In der DB ist Geld `BigInt` und kann die Genauigkeit von JS-Zahlen übersteigen.
 - **Zeit:** ISO-8601-Strings in UTC.
+- **Idempotenz (T-121, C-5):** Schreibende Spielzüge (`POST /laundering`, `POST /loan-shark`, künftig alle weiteren) akzeptieren den Header `Idempotency-Key` (1–100 druckbare ASCII-Zeichen, z. B. eine UUID je Klick).
+  - Eine Wiederholung mit demselben Schlüssel liefert dieselbe Antwort ohne erneute Wirkung.
+  - Derselbe Schlüssel mit anderem Inhalt ergibt `409 IDEMPOTENCY_KEY_REUSED`, ein ungültiger Schlüssel `400 INVALID_IDEMPOTENCY_KEY`.
+  - Ohne Header läuft der Befehl normal. Empfehlung ans Frontend: immer senden, damit ein Doppelklick oder ein Netzwerk-Retry nichts doppelt bucht.
 - **Pagination:** `?limit=20&offset=0` (`limit` 1–100). Antworten enthalten `total`, `limit` und `offset`.
 - **Clan-Rollen:** `GODFATHER | CONSIGLIERE | CAPO | SOLDIER | ASSOCIATE`, angezeigt als Pate / Consigliere / Capo / Soldat / Mitläufer.
+- **Bilder (ADR-020, T-114):** Waren (`Commodity`), Fahrzeugtypen und Ausrüstungstypen haben das Feld `image`.
+  - Der Wert ist ein relativer Pfad unter `images/` (z. B. `"goods/gras.webp"`) oder `null`.
+  - Er stammt aus `parameters.toml` und wird nicht in der Datenbank gespeichert. Zugeordnet wird über den technischen Schlüssel (`slug`). Ausrüstung wird je nach `slot` unter `weapons` bzw. `armor` gesucht.
+  - Das Frontend lädt `${BASE_URL}images/<image>`. Fehlt das Bild, nimmt es den Kategorie-Fallback aus `GET /images`.
 
 ## Auth & System
 
-| Methode | Pfad | Body | Antwort |
-|---|---|---|---|
-| GET | `/health` | – | `{ status, database }` |
-| POST | `/auth/register` | `{ email, username, password, ageConfirmed: true }` | `201 { accessToken, refreshToken, user: { id, email, username, role, playerId } }` |
-| POST | `/auth/login` | `{ login, password }` | wie register (`200`) |
-| POST | `/auth/refresh` | `{ refreshToken }` | wie register (`200`), altes Refresh-Token ist danach ungültig |
-| POST | `/auth/logout` | `{ refreshToken }` | `204` |
+| Methode | Pfad             | Body                                                | Antwort                                                                                                                                                                                                                                                  |
+| ------- | ---------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET     | `/health`        | –                                                   | `{ status, database }`                                                                                                                                                                                                                                   |
+| GET     | `/images`        | –                                                   | `{ fallback: { goods, vehicles, weapons, armor, crew, ships }, allowedExtensions }`. Jeder Fallback ist ein relativer Pfad oder `null`, z. B. `"goods/_fallback.svg"`. `allowedExtensions` ist z. B. `[".webp", ".png", ".svg"]`. Öffentlich, ohne Token |
+| POST    | `/auth/register` | `{ email, username, password, ageConfirmed: true }` | `201 { accessToken, refreshToken, user: { id, email, username, role, playerId } }`                                                                                                                                                                       |
+| POST    | `/auth/login`    | `{ login, password }`                               | wie register (`200`)                                                                                                                                                                                                                                     |
+| POST    | `/auth/refresh`  | `{ refreshToken }`                                  | wie register (`200`), altes Refresh-Token ist danach ungültig                                                                                                                                                                                            |
+| POST    | `/auth/logout`   | `{ refreshToken }`                                  | `204`                                                                                                                                                                                                                                                    |
 
 `ageConfirmed` ist Pflicht und muss genau `true` sein (Bestätigung „mindestens 18 Jahre“, ADR-013). Fehlt das Feld oder hat es einen anderen Wert, kommt `400 VALIDATION_ERROR`. Der Zeitpunkt der Bestätigung wird als `User.ageConfirmedAt` gespeichert.
+
+## Breaking Changes mit Datenmodell v2 (Freigabe nach ADR-011, Nachtrag)
+
+Grundsatz: Katalogwerte (Waren, Orte, Fahrzeuge, Ausrüstung) kommen ausschließlich aus `parameters.toml`. Werte, die das Game Design nicht kennt, entfallen.
+
+| Endpunkt / Objekt              | Entfernt                                                              | Neu / umbenannt                                                                                                                                                                                            |
+| ------------------------------ | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `City`                         | `description`, `country`, `techLevel`, `policeStrength`, `population` | `realm` (`earth`/`space`), `pop` (Tsd. Einwohner), `wealth`, `police` (0–1), `fuelPrice` (ct/l, String), `spaceport`                                                                                       |
+| `Commodity`                    | `description`, `illegal`, `unitWeightG`                               | `realm`, `unitVolume` (Volumeneinheiten je Einheit). `basePrice` kommt jetzt aus den Parametern                                                                                                            |
+| `GET /cities/:slug/market`     | `prices[]` mit `buyPrice`, `sellPrice`, `supply`                      | `markets[]` mit `stock` (Float), `referencePrice` (Gleichgewichtspreis F-ECO-07, String), `activeEvent`, `eventTicksLeft`. Kauf- und Verkaufspreise je Order: Formeln seit T-103, Endpunkt folgt mit T-106 |
+| `GET /market/overview`         | `lowestBuy`, `highestSell`                                            | `lowestPrice`, `highestPrice` je `{ city, referencePrice }`                                                                                                                                                |
+| `GET /inventory`               | `capacityG`, `usedG`                                                  | `capacity`, `used` in Volumeneinheiten (T-119). `capacity` ist nie `null`: Rucksack + aktives Fahrzeug                                                                                                     |
+| `VehicleType`                  | `capacityG`, `licenseClass`                                           | `capacity` (VE), `consumptionPer100Km` (l), `hide`                                                                                                                                                         |
+| `EquipmentType`                | `description`, `attack`, `defense`, `weightG`                         | `strength`. `name` kommt aus den Parametern und ist `null`, solange ein Eintrag keinen Namen hat (T-117)                                                                                                   |
+| `player.heat`                  | –                                                                     | Wert der **aktuellen Stadt** als Float (Heat gilt pro Spieler und Stadt), ohne Stadt 0                                                                                                                     |
+| `GET /players/me/transactions` | alte `reason`-Werte                                                   | `account` (`CASH`/`BANK`), neue `reason`-Werte (siehe dort)                                                                                                                                                |
+| `GET /clans/:id`               | `bank`                                                                | `treasury: { cash, bank } \| null` (nur für Mitglieder)                                                                                                                                                    |
+| `GET /players/me/export`       | `formatVersion: 1`, `inventory`                                       | `formatVersion: 2` mit `inventoryLots`, `inventoryMovements`, `heat`, `clanTreasuryTxs`                                                                                                                    |
+| `DELETE /players/me`           | Verhalten „alles löschen“                                             | Pseudonymisierung laut ADR-017 (Antwort unverändert `204`)                                                                                                                                                 |
 
 ## Spieler
 
 ### GET `/players/me`
+
 ```json
 { "player": {
-  "id": "…", "name": "TonyM", "cash": "0", "bank": "0",
+  "id": "…", "name": "TonyM", "cash": "200000", "bank": "0",
   "health": 100, "maxHealth": 100, "level": 1, "experience": 0,
   "experienceForNextLevel": null, "reputation": 0, "heat": 0,
   "status": "IDLE", "statusUntil": null, "createdAt": "…",
-  "currentCity": { "id": "…", "slug": "berlin", "name": "Berlin" } | null,
+  "currentCity": { "id": "…", "slug": "berlin", "name": "Pleitenberg" } | null,
   "clanId": "…" | null,
   "clan": { "id": "…", "name": "…", "tag": "…", "role": "GODFATHER" } | null
 } }
 ```
-`status`: `IDLE | TRAVELING | IN_COMBAT | HOSPITAL | JAIL`. `experienceForNextLevel` bleibt `null`, bis die Levelkurve feststeht.
+
+- `cash` ist das **Bargeld** (Schwarzgeld, mitgeführt), `bank` das **Bankkonto** (gewaschen), siehe ADR-023.
+- Neue Spieler starten mit `player.start_cash_black`/`start_cash_white` aus `parameters.toml`. Diese Werte werden als `START_CAPITAL` im Kontobuch gebucht.
+- `heat` ist der Fahndungsdruck in der aktuellen Stadt (Float 0–100).
+- `status`: `IDLE | TRAVELING | IN_COMBAT | HOSPITAL | JAIL` (gelöschte Spieler: `DELETED`, nie über die API sichtbar).
+- `experienceForNextLevel` bleibt `null`, bis die Levelkurve feststeht.
 
 ### GET `/players/me/transactions?limit&offset`
-`{ items: [{ id, amount, balanceAfter, reason, refId, createdAt }], total, limit, offset }`. Die neuesten Einträge kommen zuerst. `amount` ist negativ bei Ausgaben.
-`reason`: `TRADE | TRAVEL | VEHICLE | EQUIPMENT | COMBAT | CLAN | BANK | ADMIN`.
+
+`{ items: [{ id, account, amount, balanceAfter, reason, refId, createdAt }], total, limit, offset }`.
+
+- Die neuesten Einträge kommen zuerst. `amount` ist negativ bei Ausgaben.
+- `account`: `CASH | BANK`. `balanceAfter` ist der Saldo **dieses** Kontos nach der Buchung.
+- `reason` (Quellen und Senken laut `docs/database/DATA_MODEL.md` §4): `START_CAPITAL | TRADE_BUY | TRADE_SELL | TRAVEL_FUEL | TRAVEL_TICKET | BRIBE | CONFISCATION | VEHICLE_BUY | VEHICLE_SALE | EQUIPMENT_BUY | EQUIPMENT_SALE | CREW | LOOT_GAINED | LOOT_LOST | LAUNDERING | BUSINESS_INCOME | BUSINESS_UPKEEP | CLAN_DEPOSIT | CLAN_PAYOUT | CLAN_TAX | EMERGENCY_LOAN | LOAN_REPAYMENT | ACCOUNT_DELETION | ADMIN`.
 
 ### GET `/players/online`
+
 `{ count, players: [{ id, name, level, clanTag }] }`. Als online gilt, wer in den letzten 5 Minuten eine authentifizierte Anfrage gestellt hat.
 
-## Konto (Datenschutz, ADR-015 / T-306)
+## Konto (Datenschutz, ADR-015 / ADR-017)
 
 ### GET `/players/me/export`
+
 Liefert alle zum Konto gespeicherten Daten als JSON-Download (`Content-Disposition: attachment`, `Cache-Control: no-store`):
-`{ exportedAt, formatVersion: 1, account: { id, email, username, role, createdAt, updatedAt, lastLoginAt, ageConfirmedAt }, sessions: [{ createdAt, expiresAt, revokedAt, ip, userAgent }], player: { …alle Spielerfelder, inventory, tradeTransactions, moneyTransactions, vehicles, travels, equipment, attacks, defenses, clanMembership, clanInvites, sentClanInvites, sentMessages, receivedMessages, notifications } }`.
-Passwort-Hash und Token-Hashes sind nie enthalten. Erlaubt sind höchstens 5 Aufrufe pro Minute.
+`{ exportedAt, formatVersion: 4, account: { id, email, username, role, createdAt, updatedAt, lastLoginAt, ageConfirmedAt }, sessions: [{ createdAt, expiresAt, revokedAt, ip, userAgent }], player: { …alle Spielerfelder, currentCity, heat, inventoryLots, inventoryMovements, tradeTransactions, moneyTransactions, vehicles, travels, equipment, attacks, defenses, clanMembership, clanInvites, sentClanInvites, clanTreasuryTxs, sentMessages, receivedMessages, notifications } }`.
+
+`formatVersion` 3 (Datenmodell-Nachtrag „Journalkontext“, additiv): Jede Zeile in `moneyTransactions`, `inventoryMovements`, `tradeTransactions` und `clanTreasuryTxs` enthält zusätzlich `seq` (String), `tick`, `correlationId`, `actorType` und `actorPlayerId`. Die Listen sind nach `seq` sortiert.
+
+`formatVersion` 4 (T-121, additiv): zusätzlich `professions` (XP je Feld), `launderingEntries`, `loanSharkLoans` und `gameEvents` (Kontrollen, „Papers“).
+
+- Katalogeinträge erscheinen mit ihrem technischen Schlüssel (`slug`).
+- Passwort-Hash und Token-Hashes sind nie enthalten.
+- Erlaubt sind höchstens 5 Aufrufe pro Minute (ENV `ACCOUNT_RATE_LIMIT_MAX`).
 
 ### DELETE `/players/me`
-Body `{ password }`. Löscht das Konto endgültig, Antwort `204`. Bei falschem Passwort kommt `403 INVALID_PASSWORD`. Erlaubt sind höchstens 5 Aufrufe pro Minute.
 
-Was dabei passiert:
-- **Gelöscht:** Konto, Spieler, alle Sitzungen, Inventar, Transaktionen, Fahrzeuge, Reisen, Ausrüstung, Benachrichtigungen, empfangene Nachrichten und erhaltene Einladungen.
-- **Kämpfe:** Kämpfe mit diesem Spieler verschwinden auch aus der Historie der Gegner.
-- **Gesendete Nachrichten und Einladungen:** Sie bleiben beim Empfänger erhalten, der Absender wird `null`.
-- **Clans:** Ein Clan ohne verbleibende Mitglieder wird mitgelöscht. Verlässt der Pate einen Clan, in dem noch andere Mitglieder sind, bleibt der Clan vorerst ohne Paten. Die Nachfolge-Regel ist eine offene Game-Design-Frage.
-- **Laufende Access-Tokens:** Ein noch gültiges Access-Token findet danach keinen Spieler mehr. `/players/me` liefert dann `404 PLAYER_NOT_FOUND`.
-- **Name und E-Mail:** Benutzername und E-Mail sind danach wieder frei.
+Body `{ password }`. Antwort `204`. Bei falschem Passwort kommt `403 INVALID_PASSWORD`. Erlaubt sind höchstens 5 Aufrufe pro Minute.
+
+Was dabei passiert (ADR-017, Details in `docs/database/DATA_MODEL.md` §5):
+
+- **Gelöscht:** Konto, alle Sitzungen, Benachrichtigungen, empfangene Nachrichten, offene Einladungen, Fahrzeuge, Ausrüstung, Heat.
+- **Pseudonymisiert:** Der Spieler bleibt als „Gelöschter Spieler #…“ (Status `DELETED`) in Kontobuch, Handel, Reisen und Kämpfen erhalten. Er erscheint nicht mehr in Ranglisten und in der Online-Liste.
+- **Vermögen verfällt:** Bargeld, Bankkonto und Waren werden per Journalbuchung `ACCOUNT_DELETION` auf 0 gesetzt. Die Waren gehen nicht zurück in die Märkte.
+- **Gesendete Nachrichten:** bleiben beim Empfänger, der Text wird durch „[gelöscht]“ ersetzt.
+- **Clans:** Austritt. Ein Clan ohne verbleibende Mitglieder wird aufgelöst, seine Kasse verfällt, und er erscheint nicht mehr in Listen und Ranglisten.
+- **Laufende Access-Tokens** finden keinen Spieler mehr: `/players/me` liefert `404 PLAYER_NOT_FOUND`.
+- **Name und E-Mail** sind danach wieder frei.
 
 ## Welt & Markt
 
-- **GET `/cities`**: Antwort `{ cities: [City] }`.
-  `City` = `{ id, slug, name, description, country, techLevel, policeStrength, population }`.
+- **GET `/cities`**: Antwort `{ cities: [City] }`. Zuerst die Erdstädte, dann die Orte im Weltraum, jeweils nach Name sortiert.
+  `City` = `{ id, slug, name, realm, pop, wealth, police, fuelPrice, spaceport }`. Alle Werte stammen aus `[city.*]` bzw. `[space_location.*]`. `name` ist der fiktive Anzeigename, `slug` der technische Schlüssel (ADR-013).
 - **GET `/cities/:slug`**: Antwort `{ city: City & { connections: [{ toCityId, toCity: { id, slug, name }, distanceKm }] } }`.
-  Die Verbindungen sind nach Entfernung sortiert. `404 CITY_NOT_FOUND` bei unbekanntem Slug.
-- **GET `/cities/:slug/market`**: Antwort `{ city: { id, slug, name }, prices: [{ commodity: Commodity, buyPrice, sellPrice, supply, updatedAt }] }`.
-  `Commodity` = `{ id, slug, name, description, illegal, unitWeightG, basePrice }`.
-- **GET `/market/overview`**: Antwort `{ commodities: [{ commodity, lowestBuy: { city, price, updatedAt }, highestSell: { city, price, updatedAt } }] }`.
-  `lowestBuy` ist die günstigste Stadt zum Kaufen, `highestSell` die beste Stadt zum Verkaufen.
+  - Die Straßenverbindungen kommen aus `[distances]` und sind nach Entfernung sortiert.
+  - Reisedauer und -kosten je Option folgen mit T-119 (`travelOptions`).
+  - `404 CITY_NOT_FOUND` bei unbekanntem Slug.
+- **GET `/cities/:slug/market`**: Antwort `{ city: { id, slug, name }, markets: [{ commodity: Commodity, stock, referencePrice, activeEvent, eventTicksLeft, updatedAt }] }`.
+  - `Commodity` = `{ id, slug, name, realm, basePrice, unitVolume, image }`.
+  - `stock` ist der Marktbestand (Kommazahl).
+  - `referencePrice` ist der Gleichgewichtspreis P* nach F-ECO-07 in Cent (String, kaufmännisch gerundet). Er dient nur zur Anzeige.
+  - Kauf- und Verkaufspreise für eine konkrete Menge liefert `GET /cities/:slug/market/quote` (T-106, Abschnitt „Handel“).
+- **GET `/market/overview`**: Antwort `{ commodities: [{ commodity, lowestPrice: { city, referencePrice }, highestPrice: { city, referencePrice } }] }`.
+- **GET `/world/clock`** (neu mit T-104, additiv): Antwort `{ tick, lastProcessedTick, tickStartedAt, nextTickAt, tickMinutes }`.
+  - `tick` ist der Tick der Weltuhr (vor dem Weltbeginn `null`), `lastProcessedTick` der zuletzt verarbeitete Tick oder `null`.
+  - `nextTickAt` ist die nächste Tick-Grenze (ISO-Zeitpunkt), geeignet für Countdowns. Märkte ändern sich nur an Tick-Grenzen.
 
 ## Besitz
 
-- **GET `/inventory`**: Antwort `{ items: [{ commodity, quantity, avgBuyPrice }], capacityG, usedG }`.
-  - `capacityG` ist die Ladekapazität des aktiven Fahrzeugs, oder `null`, wenn keines aktiv ist.
-  - `usedG` ist die Summe aus `quantity × unitWeightG`. Ausrüstung zählt hier noch nicht mit.
-- **GET `/vehicle-types`**: Antwort `{ vehicleTypes: [{ id, slug, name, price, capacityG, speedKmh, licenseClass }] }`.
+- **GET `/inventory`**: Antwort `{ items: [{ commodity, quantity, avgBuyPrice }], capacity, used }`. Laderaum in Volumeneinheiten (T-119):
+  - `capacity` = `player.backpack_capacity` + `capacity` des aktiven Fahrzeugs (nie `null`).
+  - `used` = Σ `quantity × commodity.unitVolume`.
+  - `avgBuyPrice` = Einstandskosten ÷ Menge, abgerundet (Cent, String).
+- **GET `/vehicle-types`**: Antwort `{ vehicleTypes: [{ id, slug, name, price, speedKmh, consumptionPer100Km, capacity, hide, image }] }`. Sortiert nach Preis, Werte aus `[vehicles.*]`.
 - **GET `/vehicles`**: Antwort `{ vehicles: [{ id, condition, isActive, purchasedAt, vehicleType }] }`.
-- **GET `/equipment-types`**: Antwort `{ equipmentTypes: [{ id, slug, name, description, slot, attack, defense, weightG, price }] }`. `slot` ist `WEAPON` oder `ARMOR`.
+- **GET `/equipment-types`**: Antwort `{ equipmentTypes: [{ id, slug, slot, name, strength, price, image }] }`. `slot` ist `WEAPON` oder `ARMOR`; zuerst kommen die Waffen, jeweils nach Preis sortiert.
 - **GET `/equipment`**: Antwort `{ equipment: [{ id, equipped, acquiredAt, equipmentType }] }`.
-- **GET `/travel/current`**: Antwort `{ travel: null }` oder `{ travel: { id, status, departedAt, arrivesAt, fromCity, toCity, vehicle: { id, vehicleType: { slug, name } } | null } }`.
+- **GET `/travel/current`**: Antwort `{ travel: null }` oder `{ travel: { id, status, departedAt, arrivesAt, fromCity, toCity, vehicle: { id, vehicleType } | null } }`.
   Ankünfte werden noch nicht automatisch aufgelöst, weil die Reiselogik fehlt.
 
 ## Clans & Soziales
 
-- **GET `/clans?limit&offset`**: Antwort `{ clans: [{ id, name, tag, description, createdAt, memberCount }], total, limit, offset }`.
-- **GET `/clans/:id`**: Antwort `{ clan: { id, name, tag, description, bank, createdAt, memberCount, members: [{ playerId, name, level, reputation, role, joinedAt }] } }`.
+- **GET `/clans?limit&offset`**: Antwort `{ clans: [{ id, name, tag, description, createdAt, memberCount }], total, limit, offset }`. Aufgelöste Clans sind nicht enthalten.
+- **GET `/clans/:id`**: Antwort `{ clan: { id, name, tag, description, treasury, createdAt, memberCount, members: [{ playerId, name, level, reputation, role, joinedAt }] } }`.
   - Die Mitglieder sind nach Rang sortiert.
-  - `bank` sehen nur Mitglieder, für alle anderen ist das Feld `null`.
+  - `treasury` = `{ cash, bank }` (Clan-Kasse, ADR-018) sehen nur Mitglieder; für alle anderen ist das Feld `null`.
+  - Aufgelöste Clans liefern `404 CLAN_NOT_FOUND`.
 - **GET `/clan-invites`**: Antwort `{ invites: [{ id, createdAt, clan: { id, name, tag }, invitedBy: { id, name } | null }] }`. Enthält nur die eigenen offenen Einladungen.
 - **GET `/rankings?type=wealth|reputation|level|clans&limit&offset`**: Antwort `{ type, total, limit, offset, entries }`.
   - Bei Spieler-Rankings sieht ein Eintrag so aus: `{ rank, player: { id, name, level, clanTag }, value }`.
   - Beim Typ `clans` sieht ein Eintrag so aus: `{ rank, clan: { id, name, tag, memberCount }, value }`.
-  - `value` ist immer ein String.
-  - wealth = cash + bank. clans = Clan-Bank + Vermögen aller Mitglieder; das ist eine vorläufige Definition, bis der Game Designer festlegt, wie Clans bewertet werden.
+  - `value` ist immer ein String. Gelöschte Spieler und aufgelöste Clans werden nicht gelistet.
+  - wealth = cash + bank. clans = Clan-Kasse (cash + bank) + Vermögen aller Mitglieder; das ist eine vorläufige Definition, bis Agent 2 festlegt, wie Clans bewertet werden.
 - **GET `/notifications?unreadOnly=true|false&limit&offset`**: Antwort `{ items: [{ id, type, title, body, data, readAt, createdAt }], total, unreadCount, limit, offset }`.
 - **POST `/notifications/:id/read`**: Antwort `{ notification }`. Mehrfaches Aufrufen schadet nicht. Bei fremden IDs kommt `404 NOTIFICATION_NOT_FOUND`.
 - **POST `/notifications/read-all`**: Antwort `{ updated }`.
 - **GET `/ticker?limit`**: Antwort `{ events: [{ id, type, message, data, createdAt }] }`. Standard sind 50 Einträge, höchstens 100. Die neuesten kommen zuerst.
+
+## Handel (T-106)
+
+Regeln: `docs/game-design/trade.md` (F-TRD-01…06, Ablauf §5). Gehandelt wird nur in der Stadt, in der der Spieler steht (`currentCity`), und nicht während einer Reise. Die Wahl der Startstadt folgt mit einer späteren Aufgabe.
+
+### GET `/cities/:slug/market/quote?commodityId&side=BUY|SELL&quantity?`
+
+Exakte Vorschau mit demselben Marktzustand und denselben Funktionen wie die Order (trade.md §6).
+
+```json
+{
+  "side": "BUY",
+  "quantity": 12,
+  "total": "12345",
+  "unitPrice": "1028",
+  "maxQuantity": 30,
+  "limitedBy": "CAPACITY",
+  "spread": 0.1,
+  "stock": 10656
+}
+```
+
+- **`total`** ist der Preis für `quantity` in Cent: beim Kauf die Kosten, beim Verkauf der Erlös. Ohne `quantity` oder bei einer zu großen Kaufmenge ist `total` gleich `null`.
+- **`unitPrice`** = `total / quantity`, nur zur Anzeige.
+- **`maxQuantity`** ist die größte mögliche Menge. `limitedBy` nennt, was sie begrenzt:
+  - `STOCK`: höchstens 90 % des Marktbestands je Order
+  - `CAPACITY`: Laderaum
+  - `CASH`: Bargeld plus Bankkonto
+  - `OWNED`: beim Verkauf der eigene Bestand
+- **`spread`** enthält bereits den Bonus des Handel-Levels.
+
+### POST `/trade`
+
+Body `{ "cityId", "commodityId", "side": "BUY" | "SELL", "quantity", "expectedTotal"? }`. `expectedTotal` ist ein Cent-String aus der Vorschau. Weicht der Preis um mehr als `trade.slippage_tolerance` (2 %) zu Ungunsten des Spielers ab, wird die Order abgelehnt.
+
+`Idempotency-Key` wird empfohlen. Antwort `200`:
+
+```json
+{ "transaction": { "id", "cityId", "commodityId", "side", "quantity", "unitPrice", "total", "createdAt" },
+  "loanRepayment": "0", "player": { … wie GET /players/me … }, "inventory": { … wie GET /inventory … } }
+```
+
+**Geld:**
+
+- Ein Kauf bezahlt zuerst mit Bargeld, den Rest vom Bankkonto.
+- Ein Verkauf bringt immer Bargeld. Bei offenem Kredithai-Kredit geht `loanRepayment` direkt an ihn ab.
+
+**Verderb (F-TRD-04):** Bestände verderben über die Zeit.
+
+- `GET /inventory` zeigt die aktuelle Menge.
+- Ein Verkauf nimmt die ältesten Stapel zuerst.
+
+| Fehler                      | Bedeutung                                                                     |
+| --------------------------- | ----------------------------------------------------------------------------- |
+| `409 NOT_IN_CITY`           | nicht in dieser Stadt                                                         |
+| `409 PLAYER_BUSY`           | unterwegs oder beschäftigt                                                    |
+| `404 MARKET_NOT_FOUND`      | die Ware wird hier nicht gehandelt                                            |
+| `422 ORDER_TOO_LARGE`       | mehr als 90 % des Bestands; `details.maxOrder`                                |
+| `422 INSUFFICIENT_CAPACITY` | Laderaum reicht nicht                                                         |
+| `422 INSUFFICIENT_FUNDS`    | Bargeld plus Bank reichen nicht                                               |
+| `422 INSUFFICIENT_STOCK`    | beim Verkauf mehr als vorhanden; `details.owned`                              |
+| `409 PRICE_CHANGED`         | Preis außerhalb der Slippage-Toleranz; `details.total` ist der aktuelle Preis |
+
+## Geldwäsche und Kredithai (T-121, ADR-023)
+
+Regeln: `docs/game-design/money-laundering.md` (F-ML-05/07/08/10). Geld wie überall als Cent-String. Die Stufe W2 (eigene Betriebe) folgt mit den Immobilien.
+
+### GET `/laundering`
+
+```json
+{ "day": 12, "nextDayAt": "2026-12-02T00:00:00.000Z", "cash": "250000", "bank": "90000",
+  "finanzen": { "xp": 1500, "level": 3, "xpForNextLevel": 1600 },
+  "tiers": [ { "key": "gambling", "tier": 0, "name": "Spielhölle …", "minLevel": 0, "unlocked": true,
+               "rate": null, "rateMin": 0.7, "rateMax": 1, "minAmount": "0",
+               "dailyCap": "500000", "usedToday": "150000", "remainingToday": "350000" }, … ] }
+```
+
+- **Reihenfolge der Stufen:** `gambling`, `strawman`, `shell`, `foundation`.
+- **`day`** ist der Spieltag ⌊tick / ticks_per_day⌋. Die Tageslimits gelten je Spieltag, nicht je Kalendertag.
+- **`nextDayAt`** ist der Beginn des nächsten Spieltags (ISO). Dann erneuern sich die Tageslimits; gedacht für einen Countdown.
+- **`finanzen.xpForNextLevel`** ist die XP-Schwelle des nächsten Finanzen-Levels (F-PRF-01), `null` auf dem Höchstlevel.
+- **Kurs:** Bei W0 (`gambling`) wird er je Vorgang gewürfelt, deshalb kommen nur `rateMin` und `rateMax`. Die anderen Stufen haben einen festen `rate`.
+
+### POST `/laundering`
+
+Body `{ "tier": "gambling" | "strawman" | "shell" | "foundation", "amount": "150000" }` (positiver Cent-String).
+
+Antwort `200`:
+
+```json
+{
+  "tier": "gambling",
+  "requested": "150000",
+  "accepted": "150000",
+  "rate": 0.990707,
+  "credit": "148606",
+  "cash": "50000",
+  "bank": "148606",
+  "usedToday": "150000",
+  "remainingToday": "50000",
+  "finanzen": { "xp": 15, "level": 0, "xpGained": 15, "levelUp": false }
+}
+```
+
+- **`accepted`** ist der angenommene Betrag x′. Er kann wegen des Tageslimits kleiner sein als `amount` und wird vom Bargeld abgebucht.
+- **`credit`** = ⌊x′ · rate⌋ geht aufs Bankkonto.
+- **Glücksspiel:** Den Kurs gibt es erst nach dem Einsatz (F-ML-07).
+
+| Fehler                   | Bedeutung                                                                          |
+| ------------------------ | ---------------------------------------------------------------------------------- |
+| `403 TIER_LOCKED`        | Finanzen-Level unter `minLevel`                                                    |
+| `422 BELOW_MIN_AMOUNT`   | unter dem Mindestbetrag der Stufe (W3/W4)                                          |
+| `422 DAILY_CAP_REACHED`  | Tageslimit der Stufe ausgeschöpft                                                  |
+| `422 INSUFFICIENT_FUNDS` | weniger Bargeld als der angenommene Betrag                                         |
+| `409 PLAYER_BUSY`        | **vorläufig:** Waschen nur außerhalb einer Reise; die Regel bestätigt Agent 2 noch |
+| `400 VALIDATION_ERROR`   | ungültiger Body                                                                    |
+
+### GET `/loan-shark`
+
+```json
+{
+  "name": "Onkel Kredit-Klaus",
+  "amount": "100000",
+  "repayTotal": "100000",
+  "repaymentRate": 0.5,
+  "eligible": false,
+  "conditions": {
+    "vehicles": { "current": 1, "max": 1, "ok": true },
+    "weapons": { "current": 0, "max": 0, "ok": true },
+    "assets": { "current": "25000", "maxExclusive": "20000", "ok": false },
+    "noOpenLoan": { "ok": true }
+  },
+  "openLoan": null
+}
+```
+
+`openLoan` ist `{ principal, repayTotal, outstanding, openedTick }`, solange ein Kredit offen ist. Getilgt wird automatisch: Jeder Verkaufserlös geht zu ⌈repaymentRate · Erlös⌉ an den Kredithai, bis der Rest 0 ist. Das kommt mit den Handels-Endpunkten (T-106).
+
+### POST `/loan-shark`
+
+Kein Body. Antwort `201 { loan: { principal, repayTotal, outstanding, openedTick }, cash }`: Der Kredit wird als **Bargeld** ausgezahlt.
+
+Fehler:
+
+- `409 LOAN_NOT_ELIGIBLE`: Bedingungen nicht erfüllt, siehe `conditions`.
+- `409 LOAN_ALREADY_OPEN`: Es gibt schon einen offenen Kredit.
 
 ## Noch nicht implementiert
 
 Diese Endpunkte warten auf die Regeln des Game Designers. Das Frontend simuliert sie bis dahin (Entwurf: `docs/frontend/API-CONTRACT.md`).
 
 - `POST /players/me/start-city`
-- `POST /trade`
 - `POST /vehicles`, `/vehicles/:id/activate`, `/vehicles/:id/sell`
 - `POST /equipment`
 - `POST /travel`

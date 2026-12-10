@@ -11,6 +11,7 @@ import {
   Trophy,
   UserRound,
   Users,
+  WashingMachine,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -36,6 +37,7 @@ export const NAV_GROUPS: { key: string; items: NavItem[] }[] = [
       { to: '/inventar', key: 'inventory', icon: Package },
       { to: '/fahrzeuge', key: 'vehicles', icon: Car },
       { to: '/waffen', key: 'weapons', icon: Crosshair },
+      { to: '/geldwaesche', key: 'laundering', icon: WashingMachine },
     ],
   },
   {

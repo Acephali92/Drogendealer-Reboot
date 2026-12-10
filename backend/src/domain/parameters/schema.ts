@@ -36,8 +36,34 @@ const nonNegReal = real.pipe(z.number().min(0, 'must not be negative'));
 const unit = real.pipe(z.number().min(0, 'must be in [0, 1]').max(1, 'must be in [0, 1]'));
 
 const name = z.string().min(1, 'must not be empty');
-/** Clan rank: upper-case API value, e.g. "PATE" (clans.md). */
-const rank = z.string().regex(/^[A-Z][A-Z0-9_]*$/, 'rank must be upper case [A-Z0-9_]');
+/**
+ * Clan ranks: technical values per ADR-021 (same as the DB enum `ClanRole`); German names are
+ * display-only. Order = hierarchy from top to bottom.
+ */
+export const CLAN_RANKS = ['GODFATHER', 'CONSIGLIERE', 'CAPO', 'SOLDIER', 'ASSOCIATE'] as const;
+export type ClanRank = (typeof CLAN_RANKS)[number];
+
+/** Only the technical values are accepted (ADR-021; the German transition values ended with T-117). */
+const rank = z.enum(CLAN_RANKS, { error: `rank must be one of ${CLAN_RANKS.join(', ')}` });
+
+/** Image categories (ADR-020) = folder under frontend/public/images/. */
+export const IMAGE_CATEGORIES = ['goods', 'vehicles', 'weapons', 'armor', 'crew', 'ships'] as const;
+export type ImageCategory = (typeof IMAGE_CATEGORIES)[number];
+
+/**
+ * Image path relative to `images/` (ADR-020): no "..", no leading "/", no scheme or backslash,
+ * extension .webp/.png/.svg. Same rules as safeImagePath() in the frontend; the category prefix
+ * is checked in validate.ts.
+ */
+const imagePath = z
+  .string()
+  .trim()
+  .refine((s) => !s.startsWith('/') && !s.includes('..') && !s.includes('://') && !s.includes('\\'), {
+    message: 'image must be a relative path without ".." or leading "/"',
+  })
+  .refine((s) => /^[a-z0-9_\-/.]+\.(webp|png|svg)$/i.test(s), {
+    message: 'image must end in .webp, .png or .svg and use only [a-z0-9_-/.]',
+  });
 /** Technical key (lower case, used in code and as DB slug). */
 const KEY = /^[a-z][a-z0-9_]*$/;
 /** Map of good key → multiplier (city supply/demand). */
@@ -100,6 +126,7 @@ const good = z
     volume: posInt,
     spoil_rate: unit,
     heat: nonNegReal,
+    image: imagePath.optional(),
   })
   .strict();
 
@@ -138,7 +165,6 @@ const travel = z
     control_base: unit,
     control_segment_max: unit,
     cargo_heat_half: nonNegReal,
-    fine_rate: nonNegReal,
     heat_on_bust: nonNegReal,
     bribe_cost_rate: nonNegReal,
     bribe_base_success: unit,
@@ -159,6 +185,7 @@ const vehicle = z
     consumption: nonNegReal,
     capacity: posInt,
     hide: unit,
+    image: imagePath.optional(),
   })
   .strict();
 
@@ -237,11 +264,23 @@ const combat = z
     target_cooldown_ticks: nonNegInt,
     attack_cooldown_ticks: nonNegInt,
     heat_attack: nonNegReal,
+    weapon_resale_rate: unit,
   })
   .strict();
 
-const gear = z.object({ strength: nonNegInt, price: money }).strict();
-const crewMember = z.object({ strength: nonNegInt, hire: money, upkeep: money }).strict();
+/** Weapons and armor. `name` (display name) is optional until every entry has one (T-117). */
+const gear = z
+  .object({ name: name.optional(), strength: nonNegInt, price: money, image: imagePath.optional() })
+  .strict();
+const crewMember = z
+  .object({
+    name: name.optional(),
+    strength: nonNegInt,
+    hire: money,
+    upkeep: money,
+    image: imagePath.optional(),
+  })
+  .strict();
 
 const clans = z
   .object({
@@ -286,6 +325,51 @@ const clans = z
   })
   .strict();
 
+/** [laundering.tiers.*]: direct laundering tiers W0, W1, W3, W4 (ADR-023, F-ML-05/07/08/09). */
+const launderingTiers = z
+  .object({
+    gambling: z
+      .object({
+        name,
+        tier: nonNegInt,
+        min_level: nonNegInt,
+        rate_min: unit,
+        rate_max: unit,
+        daily_cap_base: money,
+        daily_cap_per_level: money,
+      })
+      .strict(),
+    strawman: z
+      .object({ name, tier: nonNegInt, min_level: nonNegInt, rate: unit, daily_cap: money })
+      .strict(),
+    shell: z
+      .object({
+        name,
+        tier: nonNegInt,
+        min_level: nonNegInt,
+        rate: unit,
+        min_amount: money,
+        daily_cap: money,
+      })
+      .strict(),
+    foundation: z
+      .object({
+        name,
+        tier: nonNegInt,
+        min_level: nonNegInt,
+        rate: unit,
+        min_amount: money,
+        daily_cap: money,
+        papers_name: name,
+        papers_probability_per_day: unit,
+        papers_lookback_ticks: posInt,
+        papers_confiscation_rate: unit,
+        papers_heat: nonNegReal,
+      })
+      .strict(),
+  })
+  .strict();
+
 const laundering = z
   .object({
     fee_min: unit,
@@ -297,8 +381,20 @@ const laundering = z
     penalty_fine_rate: nonNegReal,
     closure_ticks: nonNegInt,
     heat_on_detection: nonNegReal,
-    strawman_fee: unit,
-    strawman_daily_cap: money,
+    tiers: launderingTiers,
+  })
+  .strict();
+
+/** [loan_shark]: emergency loan (ADR-023, F-ML-10). */
+const loanShark = z
+  .object({
+    name,
+    amount: money,
+    max_assets: money,
+    max_vehicles: nonNegInt,
+    max_weapons: nonNegInt,
+    repayment_rate: unit,
+    repay_factor: nonNegReal,
   })
   .strict();
 
@@ -370,6 +466,35 @@ const ship = z
     capacity: posInt,
     strength: nonNegReal,
     range: posInt,
+    image: imagePath.optional(),
+  })
+  .strict();
+
+/** Image file extensions the game supports at all (ADR-020); [images].allowed_extensions narrows them. */
+export const IMAGE_EXTENSIONS = ['.webp', '.png', '.svg'] as const;
+
+/** [images] (ADR-020, format of T-113): base directory, allowed extensions and fallback per category. */
+const images = z
+  .object({
+    /** Folder in the repo that holds the images (relative to the repo root). */
+    base_dir: z
+      .string()
+      .min(1)
+      .refine((s) => !s.startsWith('/') && !s.includes('..') && !s.includes('\\'), {
+        message: 'base_dir must be a relative path without ".."',
+      }),
+    allowed_extensions: z
+      .array(z.enum(IMAGE_EXTENSIONS, { error: `extension must be one of ${IMAGE_EXTENSIONS.join(', ')}` }))
+      .min(1)
+      .refine((a) => new Set(a).size === a.length, 'extensions must be unique'),
+    fallback: z
+      .object(
+        Object.fromEntries(IMAGE_CATEGORIES.map((c) => [c, imagePath.optional()])) as Record<
+          ImageCategory,
+          z.ZodOptional<typeof imagePath>
+        >,
+      )
+      .strict(),
   })
   .strict();
 
@@ -405,9 +530,12 @@ const npc = z
   })
   .strict();
 
-/** "section.key" → [min, max] for the invariant check. */
+/**
+ * Dotted path to a numeric parameter → [min, max] for the invariant check. Paths may be nested,
+ * e.g. "economy.elasticity" or "laundering.tiers.strawman.rate" (T-120).
+ */
 const bounds = z.record(
-  z.string().regex(/^[a-z_]+\.[a-z_]+$/, 'key must be "section.key"'),
+  z.string().regex(/^[a-z_]+(\.[a-z0-9_]+)+$/, 'key must be a dotted path like "section.key"'),
   z.tuple([real, real]),
 );
 
@@ -436,6 +564,7 @@ export const gameParametersSchema = z
     crew: catalog(crewMember),
     clans,
     laundering,
+    loan_shark: loanShark,
     real_estate: realEstate,
     businesses: catalog(business),
     space,
@@ -444,6 +573,7 @@ export const gameParametersSchema = z
     ships: catalog(ship),
     npc,
     bounds,
+    images: images.optional(),
   })
   .strict();
 

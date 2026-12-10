@@ -9,6 +9,7 @@ import { parse } from 'smol-toml';
 import {
   InvalidGameParametersError,
   validateGameParameters,
+  type ParameterIssue,
   type GameParameters,
 } from '../domain/parameters/index.js';
 
@@ -26,7 +27,13 @@ function deepFreeze<T>(value: T): T {
 }
 
 /** Parses and validates TOML text. Integers are read as BigInt to keep int and float distinct. */
-export function parseGameParameters(toml: string, source = 'game parameters'): GameParameters {
+export type ParameterWarningHandler = (warnings: readonly ParameterIssue[]) => void;
+
+export function parseGameParameters(
+  toml: string,
+  source = 'game parameters',
+  onWarnings?: ParameterWarningHandler,
+): GameParameters {
   let raw: unknown;
   try {
     raw = parse(toml, { integersAsBigInt: true });
@@ -36,17 +43,35 @@ export function parseGameParameters(toml: string, source = 'game parameters'): G
   }
   const result = validateGameParameters(raw);
   if (!result.ok) throw new InvalidGameParametersError(result.issues, source);
+  if (result.warnings.length > 0) onWarnings?.(result.warnings);
   return deepFreeze(result.params);
 }
 
-/** Reads, parses and validates the parameter file. Throws on any problem. */
-export function loadGameParameters(path: string = DEFAULT_GAME_PARAMETERS_PATH): GameParameters {
-  let toml: string;
+/** Validated parameters together with the exact file text (stored as ParameterSet, TD-023). */
+export interface LoadedGameParameters {
+  readonly params: GameParameters;
+  readonly text: string;
+}
+
+/** Reads, parses and validates the parameter file and keeps its text. Throws on any problem. */
+export function loadGameParameterFile(
+  path: string = DEFAULT_GAME_PARAMETERS_PATH,
+  onWarnings?: ParameterWarningHandler,
+): LoadedGameParameters {
+  let text: string;
   try {
-    toml = readFileSync(path, 'utf8');
+    text = readFileSync(path, 'utf8');
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     throw new InvalidGameParametersError([{ path: '(file)', message }], path);
   }
-  return parseGameParameters(toml, path);
+  return { params: parseGameParameters(text, path, onWarnings), text };
+}
+
+/** Reads, parses and validates the parameter file. Throws on any problem. */
+export function loadGameParameters(
+  path: string = DEFAULT_GAME_PARAMETERS_PATH,
+  onWarnings?: ParameterWarningHandler,
+): GameParameters {
+  return loadGameParameterFile(path, onWarnings).params;
 }

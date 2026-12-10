@@ -6,7 +6,7 @@
 import { api, del, download, get, post } from './client';
 import type * as C from './contract';
 import * as A from './adapters';
-import type { RankingType, TradeSide } from './types';
+import type { RankingType, TradeSide, TravelMode } from './types';
 
 export const authApi = {
   login: async (login: string, password: string) =>
@@ -95,9 +95,9 @@ export const equipmentApi = {
 };
 
 export const travelApi = {
-  /** (draft) */
-  start: async (toCityId: string) =>
-    A.toTravel((await post<{ travel: C.TravelDto }>('/travel', { toCityId })).travel)!,
+  /** (draft, T-119) */
+  start: async (toCityId: string, mode: TravelMode) =>
+    A.toTravel((await post<{ travel: C.TravelDto }>('/travel', { toCityId, mode })).travel)!,
   current: async () => A.toTravel((await get<{ travel: C.TravelDto | null }>('/travel/current')).travel),
 };
 
@@ -134,4 +134,17 @@ export const notificationApi = {
   },
   read: (id: string) => post<unknown>(`/notifications/${id}/read`),
   readAll: () => post<{ updated: number }>('/notifications/read-all'),
+};
+
+/* Geldwäsche und Kredithai (T-121, ADR-023) */
+export const launderingApi = {
+  get: () => get<C.LaunderingDto>('/laundering'),
+  /** amount: Cent-String; Glücksspiel-Kurs steht erst in der Antwort */
+  launder: (tier: C.LaunderingTierKey, amount: string) =>
+    post<C.LaunderResultDto>('/laundering', { tier, amount }),
+};
+
+export const loanSharkApi = {
+  get: () => get<C.LoanSharkDto>('/loan-shark'),
+  take: () => post<{ loan: C.LoanDto; cash: C.Cents }>('/loan-shark'),
 };

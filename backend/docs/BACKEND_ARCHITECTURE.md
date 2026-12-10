@@ -67,13 +67,14 @@ backend/
 
 ## 5. Zeit- und Tick-Modell
 
-**Stand:** Nur die reinen Bausteine existieren (`src/domain/time.ts`). Es gibt noch keinen Scheduler und keine Tick-Tabelle.
+**Stand (T-104, TD-023):** Weltuhr, `WorldTick` und Markt-Tick sind umgesetzt (`src/modules/world/world-clock.ts`).
 
 - **Spielzeit** wird in Ticks gezählt. Eine Umrechnung aus Serverzeit erfolgt nur über eine `TickClock` (`epochMs`, `tickLengthMs`). Die Tick-Länge ist ein Parameter von Agent 2 und kein Code-Wert.
 - **Domain-Code** bekommt die Zeit immer übergeben. So vermischen sich Spielzeit und Serverzeit nicht unkontrolliert.
-- **Geplant (T-104),** abhängig vom Schema-Review durch Agent 5:
-  - Ein Scheduler im Backend bestimmt mit `dueTicks(clock, lastProcessedTick, now)` die fälligen Ticks.
-  - Jeder Tick läuft in einer Transaktion, mit der Tick-Nummer als Primärschlüssel in einer `WorldTick`-Tabelle. Bei einem Neustart wird damit kein Tick doppelt und keiner ausgelassen.
+- **Weltuhr:** `WORLD_EPOCH` und `GAME_SEED` stehen in der Tabelle `World` fest. Bei einer Abweichung bricht der Start ab (ADR-016).
+- **Scheduler** im Backend-Prozess: bestimmt mit `dueTicks(clock, lastProcessedTick, now)` die fälligen Ticks und holt nach einem Neustart alle verpassten auf.
+- **Ein Tick, eine Transaktion:** Die Tick-Nummer ist Primärschlüssel in `WorldTick`, zusätzlich gibt es ein Advisory-Lock. So wird kein Tick doppelt verarbeitet und keiner ausgelassen.
+- **Schritte:** game-design README §4. Bisher umgesetzt sind 1 (Ereignisse) und 2 (Märkte); die übrigen folgen mit ihren Aufgaben.
 - **Aktionen mit Dauer** (Reise, Status) speichern einen Endzeitpunkt. Aufgelöst werden sie beim nächsten Zugriff oder im Tick (ADR-006). Diese Auflösung fehlt noch, siehe B-2.
 
 ---
@@ -99,37 +100,37 @@ Es zählt nur, was im Code existiert. Belege sind als Datei:Zeile angegeben. Tes
 
 ### B – Vorhanden, aber unvollständig
 
-| #    | Befund                                                                                                                                                                            | Beleg                                                                                                        | Nächster Schritt                        |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
-| B-1  | Spielerstatus ohne Zustandsautomat; `statusUntil` wird nie ausgewertet                                                                                                            | `schema.prisma` (`PlayerStatus`), kein Code liest `statusUntil`                                              | T-203                                   |
-| B-2  | Reisen werden nicht aufgelöst; eine abgelaufene Reise bleibt `IN_PROGRESS`                                                                                                        | `src/modules/travel/travel.service.ts:7`                                                                     | T-202                                   |
-| B-3  | Lagerkapazität nur aus dem aktiven Fahrzeug, Ausrüstungsgewicht zählt nicht, keine Basiskapazität                                                                                 | `src/modules/inventory/inventory.service.ts:7`                                                               | Regeln Agent 2                          |
-| B-4  | `InventoryItem.avgBuyPrice` existiert, wird aber von keinem Code gepflegt                                                                                                         | `schema.prisma`, `inventory.service.ts:14`                                                                   | T-106                                   |
-| B-5  | `MoneyTransaction` wird nirgends geschrieben. `balanceAfter` ist mehrdeutig (Bargeld oder Bank?), und die Gründe decken die Quellen/Senken aus dem Balancing-Konzept nicht ab     | `schema.prisma:225-250`                                                                                      | Vorschlag an Agent 5                    |
-| B-6  | `Commodity.basePrice/minPrice/maxPrice` in der DB, obwohl Spielwerte aus `parameters.toml` kommen sollen; es droht doppelte Pflege                                                | `schema.prisma` (`Commodity`)                                                                                | T-101/T-102: DB nur als Seed-Projektion |
-| B-7  | Startwerte und XP-Kurve sind Platzhalter im Code                                                                                                                                  | `src/modules/player/player.service.ts:11, 29`                                                                | T-101                                   |
-| B-8  | Kontolöschung funktioniert, entspricht aber nicht ADR-017 (siehe D-1)                                                                                                             | `src/modules/account/account.service.ts`                                                                     | Review Agent 5                          |
-| B-9  | Das Datenmodell kennt nur `cash`/`bank`. Game Design unterscheidet Schwarz- und Weißgeld (`start_cash_black`, `start_cash_white`, Geldwäsche)                                     | `schema.prisma` (`Player`), `docs/game-design/parameters.toml:20-21`, `docs/game-design/money-laundering.md` | Schema-Vorschlag an Agent 5, mit T-101  |
-| B-10 | Weißgeld darf laut Game Design negativ werden (Schulden, README §7.1), aber `Player_cash_nonnegative` verbietet das                                                               | Migration `…_init`, `docs/game-design/README.md` §7.1                                                        | mit B-9 an Agent 5                      |
-| B-11 | Heat gilt laut Game Design **pro (Spieler, Stadt)**, im Modell aber pro Spieler (`Player.heat`)                                                                                   | `schema.prisma` (`Player`), `parameters.toml` `[heat]`                                                       | Schema-Vorschlag an Agent 5             |
-| B-12 | Kapazität in **Volumeneinheiten** (`goods.*.volume`, `vehicles.*.capacity`, `player.backpack_capacity`), im Modell und API-Vertrag aber in Gramm (`unitWeightG`, `capacityG`)     | `schema.prisma`, `docs/api/API-CONTRACT.md`                                                                  | Agent 5 + Agent 4                       |
-| B-13 | Waren- und Stadtattribute aus dem Game Design fehlen im Modell (`realm`, `consumption`, `volatility`, `spoil_rate`, `heat`; `pop`, `wealth`, `police`, `fuel_price`, `spaceport`) | `schema.prisma` (`Commodity`, `City`)                                                                        | vor T-102 mit Agent 5                   |
-| B-14 | Marktbestände sind laut Spezifikation `float64`, `MarketPrice.supply` ist aber `Int`                                                                                              | `schema.prisma` (`MarketPrice`), README §2                                                                   | vor T-103/T-104 mit Agent 5             |
-| B-15 | Clan-Ränge: Game Design legt `PATE, CONSIGLIERE, CAPO, SOLDAT, MITLAEUFER` als **verbindliche API-Werte** fest, Enum und API-Vertrag nutzen `GODFATHER … ASSOCIATE`               | `parameters.toml:538`, `schema.prisma` (`ClanRole`)                                                          | Abstimmung Agent 1/2/4/5                |
+| #    | Befund                                                                                                                                                                                                                       | Beleg                                                                                                        | Nächster Schritt                        |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| B-1  | Spielerstatus ohne Zustandsautomat; `statusUntil` wird nie ausgewertet                                                                                                                                                       | `schema.prisma` (`PlayerStatus`), kein Code liest `statusUntil`                                              | T-203                                   |
+| B-2  | Reisen werden nicht aufgelöst; eine abgelaufene Reise bleibt `IN_PROGRESS`                                                                                                                                                   | `src/modules/travel/travel.service.ts:7`                                                                     | T-202                                   |
+| B-3  | Lagerkapazität nur aus dem aktiven Fahrzeug, Ausrüstungsgewicht zählt nicht, keine Basiskapazität                                                                                                                            | `src/modules/inventory/inventory.service.ts:7`                                                               | Regeln Agent 2                          |
+| B-4  | `InventoryItem.avgBuyPrice` existiert, wird aber von keinem Code gepflegt                                                                                                                                                    | `schema.prisma`, `inventory.service.ts:14`                                                                   | T-106                                   |
+| B-5  | `MoneyTransaction` wird nirgends geschrieben. `balanceAfter` ist mehrdeutig (Bargeld oder Bank?), und die Gründe decken die Quellen/Senken aus dem Balancing-Konzept nicht ab                                                | `schema.prisma:225-250`                                                                                      | Vorschlag an Agent 5                    |
+| B-6  | `Commodity.basePrice/minPrice/maxPrice` in der DB, obwohl Spielwerte aus `parameters.toml` kommen sollen; es droht doppelte Pflege                                                                                           | `schema.prisma` (`Commodity`)                                                                                | T-101/T-102: DB nur als Seed-Projektion |
+| B-7  | Startwerte und XP-Kurve sind Platzhalter im Code                                                                                                                                                                             | `src/modules/player/player.service.ts:11, 29`                                                                | T-101                                   |
+| B-8  | Kontolöschung funktioniert, entspricht aber nicht ADR-017 (siehe D-1)                                                                                                                                                        | `src/modules/account/account.service.ts`                                                                     | Review Agent 5                          |
+| B-9  | Das Datenmodell kennt nur `cash`/`bank`. Game Design unterscheidet Schwarz- und Weißgeld (`start_cash_black`, `start_cash_white`, Geldwäsche)                                                                                | `schema.prisma` (`Player`), `docs/game-design/parameters.toml:20-21`, `docs/game-design/money-laundering.md` | Schema-Vorschlag an Agent 5, mit T-101  |
+| B-10 | Weißgeld darf laut Game Design negativ werden (Schulden, README §7.1), aber `Player_cash_nonnegative` verbietet das                                                                                                          | Migration `…_init`, `docs/game-design/README.md` §7.1                                                        | mit B-9 an Agent 5                      |
+| B-11 | Heat gilt laut Game Design **pro (Spieler, Stadt)**, im Modell aber pro Spieler (`Player.heat`)                                                                                                                              | `schema.prisma` (`Player`), `parameters.toml` `[heat]`                                                       | Schema-Vorschlag an Agent 5             |
+| B-12 | Kapazität in **Volumeneinheiten** (`goods.*.volume`, `vehicles.*.capacity`, `player.backpack_capacity`), im Modell und API-Vertrag aber in Gramm (`unitWeightG`, `capacityG`)                                                | `schema.prisma`, `docs/api/API-CONTRACT.md`                                                                  | Agent 5 + Agent 4                       |
+| B-13 | Waren- und Stadtattribute aus dem Game Design fehlen im Modell (`realm`, `consumption`, `volatility`, `spoil_rate`, `heat`; `pop`, `wealth`, `police`, `fuel_price`, `spaceport`)                                            | `schema.prisma` (`Commodity`, `City`)                                                                        | vor T-102 mit Agent 5                   |
+| B-14 | Marktbestände sind laut Spezifikation `float64`, `MarketPrice.supply` ist aber `Int`                                                                                                                                         | `schema.prisma` (`MarketPrice`), README §2                                                                   | vor T-103/T-104 mit Agent 5             |
+| B-15 | Clan-Ränge: **entschieden per ADR-021** – technische Werte `GODFATHER … ASSOCIATE`, deutsche Namen nur Anzeige. `parameters.toml` wird umgestellt (T-117); bis dahin bildet der Loader die alten Werte ab und warnt (TD-016) | `src/domain/parameters/schema.ts` (`LEGACY_CLAN_RANKS`)                                                      | nach T-117 Übergang entfernen           |
 
 ### C – Noch nicht implementiert
 
-| #    | System                                                                                                                   | Abhängig von                    |
-| ---- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
-| C-1  | Schreibende Spielaktionen: Kaufen/Verkaufen, Reise starten, Fahrzeug/Ausrüstung kaufen, Startstadt, Kampf, Clan-Aktionen | Regeln A2, Schema A5            |
-| C-3  | Preisformeln und weitere Spielregeln als Domain-Funktionen (T-103)                                                       | Formeln + Golden Vectors von A2 |
-| C-4  | Tick-Scheduler, `WorldTick`, Markt-Tick (T-104)                                                                          | C-2, C-3, Schema A5             |
-| C-5  | Idempotenz-Schlüssel für Spielzüge (Schutz vor doppelter Ausführung)                                                     | Schema A5                       |
-| C-6  | Inventarjournal (Ein- und Ausgänge nachvollziehbar)                                                                      | Schema A5                       |
-| C-7  | NPC- und Händlersystem, NPC-Intensität k (T-506)                                                                         | Regeln A2/A6, Schema A5         |
-| C-8  | Immobilien (T-501), Fähigkeiten/Attribute, Aufträge, laufende Ausgaben, Wirtschaftsereignisse (T-502)                    | Regeln A2                       |
-| C-9  | Seed-Daten für Städte, Verbindungen, Waren (T-102)                                                                       | C-2                             |
-| C-10 | Deployment (T-602)                                                                                                       | M6                              |
+| #    | System                                                                                                                                                                                                            | Abhängig von                    |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| C-1  | Schreibende Spielaktionen: umgesetzt mit T-121 (Wäsche, Kredithai) und T-106 (Kaufen/Verkaufen). Offen: Reise starten, Fahrzeug/Ausrüstung kaufen, Startstadt, Kampf, Clan-Aktionen                               | Regeln A2, Schema A5            |
+| C-3  | ✅ Preis- und Handelsformeln als Domain-Funktionen (T-103): `domain/economy.ts` (F-ECO-01…09, `marketTick`), `domain/trade.ts` (F-TRD-01…06). Reise-, Städte-, Kampf- und Wäscheformeln folgen mit ihren Aufgaben | Formeln + Golden Vectors von A2 |
+| C-4  | ✅ Tick-Scheduler, `WorldTick`, Markt-Tick (T-104, TD-023). Weitere Tick-Schritte (Reisen, Heat, NPC, Betriebe, Clans) folgen mit ihren Aufgaben                                                                  | C-2, C-3, Schema A5             |
+| C-5  | ✅ Idempotenz-Schlüssel für Spielzüge: `CommandLog`, Header `Idempotency-Key`, `runCommand()` (T-121, TD-024)                                                                                                     | –                               |
+| C-6  | Inventarjournal (Ein- und Ausgänge nachvollziehbar)                                                                                                                                                               | Schema A5                       |
+| C-7  | NPC- und Händlersystem, NPC-Intensität k (T-506)                                                                                                                                                                  | Regeln A2/A6, Schema A5         |
+| C-8  | Immobilien (T-501), Fähigkeiten/Attribute, Aufträge, laufende Ausgaben, Wirtschaftsereignisse (T-502)                                                                                                             | Regeln A2                       |
+| C-9  | Seed-Daten für Städte, Verbindungen, Waren (T-102)                                                                                                                                                                | C-2                             |
+| C-10 | Deployment (T-602)                                                                                                                                                                                                | M6                              |
 
 ### D – Vorhanden, aber technisch problematisch
 
@@ -142,5 +143,30 @@ Es zählt nur, was im Code existiert. Belege sind als Datei:Zeile angegeben. Tes
 | D-5 | Abgeleitete Projektionen (z. B. `Player.cash`) sind nicht gegen die Journale abgesichert                              | –                                       | Projektion und Journal können auseinanderlaufen, sobald Geld fließt | jede Geldbewegung nur über einen Service-Helfer, der Projektion + Journal gemeinsam schreibt; Konsistenztest (Agent 1) |
 
 Behoben: Testdaten nutzen fiktive Namen (ADR-013); Lint/Format/CI ergänzt; C-2 (Parameter laden) erledigt mit T-101 (A-10).
+
+### Nachtrag: Stand nach Datenmodell v2 (2026-11-15)
+
+**Erledigt** (Details in [`docs/database/DATA_MODEL.md`](../../docs/database/DATA_MODEL.md) und TD-017 bis TD-020):
+
+- **D-1, D-4:** Journale und Historie hängen per Restrict am Spieler; die Kontolöschung pseudonymisiert nach ADR-017.
+- **D-2:** Alle Journale sind append-only.
+- **D-5:** Geld läuft nur noch über `bookMoney()` (Invariante M-1, mit Test).
+- **B-5:** `account` CASH/BANK und Gründe nach Quellen und Senken.
+- **B-6, B-13:** Katalog nur aus `parameters.toml`.
+- **B-9, B-10:** per ADR-023 entschieden (Bargeld/Bankkonto, keine Schulden durch Strafen).
+- **B-11:** Heat pro Stadt.
+- **B-12:** Volumeneinheiten.
+- **B-14:** Bestand als Float.
+- **B-15:** ADR-021.
+- **B-4:** Einstandspreis aus den Losen.
+- **C-6:** Inventarjournal.
+
+**Weiter offen:**
+
+- **D-3:** IP-Löschfrist (T-605).
+- **B-1, B-2:** Status und Reisen werden nicht aufgelöst.
+- **C-1:** Schreibende Spielzüge: Wäsche und Kredithai (T-121), Kaufen und Verkaufen (T-106), alle mit Idempotenz (C-5). Reisen (T-202) und Clan-Aktionen (T-309) fehlen noch; der Baustein für die Kontrolle liegt bereit.
+- **C-4:** Tick-System (`WorldTick`).
+- **C-7, C-8:** NPCs, Immobilien und weitere Systeme.
 
 Abhängigkeiten zwischen den Systemen: siehe [SYSTEM_DEPENDENCIES](SYSTEM_DEPENDENCIES.md).

@@ -4,11 +4,19 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import { corsOrigins, type Env } from './config/env.js';
 import prismaPlugin from './plugins/prisma.js';
-import { loadGameParameters } from './config/parameters.js';
+import { loadGameParameterFile, type LoadedGameParameters } from './config/parameters.js';
+import { syncCatalog } from './modules/catalog/catalog.js';
+import {
+  bootstrapWorld,
+  initMarkets,
+  startTickScheduler,
+  type WorldRuntime,
+} from './modules/world/world-clock.js';
 import type { GameParameters } from './domain/index.js';
 import authPlugin from './plugins/auth.js';
 import errorsPlugin from './plugins/errors.js';
 import healthRoutes from './modules/health/health.routes.js';
+import imageRoutes from './modules/images/images.routes.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import playerRoutes from './modules/player/player.routes.js';
 import accountRoutes from './modules/account/account.routes.js';
@@ -21,6 +29,8 @@ import clanRoutes from './modules/clans/clans.routes.js';
 import rankingRoutes from './modules/rankings/rankings.routes.js';
 import notificationRoutes from './modules/notifications/notifications.routes.js';
 import tickerRoutes from './modules/ticker/ticker.routes.js';
+import launderingRoutes from './modules/laundering/laundering.routes.js';
+import tradeRoutes from './modules/trade/trade.routes.js';
 
 export const API_PREFIX = '/api/v1';
 
@@ -28,17 +38,25 @@ declare module 'fastify' {
   interface FastifyInstance {
     /** Validated, frozen game parameters (T-101). */
     gameParams: GameParameters;
+    /** World clock, secret seed and active parameter version (T-104, TD-023). */
+    world: WorldRuntime;
   }
 }
 
 export interface BuildAppOptions {
-  /** Pre-loaded parameters (tests); otherwise loaded from env.GAME_PARAMETERS_PATH. */
-  gameParams?: GameParameters;
+  /** Pre-loaded parameters with their file text (tests); otherwise loaded from env.GAME_PARAMETERS_PATH. */
+  gameParams?: LoadedGameParameters;
 }
 
 export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise<FastifyInstance> {
   // Fail fast before anything else starts: an invalid parameter file must not boot a server.
-  const gameParams = options.gameParams ?? loadGameParameters(env.GAME_PARAMETERS_PATH);
+  const parameterWarnings: string[] = [];
+  const loaded =
+    options.gameParams ??
+    loadGameParameterFile(env.GAME_PARAMETERS_PATH, (warnings) =>
+      parameterWarnings.push(...warnings.map((w) => `${w.path}: ${w.message}`)),
+    );
+  const gameParams = loaded.params;
 
   const app = Fastify({
     logger: { level: env.LOG_LEVEL },
@@ -51,6 +69,10 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
     { parametersVersion: gameParams.meta.version, tickMinutes: gameParams.meta.tick_minutes },
     'Game parameters loaded',
   );
+  for (const warning of parameterWarnings) app.log.warn({ warning }, 'Game parameter warning');
+  for (const name of env.devDefaults) {
+    app.log.warn({ setting: name }, `${name} not set: using the development default (never in production)`);
+  }
 
   await app.register(errorsPlugin);
   await app.register(helmet);
@@ -58,11 +80,35 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   // Rate limiting is opt-in per route (see auth routes).
   await app.register(rateLimit, { global: false });
   await app.register(prismaPlugin, { databaseUrl: env.DATABASE_URL });
+  // Catalog keys (goods, locations, vehicle/equipment types) must match parameters.toml (data model v2).
+  // World clock and seed must match the stored world (ADR-016); missing markets are created (T-104).
+  try {
+    await syncCatalog(app.prisma, gameParams);
+    const world = await bootstrapWorld(app.prisma, {
+      params: gameParams,
+      parameterText: loaded.text,
+      epochMs: Date.parse(env.WORLD_EPOCH),
+      seed: env.GAME_SEED,
+    });
+    app.decorate('world', world);
+    const created = await initMarkets(app.prisma, gameParams);
+    if (created > 0) app.log.info({ created }, 'Markets created');
+  } catch (err) {
+    await app.close();
+    throw err;
+  }
+  if (env.TICK_SCHEDULER === 'on') {
+    const scheduler = startTickScheduler(app.prisma, gameParams, app.world, app.log);
+    // preClose runs before every onClose hook: the scheduler stops (and finishes a running tick)
+    // before the database connection closes.
+    app.addHook('preClose', () => scheduler.stop());
+  }
   await app.register(authPlugin, { secret: env.JWT_SECRET, accessTokenTtl: env.ACCESS_TOKEN_TTL });
 
   await app.register(
     async (api) => {
       await api.register(healthRoutes);
+      await api.register(imageRoutes);
       await api.register(authRoutes, {
         prefix: '/auth',
         refreshTokenTtlDays: env.REFRESH_TOKEN_TTL_DAYS,
@@ -73,7 +119,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
       await api.register(async (game) => {
         game.addHook('onRequest', app.authenticate);
         await game.register(playerRoutes, { prefix: '/players' });
-        await game.register(accountRoutes, { prefix: '/players' });
+        await game.register(accountRoutes, { prefix: '/players', rateLimitMax: env.ACCOUNT_RATE_LIMIT_MAX });
         await game.register(worldRoutes);
         await game.register(inventoryRoutes);
         await game.register(vehicleRoutes);
@@ -83,6 +129,8 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
         await game.register(rankingRoutes);
         await game.register(notificationRoutes);
         await game.register(tickerRoutes);
+        await game.register(launderingRoutes);
+        await game.register(tradeRoutes);
       });
     },
     { prefix: API_PREFIX },

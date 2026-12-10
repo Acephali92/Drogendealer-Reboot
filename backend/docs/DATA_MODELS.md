@@ -1,72 +1,128 @@
 # Datenmodelle – technische Umsetzung
 
-> Verantwortlich: Agent 3. Das **fachliche** Datenmodell verantwortet Agent 5 (ADR-010, `docs/database/`). Dieses Dokument beschreibt, wie es im Code umgesetzt ist: Tabellen, Constraints, Trigger, handgeschriebenes SQL und Migrationsregeln.
+> Verantwortlich: Agent 3 (ADR-022, auch für das Fachmodell). Fachmodell, Invarianten und Löschregeln: [`docs/database/DATA_MODEL.md`](../../docs/database/DATA_MODEL.md). Dieses Dokument beschreibt, wie es im Code umgesetzt ist: Tabellen, Constraints, Trigger, handgeschriebenes SQL und Migrationsregeln.
 > Quelle der Wahrheit: [`prisma/schema.prisma`](../prisma/schema.prisma) und [`prisma/migrations/`](../prisma/migrations/).
 
 ## 1. Konventionen
 
-| Thema          | Regel                                                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------------------------- |
-| IDs            | `cuid()`-Strings, im Prisma-Client erzeugt. Ausnahme: Zeilen aus Triggern verwenden `gen_random_uuid()::text` |
-| Geld           | `BigInt` in **ganzzahligen Cent** (ADR-019), im JSON als String                                               |
-| Zeit           | `TIMESTAMP(3)` in UTC, für Dauer-Aktionen Endzeitpunkte (`arrivesAt`, `statusUntil`)                          |
-| Namen          | Spalten in camelCase, wie Prisma sie erzeugt; handgeschriebenes SQL quotet sie (`"cityId"`)                   |
-| Löschverhalten | Jede Relation hat ein explizites `onDelete` (siehe §4)                                                        |
+| Thema          | Regel                                                                                                                                                                                                                   |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| IDs            | `cuid()`-Strings, im Prisma-Client erzeugt. Ausnahmen: Zeilen aus Triggern verwenden `gen_random_uuid()::text`; Märkte aus `initMarkets()` haben UUIDs                                                                  |
+| Geld           | `BigInt` in **ganzzahligen Cent** (ADR-019), im JSON als String                                                                                                                                                         |
+| Zeit           | `TIMESTAMP(3)` in UTC, für Dauer-Aktionen Endzeitpunkte (`arrivesAt`, `statusUntil`); Spielzeit in Ticks (`WorldTick`, TD-023)                                                                                          |
+| Floats         | Spielzustand (`stock`, `noise`, später Heat) **per Raw-SQL** schreiben (`exactFloat()`, `src/lib/float.ts`) und lesen (`readMarketStates()`). Prisma 6 rundet `Float` in beiden Richtungen auf etwa 16 Stellen (TD-023) |
+| Namen          | Spalten in camelCase, wie Prisma sie erzeugt; handgeschriebenes SQL quotet sie (`"cityId"`)                                                                                                                             |
+| Löschverhalten | Jede Relation hat ein explizites `onDelete` (siehe §4)                                                                                                                                                                  |
 
-## 2. Tabellen nach Bereich
+## 2. Tabellen nach Bereich (Datenmodell v2)
 
-| Bereich           | Tabellen                                                                                      | Bemerkungen                                                                           |
-| ----------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Konten & Auth     | `User`, `RefreshToken`                                                                        | `ageConfirmedAt` ist Pflicht (ADR-013); Refresh-Tokens werden nur gehasht gespeichert |
-| Spieler           | `Player`                                                                                      | 1:1 zu `User`; `status` + `statusUntil`; `lastSeenAt` für die Online-Liste            |
-| Welt & Wirtschaft | `City`, `CityConnection`, `Commodity`, `MarketPrice`, `MarketPriceChange`, `MoneyTransaction` | `MarketPriceChange` ist ein append-only Journal                                       |
-| Handel            | `InventoryItem`, `TradeTransaction`                                                           | `InventoryItem` ist eine Projektion; `TradeTransaction` ist ein Journal               |
-| Reisen            | `VehicleType`, `Vehicle`, `Travel`                                                            | Kapazität in Gramm (`capacityG`)                                                      |
-| Kampf             | `EquipmentType`, `PlayerEquipment`, `Combat`                                                  | `Combat.log` ist JSON, das Format folgt mit den Kampfregeln                           |
-| Clans & Soziales  | `Clan`, `ClanMember`, `ClanInvite`, `Message`, `Notification`, `TickerEvent`                  | 5 Clan-Rollen (`GODFATHER` … `ASSOCIATE`)                                             |
+| Bereich          | Tabellen                                                                                                                                                    | Bemerkungen                                                                                                                                |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Konten & Auth    | `User`, `RefreshToken`                                                                                                                                      | `ageConfirmedAt` ist Pflicht (ADR-013); Refresh-Tokens nur gehasht                                                                         |
+| Spieler          | `Player`, `PlayerCityHeat`                                                                                                                                  | `cash` = Bargeld, `bank` = Bankkonto (ADR-023); `userId` nullable und Status `DELETED` (ADR-017); Heat je Stadt (Float)                    |
+| Katalog          | `City`, `Commodity`, `VehicleType`, `EquipmentType`                                                                                                         | **nur `id` + `slug`** (+ `slot`); Werte aus `parameters.toml`, synchronisiert beim Start (`syncCatalog`, `src/modules/catalog/catalog.ts`) |
+| Welt             | `World` (genau eine Zeile: Epoch, Seed-Fingerabdruck), `ParameterSet` (Text jeder geladenen `parameters.toml`), `WorldTick` (eine Zeile je begonnenem Tick) | unveränderlich bzw. append-only; Tick 0 = Welterzeugung (TD-023)                                                                           |
+| Markt            | `MarketState`                                                                                                                                               | `stock`/`noise` als Float, `activeEvent`, `eventTicksLeft`; Preise werden berechnet, nicht gespeichert                                     |
+| Besitz           | `InventoryLot` (Stapel `quantity` = Q0, `acquiredTick` = t0; Verderb lazy, F-TRD-04), `Vehicle`, `PlayerEquipment`                                          | Lose je Kaufzeitpunkt mit `costBasis`                                                                                                      |
+| Journale         | `MoneyTransaction` (`account` CASH/BANK), `InventoryMovement`, `TradeTransaction`, `MarketStateChange`, `ClanTreasuryTransaction`                           | append-only, Restrict-FKs; Journalkopf `seq`, `tick`, `correlationId`, Akteur (TD-022, §3.2)                                               |
+| Historie         | `Travel`, `Combat`                                                                                                                                          | Restrict zum Spieler                                                                                                                       |
+| Clans & Soziales | `Clan` (`treasuryCash`/`treasuryBank`, `dissolvedAt`), `ClanMember`, `ClanInvite`, `Message`, `Notification`, `TickerEvent`                                 | 5 Clan-Rollen (ADR-021)                                                                                                                    |
 
-**Projektionen und Journale (ADR-010):**
+Schreibwege mit Invarianten:
 
-- `Player.cash`/`bank`, `InventoryItem.quantity`, `MarketPrice` und `Clan.bank` sind **Projektionen**.
-- Sie müssen sich aus den Journalen erklären lassen: `MoneyTransaction`, `TradeTransaction`, `MarketPriceChange`.
-- Für Inventarbewegungen fehlt das Journal noch (BACKEND_ARCHITECTURE C-6).
+- Jede schreibende Transaktion setzt zuerst `setJournalContext()` (`src/modules/journal/context.ts`).
+- Geld nur über `bookMoney()` (`src/modules/money/ledger.ts`).
+- Marktzustand nur nach `setMarketChangeContext()` (`src/modules/world/market-journal.ts`).
 
 ## 3. Handgeschriebenes SQL in Migrationen
 
 Prisma kann diese Elemente nicht ausdrücken. Sie stehen deshalb nur in den Migrationen. **`prisma migrate diff` sieht sie nicht**, das heißt: Der Drift-Check bleibt leer, obwohl sie existieren.
 
-| Migration                      | Element                                                                                    | Zweck                                 |
-| ------------------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------- |
-| `…_init`                       | `Player_cash_nonnegative`, `Player_bank_nonnegative`, `Clan_bank_nonnegative`              | kein negatives Geld                   |
-| `…_init`                       | `Player_health_range` (0 ≤ health ≤ maxHealth)                                             | gültige Lebenspunkte                  |
-| `…_init`                       | `InventoryItem_quantity_nonnegative`                                                       | keine negativen Bestände              |
-| `…_init`                       | `CityConnection_no_self_loop`, `Combat_no_self_attack`                                     | Plausibilität                         |
-| `…_init`                       | partieller Unique-Index `ClanInvite_one_pending_per_clan_player`                           | max. 1 offene Einladung               |
-| `…_case_insensitive_names`     | `User_username_lower_key`, `Player_name_lower_key` (`lower(...)`)                          | „Bob“ blockiert „bob“                 |
-| `…_game_fields_and_clan_roles` | `Player_heat_range`, `Commodity_unitWeightG_positive`, `VehicleType_capacityG_nonnegative` | Wertebereiche                         |
-| `…_game_fields_and_clan_roles` | Enum-Umbau `ClanRole` mit Mapping alter Werte, `RENAME COLUMN` statt Drop/Add              | keine Datenverluste                   |
-| `…_market_price_journal`       | Trigger `MarketPrice_journal` → `market_price_journal()`                                   | jede Preisänderung wird journalisiert |
-| `…_market_price_journal`       | Trigger `MarketPriceChange_append_only`                                                    | Journal ist unveränderlich            |
+| Migration                  | Element                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Zweck                                                                |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `…_init`                   | `Player_cash_nonnegative`, `Player_bank_nonnegative`, `Player_health_range`                                                                                                                                                                                                                                                                                                                                                                                      | gültige Spielerwerte                                                 |
+| `…_init`                   | `Combat_no_self_attack`, partieller Unique-Index `ClanInvite_one_pending_per_clan_player`                                                                                                                                                                                                                                                                                                                                                                        | Plausibilität                                                        |
+| `…_case_insensitive_names` | `User_username_lower_key`, `Player_name_lower_key`                                                                                                                                                                                                                                                                                                                                                                                                               | „Bob“ blockiert „bob“                                                |
+| `…_data_model_v2`          | `Clan_treasuryCash_nonnegative` (umbenannt), `Clan_treasuryBank_nonnegative`, `MarketState_stock_nonnegative`, `MarketState_eventTicksLeft_nonnegative`, `PlayerCityHeat_heat_nonnegative`, `InventoryLot_quantity/costBasis_nonnegative`, `InventoryMovement_delta_nonzero`, `InventoryMovement_quantityAfter_nonnegative`, `MoneyTransaction_amount_nonzero`, `ClanTreasuryTransaction_amount_nonzero`                                                         | Wertebereiche                                                        |
+| `…_data_model_v2`          | Trigger `MarketState_journal` → `market_state_journal()`                                                                                                                                                                                                                                                                                                                                                                                                         | jede Änderung von Bestand, Rauschen oder Ereignis wird journalisiert |
+| `…_data_model_v2`          | Funktion `journal_append_only()` + Trigger auf `MarketStateChange`, `MoneyTransaction`, `TradeTransaction`, `InventoryMovement`, `ClanTreasuryTransaction`                                                                                                                                                                                                                                                                                                       | Journale sind unveränderlich                                         |
+| `…_data_model_v2`          | `DROP FUNCTION market_price_journal / market_price_change_append_only`                                                                                                                                                                                                                                                                                                                                                                                           | Aufräumen des alten Preisjournals (T-105 v1)                         |
+| `…_journal_context`        | Funktionen `set_journal_context()`, `journal_context()`; Defaults von `tick`, `correlationId`, `actorType`; Trigger `*_actor_player` → `journal_actor_player()`; CHECKs `*_tick_check`, `*_actor_check`                                                                                                                                                                                                                                                          | Journalkopf fail-closed (TD-022, §3.2)                               |
+| `…_journal_context`        | Trigger `MarketState_version` → `market_state_version()`; `market_state_journal()` fail-closed ersetzt; CHECKs `MarketStateChange_no_unspecified`, `…_trade_ref`, `…_detail_keys` (NOT VALID für Altzeilen)                                                                                                                                                                                                                                                      | Marktjournal mit Version und Formel-Details (§3.1)                   |
+| `…_journal_context`        | Funktion `journal_no_truncate()` + Statement-Trigger `*_no_truncate` auf allen Journalen                                                                                                                                                                                                                                                                                                                                                                         | TRUNCATE nur mit `app.allow_truncate` (G-3c)                         |
+| `…_trade`                  | `InventoryLot.acquiredTick` (FK `WorldTick`); `TradeTransaction_values`; G-8: Trigger `MoneyTransaction_chain` → `money_chain_check()` (Kette, gelöschte Spieler), `ClanTreasuryTransaction_chain` → `clan_chain_check()`, aufgeschobene Constraint-Trigger `Player_money_projection`/`MoneyTransaction_projection` → `player_money_projection_check()` und `Clan_treasury_projection`/`ClanTreasuryTransaction_projection` → `clan_treasury_projection_check()` | Saldo-Kette und Projektion (M-4, TD-025)                             |
+| `…_laundering`             | `LaunderingEntry_rate_range` (Kurs in (0, 1]), `…_amounts` (`bankCredit ≤ cashIn`), `…_roll_gambling`, `GameEvent_occurred` (`occurred = roll < probability`), Wertebereiche; Journalkopf und Trigger (`*_actor_player`, `*_append_only`, `*_no_truncate`) auf `LaunderingEntry` und `GameEvent`; Teil-Index `LoanSharkLoan_one_open_per_player`, `LoanSharkLoan_amounts`/`_closed`; `PlayerProfession_xp_nonnegative`, `CommandLog_key_length`                  | Wäsche, Ereignisse, Kredithai, Idempotenz (TD-024)                   |
+| `…_world_tick`             | `World_singleton`, `World_epoch_nonnegative`, `WorldTick_tick_nonnegative`; Trigger `World_append_only`, `ParameterSet_append_only`, `WorldTick_guard` → `world_tick_guard()` (nur `finishedAt` einmal setzen; Löschen nur mit `app.allow_truncate`); `*_no_truncate` auf allen drei; Startzeilen `ParameterSet('legacy')` und `WorldTick` für Tick 0 und alle bereits verwendeten Ticks                                                                         | Weltuhr unveränderlich, Idempotenz der Ticks (TD-023)                |
+| `…_journal_context`        | `Player_user_iff_not_deleted`, `Player_deletedAt_iff_deleted`                                                                                                                                                                                                                                                                                                                                                                                                    | Löschstatus als Constraint (G-10a)                                   |
 
-### Preisjournal (T-105)
+### 3.1 Marktzustands-Journal (T-105, seit `…_journal_context` fail-closed)
 
-- **Auslöser:** `AFTER INSERT OR UPDATE` auf `MarketPrice`.
-  - Eine Zeile entsteht nur, wenn sich Kaufpreis, Verkaufspreis, Bestand, Stadt oder Ware ändert.
-  - Ändert sich nur `updatedAt`, entsteht keine Zeile.
-- **Ursache und Referenz** liest der Trigger aus transaktionslokalen Einstellungen (`app.price_change_cause`, `app.price_change_ref`). Gesetzt werden sie mit `setPriceChangeContext(tx, cause, refId)` innerhalb von `prisma.$transaction`.
-- **Ohne Kontext** erhält ein INSERT die Ursache `INITIAL`, ein UPDATE `UNSPECIFIED`. Der Kontext gilt nicht über die Transaktion hinaus.
-- **Schreibschutz:** `UPDATE`/`DELETE` auf dem Journal werfen `restrict_violation`. `TRUNCATE` bleibt erlaubt, für Tests und Administration.
-- **Löschschutz:** Fremdschlüssel mit `Restrict`. Eine Stadt oder Ware mit Preisverlauf lässt sich nicht löschen.
+- **Auslöser:** `AFTER INSERT OR UPDATE` auf `MarketState`. Eine Zeile entsteht, wenn sich `stock`, `noise`, `activeEvent`, Stadt oder Ware ändert. Dann zählt `MarketState.version` hoch (Trigger `MarketState_version`). Ein reiner Countdown von `eventTicksLeft` erzeugt weder eine Zeile noch eine neue Version.
+- **Kontext:** `setMarketChangeContext(tx, { cause, refId?, detail? })` setzt `app.market_change_cause`, `…_ref` und `…_detail` transaktionslokal. Tick und `correlationId` kommen aus dem Journalkontext.
+- **fail-closed:**
+  - Ein UPDATE ohne Ursache bricht mit `MARKET_CONTEXT_MISSING` ab; ein INSERT gilt als `INITIAL`.
+  - Ohne Journalkontext bricht die Änderung mit `JOURNAL_CONTEXT_MISSING` ab.
+  - `UNSPECIFIED` ist per CHECK verboten. Der Enum-Wert bleibt nur für Altzeilen, die bei der Migration zu `ADMIN` wurden.
+- **Ursachen:** `INITIAL | TRADE | TICK | EVENT | NPC | ADMIN`.
+- **Spalten je Zeile:**
+  - `version`: lückenlos je Markt, unique.
+  - `seq`: global fortlaufend.
+  - `newEventTicksLeft`: Restdauer des Ereignisses.
+  - `detail`: Zwischenwerte der Formel.
+- **Pflichtschlüssel in `detail`** (CHECK `MarketStateChange_detail_keys`, Wunsch von Agent 5, REVIEW-v2 §5, Namen wie in `verify.py`):
 
-## 4. Löschverhalten (Ist-Stand)
+  | Ursache | Pflichtschlüssel                                   | zusätzlich              |
+  | ------- | -------------------------------------------------- | ----------------------- |
+  | `TICK`  | `S_before`, `S_target`, `x_before`, `z`, `x_after` |                         |
+  | `EVENT` | `event`, `u`, `shock`, `duration`                  |                         |
+  | `NPC`   | `from`, `to`, `q`, `margin`, `theta`, `f`, `k`     |                         |
+  | `TRADE` | `q`, `l_handel`, `spread`                          | `refId` Pflicht (CHECK) |
 
-| Von → nach                                                                                                                              | onDelete    | Bewertung                                                        |
-| --------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------- |
-| `User` → `Player`, `RefreshToken`                                                                                                       | Cascade     | ok                                                               |
-| `Player` → `MoneyTransaction`, `TradeTransaction`, `Travel`, `Combat` (attacker/defender)                                               | **Cascade** | ⚠ D-1: widerspricht ADR-017, Änderung auf Restrict vorgeschlagen |
-| `Player` → `InventoryItem`, `Vehicle`, `PlayerEquipment`, `ClanMember`, `ClanInvite` (Empfänger), `Message` (Empfänger), `Notification` | Cascade     | Zustand, kein Journal: vertretbar, wird mit ADR-017 überprüft    |
-| `Combat.winner`, `Message.sender`, `ClanInvite.invitedBy`, `Player.currentCity`, `Travel.vehicle`                                       | SetNull     | ok                                                               |
-| `City`/`Commodity` → `MarketPriceChange`, `TradeTransaction`, `Travel`                                                                  | Restrict    | Historie bleibt                                                  |
+- **Bedeutung der Schlüssel.** Damit lässt sich jede Zeile eindeutig nachrechnen (Abstimmung mit Agent 5). `"<stadt>/<ware>"` ist die Entität aus Slugs, `seed` der Server-Seed (TD-023):
+
+  | Ursache | Schlüssel                        | Bedeutung                                                                                                                 |
+  | ------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+  | `EVENT` | `u`                              | `uniform(seed, tick, "<stadt>/<ware>", 0)`, die Ziehung, die das Ereignis bestimmt hat (F-ECO-09)                         |
+  | `EVENT` | `event`                          | Schlüssel aus `[events.*]`                                                                                                |
+  | `EVENT` | `shock`                          | **Faktor** `stock_shock` des Ereignisses. Die Bestandsänderung durch den Schock ist `newStock − oldStock` derselben Zeile |
+  | `EVENT` | `duration`                       | Dauer in Ticks (= `newEventTicksLeft` der Zeile)                                                                          |
+  | `TICK`  | `S_before`                       | Bestand, der in `stockStep` (F-ECO-04) eingeht, also **nach** einem Ereignisschock im selben Tick                         |
+  | `TICK`  | `S_target`                       | `targetStock(p, stadt, ware, mods)` inkl. Angebotsmultiplikator M_s des aktiven Ereignisses (F-ECO-03)                    |
+  | `TICK`  | `z`                              | `normal(seed, tick, "<stadt>/<ware>", 1)` (F-GLB-02)                                                                      |
+  | `TICK`  | `x_before`, `x_after`            | Rauschen vor und nach `noiseStep` (F-ECO-05)                                                                              |
+  | `NPC`   | `k`                              | die zu diesem Tick gültige NPC-Intensität (F-NPC-04)                                                                      |
+  | `NPC`   | `theta`                          | Schwelle θ **inklusive** km-Aufschlag, nicht nur θ₀ (F-NPC-01)                                                            |
+  | `NPC`   | `from`, `to`, `q`, `margin`, `f` | Route, Menge und Kennzahlen des Flusses nach F-NPC-01 (Schreibweg mit T-506)                                              |
+  | `TRADE` | `q`, `l_handel`, `spread`        | Ordermenge, Handelslevel und Spread nach F-TRD-03 (Schreibweg mit T-106)                                                  |
+
+  Die Werte kommen direkt aus `marketTickSteps()` (`src/domain/economy.ts`), Floats als JSON in kürzester exakter Darstellung.
+
+- **Schreibschutz:**
+  - `UPDATE`/`DELETE` werfen `restrict_violation`.
+  - `TRUNCATE` braucht `app.allow_truncate = 'on'`. Das setzt nur `truncateAll()` in den Tests, transaktionslokal.
+
+### 3.2 Journalkontext (TD-022)
+
+- **Aufruf:** `setJournalContext(tx, { tick, actor, correlationId? })` ruft `set_journal_context()` auf. Die Funktion setzt `app.tick`, `app.correlation_id`, `app.actor_type` und `app.actor_player_id` transaktionslokal.
+- **Journalkopf:** Die Buchungsjournale (`MoneyTransaction`, `InventoryMovement`, `TradeTransaction`, `ClanTreasuryTransaction`) holen ihre Werte per DB-Default aus diesem Kontext:
+  - `tick`, `correlationId` (UUID) und `actorType` per Default über `journal_context()`. Fehlt ein Wert, bricht die Anweisung mit `JOURNAL_CONTEXT_MISSING` ab.
+  - `actorPlayerId` per BEFORE-INSERT-Trigger. Prisma introspektiert einen Default auf einer nullable Spalte nicht stabil, sonst gäbe es Drift.
+  - CHECK `PLAYER ⇔ actorPlayerId`; FK `Restrict`.
+- **`seq`** (BIGSERIAL, unique) ist die verlässliche Reihenfolge. `createdAt` ist innerhalb einer Transaktion gleich (G-3b). Lesende Abfragen nutzen `seq` als Tiebreaker.
+- **Tick:** `currentTick(tx)` liefert den zuletzt begonnenen `WorldTick` (T-104). CHECK `tick ≥ 0`, FK auf `WorldTick` (Restrict).
+- **Altzeilen** (vor der Migration): `tick = 0`, je eine eigene `correlationId`, `actorType = SYSTEM`. Die Version der Marktzeilen ist nach `createdAt, seq` nummeriert.
+
+## 4. Löschverhalten
+
+| Von → nach                                                                                                                                                                | onDelete     | Grund                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------- |
+| `User` → `RefreshToken`                                                                                                                                                   | Cascade      | Sitzungen sind personenbezogen                                                                      |
+| `User` → `Player`                                                                                                                                                         | **SetNull**  | Spieler bleibt pseudonymisiert erhalten (ADR-017)                                                   |
+| `Player` → `MoneyTransaction`, `TradeTransaction`, `InventoryMovement`, `Travel`, `Combat` (attacker/defender), `ClanTreasuryTransaction`, `actorPlayerId` aller Journale | **Restrict** | Journale und Historie bleiben vollständig                                                           |
+| `Player` → `InventoryLot`, `Vehicle`, `PlayerEquipment`, `PlayerCityHeat`, `ClanMember`, `ClanInvite` (Empfänger), `Message` (Empfänger), `Notification`                  | Cascade      | Zustand ohne Journalpflicht; die Kontolöschung entfernt ihn ohnehin explizit (`account.service.ts`) |
+| `Combat.winner`, `Message.sender`, `ClanInvite.invitedBy`, `Player.currentCity`, `Travel.vehicle`                                                                         | SetNull      | –                                                                                                   |
+| Katalog → Markt, Journale, Historie                                                                                                                                       | Restrict     | Historie bleibt                                                                                     |
+| `Clan` → `ClanTreasuryTransaction`                                                                                                                                        | Restrict     | Clans werden aufgelöst (`dissolvedAt`), nicht gelöscht                                              |
 
 ## 5. Migrationen erstellen (Arbeitsablauf)
 
@@ -90,16 +146,23 @@ Prisma kann diese Elemente nicht ausdrücken. Sie stehen deshalb nur in den Migr
 
 **Nie** eine bereits angewendete Migration nachträglich ändern. Korrekturen kommen immer als neue Migration.
 
-## 6. Offene Schema-Vorschläge (warten auf Review durch Agent 5)
+## 6. Schema-Vorschläge: Stand
 
-Stand und Entscheidungen werden hier nachgetragen, sobald Agent 5 geantwortet hat.
+Seit ADR-022 entscheidet Agent 3 selbst über das Datenmodell (Review durch Agent 1).
 
-| Vorschlag                                                                                         | Zweck                                   | Bezug      |
-| ------------------------------------------------------------------------------------------------- | --------------------------------------- | ---------- |
-| Pseudonymisierte Kontolöschung: `Player.userId` nullable, Status `DELETED`, Journale auf Restrict | ADR-017                                 | D-1, T-306 |
-| `WorldTick` (Tick-Nummer als PK, Start/Ende, Seed)                                                | idempotente Ticks                       | C-4, T-104 |
-| `CommandLog` (playerId + `idempotencyKey` unique, Typ, Request-Hash, Antwort)                     | Spielzüge nicht doppelt ausführen       | C-5        |
-| `InventoryMovement` (append-only: delta, quantityAfter, Grund, refId)                             | Warenein- und -ausgänge nachvollziehbar | C-6        |
-| Append-only-Trigger für `MoneyTransaction`/`TradeTransaction`                                     | unveränderliche Journale                | D-2        |
-| `MoneyTransaction.account` (CASH/BANK) und Grund-Enum nach den Quellen/Senken von Agent 6         | eindeutige Salden, Geldbilanz           | B-5        |
-| `Npc`/`NpcState`, `WorldState` mit Journal für die NPC-Intensität k                               | NPC-System, T-506                       | C-7        |
+| Vorschlag                                                                                              | Stand                                                                                           |
+| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Pseudonymisierte Kontolöschung, Journale auf Restrict (ADR-017, D-1)                                   | ✅ v2                                                                                           |
+| Append-only für alle Journale (D-2)                                                                    | ✅ v2                                                                                           |
+| `InventoryMovement` + Lose (C-6)                                                                       | ✅ v2                                                                                           |
+| `MoneyTransaction.account`, Gründe nach Quellen/Senken (B-5)                                           | ✅ v2                                                                                           |
+| Schwarz-/Weißgeld (B-9)                                                                                | ✅ entschieden per ADR-023: `cash`/`bank`; Wäsche- und Beschlagnahme-Logik mit T-120/T-121      |
+| Heat pro Stadt, Volumen, Float-Bestand, Katalog aus Parametern (B-11 … B-14)                           | ✅ v2                                                                                           |
+| Clan-Kasse mit Journal (ADR-018)                                                                       | ✅ Schema v2; Endpunkte mit T-309                                                               |
+| Journalkopf: Tick, `correlationId`, Akteur, `seq`; Marktjournal fail-closed (Review #40, G-1/2/3/3b/6) | ✅ `…_journal_context` (TD-022)                                                                 |
+| TRUNCATE-Schutz (G-3c), Löschstatus als CHECK (G-10a)                                                  | ✅ `…_journal_context`                                                                          |
+| `WorldTick`, `ParameterSet`, `World` (idempotente Ticks, G-1/G-7, T-104)                               | ✅ `…_world_tick` (TD-023), FK `tick` → `WorldTick` an allen Journalen                          |
+| `CommandLog` (Idempotenz-Schlüssel, C-5)                                                               | ✅ `…_laundering` (T-121)                                                                       |
+| Wäsche- und Ereignisjournal, Kredithai, Berufe-XP (G-4, T-121)                                         | ✅ `…_laundering`: `LaunderingEntry`, `GameEvent`, `LoanSharkLoan`, `PlayerProfession` (TD-024) |
+| `Npc`/`WorldState` mit Journal für die NPC-Intensität k (T-506)                                        | offen                                                                                           |
+| Partitionierung/Archivierung der Journale (T-507)                                                      | Konzept in `docs/database/DATA_MODEL.md` §6                                                     |
