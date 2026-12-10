@@ -349,6 +349,7 @@ CREATE INDEX "GameEvent_correlationId_idx" ON "GameEvent" ("correlationId");
 
 
 -- ───────────────────────── 8. Clan: Historie, Wahl, Kassensperre (G-5, ADR-018) ─────────────────────────
+-- ERSETZT durch proposals/t309.sql (finale Regeln aus clans.md, Stand 2026-12-10). Nur noch zur Historie.
 
 CREATE TYPE "ClanMembershipChange" AS ENUM ('FOUNDED', 'JOINED', 'LEFT', 'KICKED', 'ROLE_CHANGED', 'DISSOLVED');
 CREATE TYPE "ClanBallotKind" AS ENUM ('ELECTION', 'NO_CONFIDENCE');
