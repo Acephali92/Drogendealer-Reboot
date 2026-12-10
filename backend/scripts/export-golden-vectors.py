@@ -8,7 +8,8 @@ This script imports it read-only and writes backend/test/golden/golden-vectors.j
   parameters  parameters.toml parsed by Python's tomllib (parser conformance check)
   rng         exact F-GLB-01 / F-GLB-02 values for a grid of inputs
   formulas    unrounded economy and trade formulas (F-ECO-01…09, F-TRD-01…06) for every market
-              and a grid of inputs, plus market tick trajectories (economy.md §5), T-103
+              and a grid of inputs, plus market tick trajectories (economy.md §5), T-103;
+              laundering (T-121) and travel (F-TRV-01…05, T-202)
   sources     SHA-256 of parameters.toml and verify.py the file was generated from
 
 Usage (run from anywhere, standard library only, Python >= 3.11):
@@ -145,6 +146,44 @@ def laundering(v) -> dict:
     }
 
 
+def travel(v) -> dict:
+    """Travel formulas F-TRV-01…05 and F-CTY-02 (T-202), unrounded from verify.py.
+
+    Every road connection with the train and every vehicle; control probabilities for a grid of
+    cargo, heat, hiding bonus and Schmuggel level on a few connections.
+    """
+    routes = []
+    for key, d in sorted(v.P["distances"].items()):
+        a, b = key.split("-")
+        routes.append({
+            "a": a, "b": b, "d": d,
+            "train": {"ticks": v.travel_ticks(d, v.TRV["train_speed"]), "cost": v.train_cost(d)},
+            "vehicles": {veh: {"ticks": v.travel_ticks(d, spec["speed"]), "fuel_a": v.fuel_cost(d, veh, a),
+                               "fuel_b": v.fuel_cost(d, veh, b)}
+                         for veh, spec in v.P["vehicles"].items()},
+        })
+    cargos = [{}, {"kokain": 200}, {"gras": 37, "kokain": 3, "pilze": 11}, {"gras": 6_000}]
+    pairs = [("hamburg", "rotterdam"), ("muenchen", "rotterdam"), ("berlin", "leipzig"),
+             ("amsterdam", "berlin")]
+    controls = []
+    for a, b in pairs:
+        for cargo in cargos:
+            for H in (0.0, 10.0, 100.0):
+                for hide in (0.0, 0.3):
+                    for L in (0, 4, 30):
+                        controls.append({"a": a, "b": b, "cargo": cargo, "H": H, "hide": hide, "L": L,
+                                         **v.control_probability(a, b, cargo, H, hide, L)})
+    return {
+        "routes": routes,
+        "cargo_heat": [{"cargo": c, "hv": v.cargo_heat(c)[0], "g": v.cargo_heat(c)[1]} for c in cargos],
+        "control": controls,
+        "police_pressure": [{"police": p, "H": H, "value": v.police_pressure(p, H)}
+                            for p in (0.0, 0.35, 0.8) for H in (0.0, 30.0, 100.0)],
+        "xp_schmuggel": [{"km": km, "hv": hv, "xp": v.xp_gain("schmuggel", km=km, hv=hv)}
+                         for km in (0, 99, 289, 820) for hv in (0.0, 0.25, 24.0)],
+    }
+
+
 def formulas(v) -> dict:
     """Unrounded reference values of the economy and trade formulas (T-103)."""
     eco = v.ECO
@@ -221,6 +260,7 @@ def formulas(v) -> dict:
         "stock_after": [{"S0": s0, "S_target": 1_000.0, "ticks": n, "S": v.stock_after(s0, 1_000.0, n)}
                         for s0 in (1.0, 500.0, 5_000.0) for n in (0, 1, 34, 144)],
         "laundering": laundering(v),
+        "travel": travel(v),
         "ticks": {"seed": TICK_SEED, "count": TICK_COUNT,
                   "markets": [{"city": cid, "good": g, "initial_stock": v.target_stock(cid, g),
                                "snapshots": tick_trajectory(v, cid, g)} for cid, g in TICK_MARKETS]},
