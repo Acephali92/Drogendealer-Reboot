@@ -81,6 +81,7 @@ export interface GoldenFormulas {
   half_life: Array<{ lambda: number; ticks: number }>;
   stock_after: Array<{ S0: number; S_target: number; ticks: number; S: number }>;
   laundering: GoldenLaundering;
+  travel: GoldenTravel;
   ticks: {
     seed: string;
     count: number;
@@ -144,4 +145,31 @@ export interface GoldenLaundering {
   level: Array<{ xp: number; level: number; xp_for_level: number }>;
   xp_finanzen: Array<{ washed: number; xp: number }>;
   xp_handel: Array<{ volume: number; xp: number }>;
+}
+
+export interface GoldenTravel {
+  routes: Array<{
+    a: string;
+    b: string;
+    d: number;
+    train: { ticks: number; cost: number };
+    vehicles: Record<string, { ticks: number; fuel_a: number; fuel_b: number }>;
+  }>;
+  cargo_heat: Array<{ cargo: Record<string, number>; hv: number; g: number }>;
+  control: Array<{
+    a: string;
+    b: string;
+    cargo: Record<string, number>;
+    H: number;
+    hide: number;
+    L: number;
+    n: number;
+    police_avg: number;
+    hv: number;
+    g: number;
+    p_seg: number;
+    p_total: number;
+  }>;
+  police_pressure: Array<{ police: number; H: number; value: number }>;
+  xp_schmuggel: Array<{ km: number; hv: number; xp: number }>;
 }

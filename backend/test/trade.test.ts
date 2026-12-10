@@ -228,7 +228,7 @@ describe('POST /trade – sell', () => {
     expect(res.json()).toMatchObject({
       transaction: { side: 'SELL', quantity: 15, total: revenue.toString() },
       loanRepayment: repay.toString(),
-      player: { cash: (100_000n + revenue - repay).toString() },
+      player: { cash: (app.gameParams.loan_shark.amount + revenue - repay).toString() },
     });
     expect(await marketStock()).toBe(after);
     // FIFO: the older stack is gone, the newer one goes on with 5 units and its share of the cost.
@@ -314,6 +314,53 @@ describe('GET /cities/:slug/market/quote', () => {
     const stock = await quote(u.token, 'berlin', `commodityId=${small.id}&side=BUY`).then((r) => r.json());
     expect(stock).toMatchObject({ limitedBy: 'STOCK', maxQuantity: maxOrder(p, 20) });
     expect((await quote(u.token, 'atlantis', `commodityId=${small.id}&side=BUY`)).statusCode).toBe(404);
+  });
+
+  it('previews the payment split of a purchase and the loan repayment of a sale', async () => {
+    const { u, city, commodity, S } = await setup();
+    const p = app.gameParams;
+    const q = (query: string) =>
+      quote(u.token, 'berlin', `commodityId=${commodity.id}&${query}`).then((r) => r.json());
+    const { cost } = buyCost(p, 'berlin', 'gras', { S, x: 0 }, 10, 0);
+
+    // Part of the price from black money, the rest from the bank account – as the order books it.
+    const cash = cost / 3n;
+    await setMoney(app, u.playerId, { cash, bank: cost });
+    const buy = await q('side=BUY&quantity=10');
+    expect(buy).toMatchObject({
+      payment: { cash: cash.toString(), bank: (cost - cash).toString() },
+      loanRepayment: null,
+    });
+    expect(await q('side=BUY')).toMatchObject({ payment: null, loanRepayment: null });
+    await post(u.token, { cityId: city.id, commodityId: commodity.id, side: 'BUY', quantity: 10 });
+    const booked = await app.prisma.moneyTransaction.findMany({
+      where: { playerId: u.playerId, reason: 'TRADE_BUY' },
+      orderBy: { seq: 'asc' },
+    });
+    expect(booked.map((m) => [m.account, -m.amount])).toEqual([
+      ['CASH', cash],
+      ['BANK', cost - cash],
+    ]);
+
+    // Without a loan nothing is repaid; with one the preview equals the booked repayment.
+    const S1 = await marketStock();
+    const { revenue } = sellRevenue(p, 'berlin', 'gras', { S: S1, x: 0 }, 4, 0);
+    expect(await q('side=SELL&quantity=4')).toMatchObject({ payment: null, loanRepayment: '0' });
+    await setMoney(app, u.playerId, { cash: 0n, bank: 0n });
+    expect(
+      (await app.inject({ method: 'POST', url: '/api/v1/loan-shark', headers: auth(u.token) })).statusCode,
+    ).toBe(201);
+    const repay = loanSharkRepay(p, revenue, loanSharkRepayTotal(p)).repay;
+    const sell = await q('side=SELL&quantity=4');
+    expect(sell).toMatchObject({ total: revenue.toString(), loanRepayment: repay.toString() });
+    const order = await post(u.token, {
+      cityId: city.id,
+      commodityId: commodity.id,
+      side: 'SELL',
+      quantity: 4,
+    });
+    expect(order.json()).toMatchObject({ loanRepayment: sell.loanRepayment });
+    await expectJournalsConsistent(u.playerId);
   });
 });
 

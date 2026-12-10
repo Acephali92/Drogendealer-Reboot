@@ -285,8 +285,9 @@ describe('GET /api/v1/world/clock', () => {
     const res = await app.inject({ method: 'GET', url: '/api/v1/world/clock', headers: auth(user.token) });
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(body).toMatchObject({ tick: expect.any(Number), lastProcessedTick: 2, tickMinutes: 10 });
+    const { tick_minutes } = app.gameParams.meta;
+    expect(body).toMatchObject({ tick: expect.any(Number), lastProcessedTick: 2, tickMinutes: tick_minutes });
     expect(Date.parse(body.nextTickAt)).toBeGreaterThan(Date.now());
-    expect(Date.parse(body.nextTickAt) - Date.parse(body.tickStartedAt)).toBe(600_000);
+    expect(Date.parse(body.nextTickAt) - Date.parse(body.tickStartedAt)).toBe(tick_minutes * 60_000);
   });
 });

@@ -57,3 +57,27 @@ export async function bookMoney(tx: Prisma.TransactionClient, booking: MoneyBook
   });
   return balanceAfter;
 }
+
+/**
+ * Payment order for purchases (trade.md §5/§6, ADR-023): black money first, the rest from the bank
+ * account. Pure, so that previews (quotes) and bookings use the same split.
+ */
+export function splitPayment(cash: bigint, total: bigint): { cash: bigint; bank: bigint } {
+  const fromCash = cash < total ? cash : total;
+  return { cash: fromCash, bank: total - fromCash };
+}
+
+/**
+ * Books a purchase of `total` with splitPayment (two journal rows with the same reason and refId).
+ * The caller has locked the player and checked cash + bank ≥ total.
+ */
+export async function payCashFirst(
+  tx: Prisma.TransactionClient,
+  p: { playerId: string; cash: bigint; total: bigint; reason: MoneyTransactionReason; refId?: string },
+): Promise<{ cash: bigint; bank: bigint }> {
+  const split = splitPayment(p.cash, p.total);
+  const base = { playerId: p.playerId, reason: p.reason, refId: p.refId };
+  await bookMoney(tx, { ...base, account: 'CASH', amount: -split.cash });
+  await bookMoney(tx, { ...base, account: 'BANK', amount: -split.bank });
+  return split;
+}

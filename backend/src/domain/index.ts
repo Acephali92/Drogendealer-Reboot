@@ -13,4 +13,5 @@ export * from './economy.js';
 export * from './trade.js';
 export * from './laundering.js';
 export * from './professions.js';
+export * from './travel.js';
 export * from './parameters/index.js';
