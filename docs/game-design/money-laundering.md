@@ -188,7 +188,8 @@ Ausweg für Spieler, die nach einer Beschlagnahme nichts mehr haben. Verfügbar,
 - höchstens `loan_shark.max_vehicles` = 1 Fahrzeug (alle anderen verkauft),
 - keine Waffe (alle verkauft),
 - Schwarz- + Weißgeld < `loan_shark.max_assets` = 200 €,
-- kein offener Kredithai-Kredit.
+- kein offener Kredithai-Kredit,
+- der Spieler ist in einer Stadt, nicht auf Reise (auch nicht während einer offenen Kontrolle; User-Entscheidung T-201).
 
 Auszahlung: 2 000 € als **Schwarzgeld** (also wieder beschlagnahmbar), so viel wie das Startkapital, damit nach einem
 frühen Totalverlust ein voller Neustart möglich ist (P-14, B-13, User-Entscheidung 2026-12-04). Kalibriert per

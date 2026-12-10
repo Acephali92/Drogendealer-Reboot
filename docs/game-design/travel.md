@@ -95,8 +95,11 @@ n = \lceil d / d_{seg} \rceil, \qquad p_{Reise} = 1 - (1 - p_{seg})^n
 - $\bar\pi$ = Mittel der Polizeistärke von Start- und Zielstadt, $\Pi$ nach F-CTY-02 mit dem Heat des Spielers
   in der **Startstadt**.
 - $b_{Schmuggel} = \min(0{,}5;\; 0{,}025 \cdot L_{Schmuggel})$ (F-PRF-03).
-- Bei Abfahrt wird für jedes Segment $j$ mit $U(\text{seed}, t_{Abfahrt}, \texttt{trip/<id>}, j) < p_{seg}$
-  gewürfelt; die **erste** Kontrolle findet beim Tick $t_{Abfahrt} + \lceil T \cdot j / n \rceil$ statt.
+- Bei Abfahrt wird für jedes Segment $j = 1 \dots n$ mit $U(\text{seed}, t_{Abfahrt}, \texttt{trip/<id>}, j) < p_{seg}$
+  gewürfelt. Es gibt **höchstens eine Kontrolle je Reise**: das erste getroffene Segment $j$, beim Tick
+  $t_K = t_{Abfahrt} + \lceil T \cdot j / n \rceil$ (PO-Entscheidung 2026-12-10).
+- Ein Kontrollplan wird **nur gewürfelt, wenn der Spieler Ware dabeihat** (alle Waren gelten als illegal). Wer nur
+  Bargeld mitführt, wird nicht kontrolliert (User-Entscheidung T-201).
 
 **F-TRV-06 – Folgen einer Kontrolle (ADR-023)**
 
@@ -116,6 +119,10 @@ Basiswert der Ladung $V = \sum q_i \cdot P_{base,i}$. Der Spieler wählt:
 - Bestechung ist nur aus **mitgeführtem** Bargeld möglich, nicht vom Bankkonto.
 - Bestechungswurf: Erfolg, wenn $U(\text{seed}, t_K, \texttt{bribe/<reise>}, j) < p_b$; $t_K$ = Tick der Kontrolle,
   `<reise>` = Reise-ID, $j$ = Segment der Kontrolle aus dem Kontrollplan (F-TRV-04).
+- **Entscheidung und Timeout:** Die Wahl des Spielers wird im Tick ihrer Abgabe aufgelöst. Ohne Entscheidung
+  gilt nach `travel.control_decision_timeout_ticks` = 3 Ticks „Kooperieren“ (aufgelöst im Tick $t_K + 3$).
+- **Nichts gefunden:** Ist die gesamte Ladung bis $t_K$ verdorben (F-TRD-04), endet die Kontrolle ohne Folgen
+  (Ereignis „nichts gefunden“); auch mitgeführtes Bargeld bleibt dann unberührt.
 - Beschlagnahmtes Geld und beschlagnahmte Ware verlassen das Spiel (Geldsenke) und werden im Journal festgehalten.
 - Ausweg nach einer Beschlagnahme: Das Bankkonto darf für den Wareneinkauf genutzt werden ([trade.md](trade.md)).
   Wer gar nichts mehr hat, kann den Kredithai nutzen (F-ML-10).
@@ -126,13 +133,18 @@ Basiswert der Ladung $V = \sum q_i \cdot P_{base,i}$. Der Spieler wählt:
 function depart(player, from, to, vehicle):
     require not traveling, Ladung <= Kapazität (F-TRD-06)
     d = distance(from, to)
-    pay fuel_cost or train_cost             # F-TRV-02 / F-TRV-03
+    mode = TRAIN | VEHICLE                  # frei wählbar (PO 2026-12-10)
+    pay fuel_cost or train_cost             # F-TRV-02 / F-TRV-03, erst Bargeld, dann Bank
     T = travel_ticks(d, speed)              # F-TRV-01
     p_seg = control_probability(...)        # F-TRV-04
-    plan = [segment j for j in 1..n if U(seed, t, trip, j) < p_seg]
-    schedule arrival at t + T, first control at plan[0] (if any)
-on control tick: present choice (Timeout travel.control_decision_timeout_ticks = 3 -> "Kooperieren")
-on arrival: player.city = to; xp.schmuggel += xp_gain(...)   # F-PRF-02, nur mit illegaler Ladung
+    if cargo not empty:                     # nur mit Ware, nicht bei reinem Bargeld
+        j = first segment in 1..n with U(seed, t, "trip/<id>", j) < p_seg   # höchstens eine Kontrolle
+        if j: schedule control at t_K = t + ceil(T * j / n)
+    schedule arrival at t + T
+on control tick t_K: present choice; timeout after 3 ticks -> "Kooperieren" (F-TRV-06)
+on arrival at max(t + T, tick the control was resolved):
+    player.city = to; heat (bei Beschlagnahme) in the destination city
+    xp.schmuggel += xp_gain(...)            # F-PRF-02, nur mit Ladung und ohne Beschlagnahme
 ```
 
 ## 6. Grenzwerte & Edge-Cases
@@ -142,6 +154,9 @@ on arrival: player.city = to; xp.schmuggel += xp_gain(...)   # F-PRF-02, nur mit
 - Reagiert der Spieler nicht innerhalb von `travel.control_decision_timeout_ticks` = 3 Ticks auf eine Kontrolle, gilt „Kooperieren“.
 - Abbruch einer Reise ist nicht möglich (verhindert „Kontrolle sehen → abbrechen“).
 - Der Kontrollplan wird bei Abfahrt fixiert – nachträgliche Heat-Änderungen wirken nicht.
+- Die **Ankunft wartet auf eine offene Kontrolle**: Ankunft bei $\max(t_{Abfahrt} + T,\ \text{Auflösungstick der Kontrolle})$.
+- Während einer Reise (auch bei offener Kontrolle) sind weder Direktwäsche (F-ML-07/08) noch Kredithai (F-ML-10)
+  möglich; Bestechung geht nur aus dem mitgeführten Bargeld.
 
 ## 7. Beispielrechnungen
 
