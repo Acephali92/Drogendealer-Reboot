@@ -243,8 +243,8 @@ export function TradePage() {
         <TradeDialog
           entry={openEntry}
           initialSide={dialog?.side ?? 'BUY'}
-          player={player}
           owned={openEntry ? ownedBy.get(openEntry.commodity.id) : undefined}
+          citySlug={city.slug}
           cityId={city.id}
           cargo={cargo}
           onClose={close}

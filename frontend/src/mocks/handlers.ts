@@ -46,7 +46,10 @@ const run =
     } catch (e) {
       saveState();
       if (e instanceof E.MockApiError) {
-        return HttpResponse.json({ error: { code: e.code, message: e.message } }, { status: e.status });
+        return HttpResponse.json(
+          { error: { code: e.code, message: e.message, ...(e.details ? { details: e.details } : {}) } },
+          { status: e.status },
+        );
       }
       console.error('[mock]', e);
       return HttpResponse.json(
@@ -136,6 +139,16 @@ const gameHandlers: HttpHandler[] = [
   http.get(
     P('/cities'),
     run(() => ({ cities: E.cities })),
+  ),
+  http.get(
+    P('/cities/:slug/market/quote'),
+    run((c) =>
+      E.quote(c.s, me(c), c.params.slug!, {
+        commodityId: c.url.searchParams.get('commodityId') ?? undefined,
+        side: c.url.searchParams.get('side') ?? undefined,
+        quantity: Number(c.url.searchParams.get('quantity') ?? 0) || undefined,
+      }),
+    ),
   ),
   http.get(
     P('/cities/:slug'),

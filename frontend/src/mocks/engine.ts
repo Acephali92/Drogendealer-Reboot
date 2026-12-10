@@ -28,6 +28,7 @@ import {
   TICKS_PER_DAY,
   TICKS_PER_HOUR,
   TRAIN,
+  TRADE,
   TRAVEL_TIME_SCALE,
   VEHICLE_RESALE_RATE,
   VEHICLES,
@@ -38,13 +39,14 @@ export class MockApiError extends Error {
     public status: number,
     public code: string,
     message: string,
+    public details?: Record<string, unknown>,
   ) {
     super(message);
   }
 }
 
-const fail = (status: number, code: string, message: string): never => {
-  throw new MockApiError(status, code, message);
+const fail = (status: number, code: string, message: string, details?: Record<string, unknown>): never => {
+  throw new MockApiError(status, code, message, details);
 };
 
 /* ------------------------------------------------------------------ Zustand */
@@ -217,11 +219,6 @@ const iso = (ms: number) => new Date(ms).toISOString();
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 /** Vorläufige Mock-Levelkurve (Backend liefert null, bis Agent 2 sie definiert). */
 const xpForNext = (level: number) => 100 * level * level;
-
-/** Mock-Spread um den Richtpreis, bis T-103 echte Orderpreise liefert. */
-const SPREAD = 0.04;
-export const mockBuyPrice = (mid: number) => Math.round(mid * (1 + SPREAD));
-export const mockSellPrice = (mid: number) => Math.floor(mid * (1 - SPREAD));
 
 /** Gleichgewichtspreis aus Angebots-/Nachfragemultiplikatoren und aktivem Ereignis. */
 function targetMid(cId: string, coId: string, event: string | null = null) {
@@ -866,53 +863,172 @@ export function setStartCity(s: MockState, p: PlayerRow, id?: string): { player:
   return { player: playerDto(s, p) };
 }
 
+/* ------------------------------------------------------------ Handel (F-TRD) */
+
+/** F-TRD-03: Spread mit Handelsfähigkeit (Mock: Handel-Level 0 → Grundspread). */
+const tradeSpread = () => TRADE.spreadBase;
+
+/**
+ * ∫ P(σ) dσ von a bis b mit P(σ) = K·σ^(−ε), K so gewählt, dass P(S) = Richtpreis (F-ECO-06/F-TRD-01).
+ * Ohne Clamp – genügt für die Demo.
+ */
+function priceIntegral(mid: number, S: number, a: number, b: number) {
+  const e = TRADE.elasticity;
+  const K = mid * Math.pow(S, e);
+  if (Math.abs(1 - e) < 1e-9) return K * (Math.log(b) - Math.log(a));
+  return (K / (1 - e)) * (Math.pow(b, 1 - e) - Math.pow(a, 1 - e));
+}
+
+/** F-TRD-01: Kaufkosten C(q) = ⌈(1 + s/2) ∫_{S−q}^{S} P⌉ */
+const buyCost = (mid: number, S: number, q: number) =>
+  Math.ceil((1 + tradeSpread() / 2) * priceIntegral(mid, S, Math.max(1, S - q), S));
+/** F-TRD-02: Verkaufserlös R(q) = ⌊(1 − s/2) ∫_{S}^{S+q} P⌋ */
+const sellRevenue = (mid: number, S: number, q: number) =>
+  Math.floor((1 - tradeSpread() / 2) * priceIntegral(mid, S, S, S + q));
+
+const loanShare = (p: PlayerRow, revenue: number) =>
+  p.loan && p.loan.outstanding > 0
+    ? Math.min(p.loan.outstanding, Math.ceil(LOAN_SHARK.repaymentRate * revenue))
+    : 0;
+
+/** Größte Kaufmenge und ihre Begrenzung (Bestand 90 %, Laderaum, Bargeld + Bank). */
+function buyLimit(p: PlayerRow, row: MarketRow, volume: number): { max: number; by: C.TradeLimitDto } {
+  const byStock = Math.floor(row.stock * TRADE.maxTradeShare);
+  const byCapacity = Math.floor(Math.max(0, capacityOf(p) - usedOf(p)) / volume);
+  const funds = p.cash + p.bank;
+  let lo = 0;
+  let hi = Math.min(byStock, byCapacity);
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (buyCost(row.mid, row.stock, mid) <= funds) lo = mid;
+    else hi = mid - 1;
+  }
+  const byCash = lo < Math.min(byStock, byCapacity) ? lo : Number.POSITIVE_INFINITY;
+  const max = Math.min(byStock, byCapacity, byCash);
+  const by: C.TradeLimitDto = max === byCash ? 'CASH' : max === byCapacity ? 'CAPACITY' : 'STOCK';
+  return { max, by };
+}
+
+function tradeContext(
+  s: MockState,
+  p: PlayerRow,
+  cityId: string | undefined,
+  commodityId: string | undefined,
+) {
+  if (p.status === 'TRAVELING') fail(409, 'PLAYER_BUSY', 'Du bist gerade unterwegs.');
+  if (p.status !== 'IDLE') fail(409, 'PLAYER_BUSY', 'Du kannst gerade nicht handeln.');
+  if (!p.currentCityId || cityId !== p.currentCityId)
+    fail(409, 'NOT_IN_CITY', 'Du bist nicht in dieser Stadt.');
+  const com =
+    commodities.find((c) => c.id === commodityId) ??
+    fail(404, 'MARKET_NOT_FOUND', 'Ware hier nicht im Handel.');
+  const row = s.markets[p.currentCityId!]![com.id]!;
+  return { com, row, seed: comSeed.get(com.id)! };
+}
+
+/** GET /cities/:slug/market/quote – rechnet exakt wie die Order. */
+export function quote(
+  s: MockState,
+  p: PlayerRow,
+  slug: string,
+  q: { commodityId?: string; side?: string; quantity?: number },
+): C.QuoteDto {
+  const city = findCity(slug);
+  const { com, row, seed } = tradeContext(s, p, city.id, q.commodityId);
+  const side: 'BUY' | 'SELL' =
+    q.side === 'SELL' ? 'SELL' : q.side === 'BUY' ? 'BUY' : fail(400, 'VALIDATION_ERROR', 'side fehlt.');
+  const qty = q.quantity && q.quantity > 0 ? Math.floor(q.quantity) : null;
+  const base = { side, quantity: qty, spread: tradeSpread(), stock: Math.round(row.stock * 100) / 100 };
+  if (side === 'BUY') {
+    const { max, by } = buyLimit(p, row, seed.volume);
+    const total =
+      qty !== null && qty <= Math.floor(row.stock * TRADE.maxTradeShare)
+        ? buyCost(row.mid, row.stock, qty)
+        : null;
+    const affordable = total !== null && total <= p.cash + p.bank;
+    return {
+      ...base,
+      total: total === null ? null : String(total),
+      payment: affordable
+        ? { cash: String(Math.min(p.cash, total!)), bank: String(Math.max(0, total! - p.cash)) }
+        : null,
+      loanRepayment: null,
+      unitPrice: total !== null && qty ? String(Math.round(total / qty)) : null,
+      maxQuantity: max,
+      limitedBy: by,
+    };
+  }
+  const owned = p.inventory[com.id]?.q ?? 0;
+  const total = qty !== null ? sellRevenue(row.mid, row.stock, qty) : null;
+  return {
+    ...base,
+    total: total === null ? null : String(total),
+    payment: null,
+    loanRepayment: total === null ? null : String(loanShare(p, total)),
+    unitPrice: total !== null && qty ? String(Math.round(total / qty)) : null,
+    maxQuantity: owned,
+    limitedBy: 'OWNED',
+  };
+}
+
 export function trade(
   s: MockState,
   p: PlayerRow,
-  body: { cityId?: string; commodityId?: string; side?: 'BUY' | 'SELL'; quantity?: number },
+  body: {
+    cityId?: string;
+    commodityId?: string;
+    side?: 'BUY' | 'SELL';
+    quantity?: number;
+    expectedTotal?: string;
+  },
   now = Date.now(),
 ): C.TradeResultDto {
-  requireIdleInCity(p);
   const qty = Math.trunc(Number(body.quantity));
   if (!(qty > 0)) fail(400, 'VALIDATION_ERROR', 'Menge muss größer als 0 sein.');
-  if (body.cityId !== p.currentCityId) fail(409, 'NOT_IN_CITY', 'Du bist nicht in dieser Stadt.');
-  const com =
-    commodities.find((c) => c.id === body.commodityId) ??
-    fail(404, 'COMMODITY_NOT_FOUND', 'Ware nicht gefunden.');
-  const seed = comSeed.get(com.id)!;
-  const row = s.markets[p.currentCityId!]![com.id]!;
+  const { com, row, seed } = tradeContext(s, p, body.cityId, body.commodityId);
   const inv = (p.inventory[com.id] ??= { q: 0, avgBuy: 0 });
   const cityKey = p.currentCityId!;
-  let unit: number;
+  const expected = body.expectedTotal !== undefined ? Number(body.expectedTotal) : null;
+  let total: number;
+  let loanRepayment = 0;
   if (body.side === 'BUY') {
-    unit = mockBuyPrice(row.mid);
-    if (qty > Math.floor(row.stock)) fail(409, 'INSUFFICIENT_STOCK', 'So viel ist nicht verfügbar.');
-    if (unit * qty > p.cash) fail(409, 'INSUFFICIENT_FUNDS', 'Nicht genug Bargeld.');
+    const maxOrder = Math.floor(row.stock * TRADE.maxTradeShare);
+    if (qty > maxOrder) fail(422, 'ORDER_TOO_LARGE', 'Mehr als 90 % des Bestands.', { maxOrder });
     if (usedOf(p) + qty * seed.volume > capacityOf(p))
-      fail(409, 'INSUFFICIENT_CAPACITY', 'Nicht genug Laderaum.');
-    inv.avgBuy = (inv.avgBuy * inv.q + unit * qty) / (inv.q + qty);
+      fail(422, 'INSUFFICIENT_CAPACITY', 'Nicht genug Laderaum.');
+    total = buyCost(row.mid, row.stock, qty);
+    if (expected !== null && total > expected * (1 + TRADE.slippageTolerance))
+      fail(409, 'PRICE_CHANGED', 'Der Preis hat sich geändert.', { total: String(total) });
+    if (total > p.cash + p.bank) fail(422, 'INSUFFICIENT_FUNDS', 'Bargeld plus Bank reichen nicht.');
+    const fromCash = Math.min(p.cash, total);
+    if (fromCash > 0) book(s, p, 'CASH', -fromCash, 'TRADE_BUY', now);
+    if (total > fromCash) book(s, p, 'BANK', -(total - fromCash), 'TRADE_BUY', now);
+    inv.avgBuy = (inv.avgBuy * inv.q + total) / (inv.q + qty);
     inv.q += qty;
-    row.stock -= qty;
-    row.mid = Math.round(row.mid * (1 + Math.min(0.08, qty / Math.max(1, row.stock) / 4)));
-    book(s, p, 'CASH', -unit * qty, 'TRADE_BUY', now);
+    row.stock = Math.max(1, row.stock - qty);
+    row.mid = Math.round(row.mid * Math.pow((row.stock + qty) / row.stock, TRADE.elasticity));
   } else if (body.side === 'SELL') {
-    unit = mockSellPrice(row.mid);
-    if (qty > inv.q) fail(409, 'INSUFFICIENT_STOCK', 'So viel hast du nicht dabei.');
-    const profit = (unit - inv.avgBuy) * qty;
+    if (qty > inv.q) fail(422, 'INSUFFICIENT_STOCK', 'So viel hast du nicht dabei.', { owned: inv.q });
+    total = sellRevenue(row.mid, row.stock, qty);
+    if (expected !== null && total < expected * (1 - TRADE.slippageTolerance))
+      fail(409, 'PRICE_CHANGED', 'Der Preis hat sich geändert.', { total: String(total) });
+    const profit = total - inv.avgBuy * qty;
     inv.q -= qty;
     if (inv.q === 0) inv.avgBuy = 0;
+    row.mid = Math.round(row.mid * Math.pow(row.stock / (row.stock + qty), TRADE.elasticity));
     row.stock += qty;
-    row.mid = Math.round(row.mid * (1 - Math.min(0.08, qty / Math.max(1, row.stock) / 4)));
-    book(s, p, 'CASH', unit * qty, 'TRADE_SELL', now);
-    repayLoan(s, p, unit * qty, now);
+    book(s, p, 'CASH', total, 'TRADE_SELL', now);
+    loanRepayment = loanShare(p, total);
+    repayLoan(s, p, total, now);
     if (profit > 0) p.reputation += Math.max(1, Math.round(profit / 10_000));
   } else {
     return fail(400, 'VALIDATION_ERROR', 'Ungültige Handelsseite.');
   }
-  // Heat pro Stadt: 0,5 je 1.000 € Handelsvolumen × Heat-Faktor der Ware (heat.trade_heat_per_keur)
-  p.heat[cityKey] = clamp((p.heat[cityKey] ?? 0) + ((unit * qty) / 100_000) * 0.5 * seed.heat, 0, 100);
-  gainXp(p, Math.min(250, 1 + Math.floor((unit * qty) / 20_000)), s);
+  // F-TRD-05: Heat pro Stadt
+  p.heat[cityKey] = clamp((p.heat[cityKey] ?? 0) + (total / 100_000) * 0.5 * seed.heat, 0, 100);
+  gainXp(p, Math.min(250, 1 + Math.floor(total / 20_000)), s);
   return {
+    loanRepayment: String(loanRepayment),
     player: playerDto(s, p),
     inventory: inventoryDto(p),
     transaction: {
@@ -921,8 +1037,8 @@ export function trade(
       commodityId: com.id,
       side: body.side,
       quantity: qty,
-      unitPrice: String(unit),
-      total: String(unit * qty),
+      unitPrice: String(Math.round(total / qty)),
+      total: String(total),
       createdAt: iso(now),
     },
   };
