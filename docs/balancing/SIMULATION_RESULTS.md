@@ -3,6 +3,7 @@
 > Agent 5 – Game Balancing & Simulation · Läufe vom 2026-11-09
 > Werkzeug: [`sim/`](../../sim) ([MARKET_SIMULATION.md](MARKET_SIMULATION.md)). Parameter: `docs/game-design/parameters.toml` auf `main` @ `1c396cd` (SHA-256 `1072bd270762…`). Vorschläge: `sim/proposals.toml`.
 > Alle Werte sind **[gemessen]**, solange nicht anders markiert. Jeder Lauf lässt sich mit `npm run sim -- run <id>` reproduzieren (deterministisch, Seeds `<id>-1 … <id>-n`).
+> **Profil D ist der absichtlich ineffiziente Bot** (Szenario D aus dem Auftrag: 30 % Fehlentscheidungen bei Route und Kauf, besticht immer, steckt fast alles Geld in Ware und Fahrzeuge, wählt die Waschstufe zufällig; [MARKET_SIMULATION §4](MARKET_SIMULATION.md#4-spielerprofile-bots)). Hohe Werte für D („unter Startkapital“, Sackgassen-Tage) sind gewollt: Schlechte Entscheidungen sollen Folgen haben. Sie sind **kein Befund** und keine Zielgröße; die Ziele (≤ 10 % unter Startkapital) gelten für A, B, C und E.
 
 ## Zusammenfassung
 
@@ -1197,7 +1198,7 @@ Invariantenverletzungen: **0**.
 
 **Entscheidung des Product Owners (2026-12-04): `loan_shark.amount` = 200 000 ct (2.000 €)** → P-14.
 
-**Kontrolllauf auf main (T-124, 2026-12-10) [gemessen]:** Nach PR #55 steht der Wert in `parameters.toml`. `t120-final` ohne Override liefert dieselben 48 Determinismus-Hashes wie `b13-loan2k` (gleiche Seeds, damals per Override). `t120-final-365` ergibt A 4 %, B 7 %, C 7 %, D 78 %, E 1 % unter Startkapital und 9,13 Mio. € Geldmenge, genau die Werte von `b13-loan2k-365`. 0 Invariantenverletzungen.
+**Kontrolllauf auf main (T-124, 2026-12-10) [gemessen]:** Nach PR #55 steht der Wert in `parameters.toml`. `t120-final` ohne Override liefert dieselben 48 Determinismus-Hashes wie `b13-loan2k` (gleiche Seeds, damals per Override). `t120-final-365` ergibt A 4 %, B 7 %, C 7 %, E 1 % unter Startkapital (D 78 %, absichtlich ineffizienter Bot, kein Befund) und 9,13 Mio. € Geldmenge, genau die Werte von `b13-loan2k-365`. 0 Invariantenverletzungen.
 
 ### 7.3 B-14: Schuldensackgasse [gemessen, Mechanismus]
 
