@@ -200,11 +200,11 @@ cd docs/database/proposals && psql "$URL_OF_EMPTY_DB_WITH_MAIN_MIGRATIONS_AND_P1
 
 | An       | Frage |
 | -------- | ----- |
-| Agent 2  | Zählen Stimmen von Wählern, die während der Wahl ihr Konto löschen? Welche Clan-Abgänge sperrt die Wahl genau (Vorschlag: PAYOUT, UPGRADE, DISTRICT, WAR)? |
-| Agent 2/5 | Kann der Glücksspiel-Kurs (ADR-023) über 1 liegen? Danach richtet sich, ob X-05 zusätzlich `bankCredit ≤ cashIn` prüfen darf. |
+| ~~Agent 2~~ | Beantwortet am 2026-12-10, siehe §6. |
+| ~~Agent 2/5~~ | Beantwortet: Kein Kurs liegt über 1, `bankCredit ≤ cashIn` gilt (W-1, siehe §6). |
 | ~~Agent 5 (Balancing)~~ | Beantwortet am 2026-11-20, siehe §5. |
-| Product Owner | Löschfristen T-605: 7 Tage Klartext-IP/User-Agent, 30 Tage HMAC-Hashes? |
-| Agent 3  | Journal-first (Trigger schreibt die Projektion) oder wie vorgeschlagen Kette plus aufgeschobene Prüfung (G-8)? |
+| ~~Product Owner~~ | Entschieden am 2026-12-10 wie vorgeschlagen (ADR-015, Nachtrag); Entwurf in `proposals/T-605.md`. |
+| ~~Agent 3~~ | Entschieden: Kette plus aufgeschobene Prüfung (`DATA_MODEL.md` §7), umgesetzt mit T-106. |
 
 ## 5. Antwort des Balancing-Agenten (2026-11-20)
 
@@ -234,4 +234,27 @@ Agent 5 (Balancing) bestätigt: `tick`, `correlationId`, `actorType` und `GameEv
    - `LaunderingEntry` zusätzlich mit `tier` (W0–W4), Finanzen-Level zum Zeitpunkt und dem an diesem Tag schon genutzten Tageslimit (F-ML-07 bis F-ML-09).
    - „Papers“ (W4) und Polizeikontrollen als `GameEvent` mit p und U.
    - Kredithai-Auszahlung und -Tilgung (F-ML-10) mit eigenem Grund und `correlationId`. In v2 gibt es dafür schon `EMERGENCY_LOAN` und `LOAN_REPAYMENT`; es fehlt die `correlationId` (G-2).
+
+## 6. Antworten aus der Abstimmung vom 2026-12-10
+
+Der DB-Reviewer (ADR-022, Nachtrag 2026-12-10) hat die noch offenen Fragen mit den Agenten geklärt.
+
+**Agent 2 (Wahlregeln, T-309):**
+- F-CLN-08 und F-CLN-09 sind final, einschließlich der Sperrliste und der Regeln zum Mitgliederwechsel aus #46.
+- Es zählen nur Stimmen von Wahlberechtigten, die **bei Wahlende** noch Mitglied sind. Stimmen nach Austritt oder Kontolöschung verfallen. Ein Kandidat, der geht, scheidet aus. Für das Misstrauensvotum gilt dasselbe.
+- Während einer Wahl gesperrt sind PAYOUT, UPGRADE, DISTRICT, WAR (Krieg erklären bzw. Frieden schließen), TAX (Steuersatz), RANK und KICK. Erlaubt bleiben Einzahlungen, Steuern, Schutzgeld und automatische Abrechnungen, z. B. die Reparation am Kriegsende.
+- Kein Waschkurs liegt über 1 (`gambling.rate_max = 1,00`, alle anderen Stufen < 1). Die Prüfung `bankCredit ≤ cashIn` ist also richtig.
+- Umgesetzt im Entwurf [`proposals/T-309.md`](proposals/T-309.md). Er ersetzt `p1.sql` §8.
+
+**Agent 5 (Balancing):**
+- **Spielsitzungen:** keine eigene Tabelle. Die Auswertung leitet sie aus `CommandLog` ab (Tick und `createdAt` je Spielzug). Eine Sitzung endet nach 30 Minuten (3 Ticks) ohne Spielzug.
+- **G-14 `NetWorthSnapshot`:** kommt mit T-508 bzw. dem Tick-Job, jetzt kein Entwurf. Geschrieben wird täglich beim Tageswechsel (144 Ticks), und zwar mit **Einzelwerten statt einer Summe**, weil die Definition des Nettovermögens zwischen Live-Betrieb und Simulation gleich bleiben muss:
+  - Schwarzgeld und Bank
+  - Menge je Ware (die Bewertung zu `P_base` macht die Auswertung)
+  - Fahrzeug-IDs
+  - offene Kredithai-Schuld
+  - XP je Beruf (daraus folgen Level und Waschstufe)
+  - höchster Heat über alle Städte
+  - aktuelle Stadt
+- **T-506 `NpcHandoverDay`:** kommt mit T-506, jetzt kein Entwurf.
 
