@@ -31,7 +31,7 @@
 | T-102 | Seed-Daten: Städte, Verbindungen, Waren aus Parametern | A3 | todo | T-101 |
 | T-103 | Preisformeln als reine Funktionen + Tests gegen Prüfskript | A3 (Review A2) | done ([#39](https://github.com/Acephali92/Drogendealer-Reboot/pull/39), 547 Tests); Nachtrag `ev_d`-Golden-Fälle (TD-021) erledigt in #44 | T-003 |
 | T-104 | Markt-Tick-Job (idempotent, Tick-Nummer), Weltuhr und `WorldTick` (TD-023) | A3 | done ([#47](https://github.com/Acephali92/Drogendealer-Reboot/pull/47); nachträglich von A1 auf `main` geprüft: 567 Tests, Migration ohne Drift) | T-103, T-105 |
-| T-105 | Preisänderungsjournal `MarketPriceChange` mit Ursache, per DB-Trigger auf `MarketPrice` | A3 (gemergt) | review | T-005 |
+| T-105 | Preisänderungsjournal mit Ursache, per DB-Trigger | A3 | done (Review über [#40](https://github.com/Acephali92/Drogendealer-Reboot/pull/40)/[#44](https://github.com/Acephali92/Drogendealer-Reboot/pull/44): fail-closed, Version) | T-005 |
 | T-106 | Handels-Endpunkte Kaufen/Verkaufen inkl. Journale, Preisvorschau, Kredit-Tilgung aus Verkaufserlös (TD-025, G-8 per DB-Trigger) | A3 | done ([#57](https://github.com/Acephali92/Drogendealer-Reboot/pull/57), 605 Tests, Migration ohne Drift, 0 Invarianten-Verstöße) | T-102, T-105 |
 | T-107 | API-Vertrag nach `docs/api/API-CONTRACT.md` übernehmen und mit A4-Entwurf abgleichen | A3 + A4 | in progress: Vertrag gemergt; A4 muss Abweichungen bestätigen | T-006 |
 | T-109 | Geld in Cent im Backend (ADR-019): Vertrag, Startwerte, Serialisierung, Tests | A3 | todo | T-004 |
@@ -95,7 +95,7 @@
 | T-602 | VPS-Deployment laut ADR-014: Produktions-Compose, Caddy, GitHub-Actions-Deployment, Backups, Härtung, Monitoring. **Pflicht vor dem ersten Produktionsstart (TD-023):** `WORLD_EPOCH` und `GAME_SEED` als Secrets setzen; danach **nie mehr ändern**, sonst verweigert der Server den Start. | A3 | M6 |
 | T-603 | Impressum- und Datenschutz-Texte mit eigenen Angaben ausfüllen, kurze rechtliche Prüfung (Jugendschutz) | Product Owner | M6 |
 | T-604 | Sicherheits-Review | A1 | M6 |
-| T-605 | Löschfrist für IP-Adressen/User-Agent an Refresh-Tokens und in Logs (ADR-015; vom PO zurückgestellt) – **Release-Blocker** | A3 | M6 |
+| T-605 | Löschfristen umsetzen (ADR-015, Nachtrag 2026-12-10): IP/User-Agent 7 Tage Klartext, danach nur HMAC-Hash 30 Tage, bei Kontolöschung sofort alles; Datenschutzerklärung ergänzen – **Release-Blocker** | A3 (Entwurf: DB-Reviewer) | todo (Fristen entschieden) | M6 |
 
 ---
 
