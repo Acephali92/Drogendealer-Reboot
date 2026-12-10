@@ -189,18 +189,20 @@ Jede Variante ändert **genau eine** Sache gegenüber `base`/`base-short`. Stand
 | `golden.test.ts` | EX-GLB-01, EX-ECO-01…06, EX-TRD-01…06, EX-CTY-01…03, EX-TRV-01…04, EX-PRF-01…03, EX-NPC-01, EX-NPC-04. Sollwerte aus `backend/test/golden/golden-vectors.json` (Export von Agent 3, deckungsgleich mit `verify.py`), Fallback: Live-Export aus `verify.py`. |
 | `invariants.test.ts` | I-3 Rund-Trip-Verlust (alle Märkte, Mengen, Level), E-05 Order-Splitting, Preisgrenzen, I-1/I-4 über 3 Tage mit allen Erweiterungen, I-5 Determinismus |
 
-CI: `.github/workflows/sim.yml` (`sim-fast`: `npm ci`, Typecheck, `npm test`) bei Änderungen an `sim/`, `parameters.toml` oder `verify.py`. Der nächtliche `balance-check` (ADR-012) ist Phase P1+, Laufzeit der Basis ≈ 10 min.
+CI:
+- `.github/workflows/sim.yml` (`sim-fast`: `npm ci`, Typecheck, `npm test`) bei Änderungen an `sim/`, `parameters.toml`, `verify.py`, `backend/src/domain/` oder den Golden Vectors.
+- `.github/workflows/balance-check.yml` (nächtlich 02:17 UTC und manuell, ADR-012): `npm run sim -- check` rechnet `t120-final` (90 Tage × 24 Seeds, NPC-Händler k = 1) auf `main` und prüft die beschlossenen Ziele aus `sim/src/check.ts`: 0 Invariantenverletzungen, A und B ≤ 10 % unter Startkapital (ADR-023, B-11), Preisniveau P/P* im Tagesmittel in [0,85; 1,15] (ECO-T7). Rot heißt: ein Ziel ist verletzt. Der Bericht steht in der Job-Zusammenfassung und als Artefakt. Offene oder nur dokumentierte Befunde (B-2, B-14) haben bewusst keine Grenze.
 
 ## 8. Phasen
 
 | Phase | Inhalt | Stand |
 |---|---|---|
-| P0 | Formelschicht, Golden Vectors, Invarianten, CI | ✅ |
+| P0 | Formelschicht, Golden Vectors, Invarianten, CI (`sim-fast`, nächtlicher `balance-check`) | ✅ |
 | P1 | Wirtschaft, Handel, Reisen, Profile A–E, Szenarien | ✅ |
 | P2 | Kampf, NPC-Kuriere/-Banden (F-NPC-02/03), Ziel-Verfügbarkeit | offen |
-| P3 | Clans, Geldwäsche, Betriebe, Weltraum | offen |
+| P3 | Clans, Geldwäsche, Betriebe, Weltraum | Geldwäsche und Kredithai ✅ (ADR-023, §4–§7); Clans, Betriebe (W2), Weltraum offen |
 | P4 | adversariale Bots X2–X10 | offen |
-| P5 | Austausch der Formelschicht gegen `backend/src/domain/` + Kalibrierung mit Live-Ledger | offen (wartet auf Agent 3) |
+| P5 | Austausch der Formelschicht gegen `backend/src/domain/` + Kalibrierung mit Live-Ledger | teilweise ✅: Zufall, Wirtschaft, Handel (T-103), Wäsche, Kredithai, Kontrolle, Berufe (T-121) kommen aus der Domain. Noch eigen: Reisen F-TRV-01…05, NPC (T-506). Live-Ledger: wartet auf Spielbetrieb (Journale aus T-123) |
 
 ## 9. Grenzen
 

@@ -1197,6 +1197,8 @@ Invariantenverletzungen: **0**.
 
 **Entscheidung des Product Owners (2026-12-04): `loan_shark.amount` = 200 000 ct (2.000 €)** → P-14.
 
+**Kontrolllauf auf main (T-124, 2026-12-10) [gemessen]:** Nach PR #55 steht der Wert in `parameters.toml`. `t120-final` ohne Override liefert dieselben 48 Determinismus-Hashes wie `b13-loan2k` (gleiche Seeds, damals per Override). `t120-final-365` ergibt A 4 %, B 7 %, C 7 %, D 78 %, E 1 % unter Startkapital und 9,13 Mio. € Geldmenge, genau die Werte von `b13-loan2k-365`. 0 Invariantenverletzungen.
+
 ### 7.3 B-14: Schuldensackgasse [gemessen, Mechanismus]
 
 Wer nach dem Notkredit noch einmal alles verliert, kommt nicht mehr heraus:

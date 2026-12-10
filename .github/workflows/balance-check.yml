@@ -1,0 +1,51 @@
+# Nächtlicher balance-check (ADR-012, T-503) – Agent 5, Game Balancing & Simulation.
+# Rechnet den T-120-Endstand auf main (t120-final, 90 Tage × 24 Seeds, NPC-Händler k = 1) und prüft
+# die beschlossenen Ziele (sim/src/check.ts): 0 Invariantenverletzungen, A und B ≤ 10 % unter
+# Startkapital, Preisniveau P/P* im Korridor [0,85; 1,15]. Rot = ein Ziel ist verletzt.
+name: balance-check
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: "Anzahl Seeds"
+        required: false
+        default: "24"
+
+concurrency:
+  group: balance-check
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  balance-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: sim
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: sim/package-lock.json
+      - run: npm ci
+      - name: balance-check
+        run: npm run sim -- check --seeds "${SEEDS}" --params-label "docs/game-design/parameters.toml@${GITHUB_SHA::7}"
+        env:
+          SEEDS: ${{ inputs.seeds || '24' }}
+      - name: Bericht hochladen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: balance-check
+          path: |
+            sim/out/balance-check.md
+            sim/out/balance-check.json
+          if-no-files-found: warn
