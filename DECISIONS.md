@@ -138,6 +138,8 @@ Status-Werte: `Vorgeschlagen` · `Akzeptiert` · `Abgelehnt` · `Ersetzt durch A
   5. Mit dem Hoster wird ein Auftragsverarbeitungsvertrag geschlossen.
 - **Konsequenzen:** Keine AGB/Widerrufsbelehrung nötig, solange nicht kommerziell. Wird das Projekt später kommerziell, braucht es einen neuen ADR.
 - **Nachtrag 2026-11-08:** Die Löschfrist für IP-Adressen und User-Agent ist laut Agent 3 vom Product Owner zurückgestellt. Derzeit werden beide gespeichert, solange der Refresh-Token-Eintrag existiert. Das muss vor dem öffentlichen Start gelöst und in der Datenschutzerklärung beschrieben sein (T-605, Release-Blocker).
+- **Nachtrag 2026-12-10 (T-605, Entscheidung des Product Owners, übermittelt von der DB-Reviewer-Sitzung):** IP-Adresse und User-Agent werden **7 Tage im Klartext** gespeichert (Missbrauchsschutz), danach gelöscht. Zur Erkennung von Zweitkonten bleibt nur ein **HMAC-Hash** (mit geheimem Schlüssel, nicht zurückrechenbar), der nach **30 Tagen** gelöscht wird. Bei **Kontolöschung** werden alle diese Daten **sofort** gelöscht (ADR-017). Die Fristen stehen in der Datenschutzerklärung; die Umsetzung bleibt Release-Blocker bis M6.
+
 
 ## ADR-016 – Dauerhafte Welt ohne Resets, kleine Spielerzahl zum Start
 - **Status:** Akzeptiert · **Datum:** 2026-11-08 · **Entschieden von:** Product Owner (gegenüber Agent 6: „An Anfang werden es nicht viele Spieler sein.“ / „Nein es soll keine Neustarts in diesem Sinne geben.“)
@@ -210,6 +212,8 @@ Status-Werte: `Vorgeschlagen` · `Akzeptiert` · `Abgelehnt` · `Ersetzt durch A
   3. **Spielregeln geteilt nach Systemen:** Agent 5 verantwortet fachlich Spielökonomie, Preise, Angebot/Nachfrage, Marktdynamik, Wirtschaftsereignisse, NPC-Marktverhalten, Progression und Simulation. Agent 2 verantwortet Kampf, Clans, Geldwäsche, Immobilien, Weltraum und Reisen/Kontrollen.
   4. `docs/game-design/parameters.toml` und `verify.py` bleiben in Agent 2s Eigentum. Änderungen an den Abschnitten von Agent 5 bringt Agent 5 per PR ein, abgestimmt mit Agent 2. Bei Streit entscheidet Agent 1.
 - **Konsequenzen:** Die offenen Datenbank-Aufgaben (T-005, ADR-017-Pseudonymisierung, ADR-018-Clan-Kasse, B-9 bis B-15, T-507, T-605) liegen bei Agent 3. Die Datenbank-Sitzung wird nicht mehr genutzt. Systemübergreifende Regeln (z. B. Beschlagnahme bei Kontrollen beeinflusst die Wirtschaft) stimmen Agent 2 und Agent 5 gemeinsam ab.
+- **Nachtrag 2026-12-10 (beratender DB-Reviewer):** Auf Wunsch des Product Owners arbeitet die frühere Database-Architect-Sitzung als **DB-Reviewer** weiter, ohne Nummer und ohne Entscheidungsbefugnis. Sie liefert Reviews, Prüfskripte und Entwürfe ausschließlich unter `docs/database/`; Agent 3 übernimmt, ändert oder verwirft sie, Agent 1 gibt die Arbeitspakete frei. Das Datenmodell und alle Migrationen bleiben bei Agent 3 (ADR-010).
+
 
 ## ADR-023 – Polizeikontrolle beschlagnahmt alles Mitgeführte; Geldwäsche als Progressionssystem
 - **Status:** Akzeptiert · **Datum:** 2026-11-12 · **Entschieden von:** Product Owner (gegenüber Agent 1)

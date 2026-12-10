@@ -76,6 +76,19 @@ Q(t) = \big\lfloor Q_0 \cdot (1 - r)^{\,t - t_0} \big\rfloor
 $r$ = `goods.<ware>.spoil_rate`. Kein Update pro Tick nötig. Beim Verkauf wird FIFO aus den ältesten
 Stapeln entnommen.
 
+- **Materialisierung:** Erst wenn ein Stapel angefasst wird (Verkauf, Beschlagnahme), wird die bis dahin
+  verdorbene Menge $Q_0 - Q(t_1)$ als Bestandsbewegung gebucht. Unberührte Stapel bleiben unverändert.
+- **Teilverkauf:** Werden zum Zeitpunkt $t_1$ von einem Stapel $q < Q(t_1)$ Einheiten verkauft, läuft der Rest
+  $R = Q(t_1) - q$ als neuer Stapel $(R, t_1)$ weiter. Seine Kostenbasis wird anteilig übernommen.
+  Das ist gleichwertig zum Weiterführen des alten Stapels, weil der Verderb gedächtnislos ist:
+
+```math
+Q_0 \cdot (1 - r)^{\,t - t_0} = Q_0 (1 - r)^{\,t_1 - t_0} \cdot (1 - r)^{\,t - t_1}
+```
+
+  Einzige Abweichung ist das zusätzliche Abrunden bei $t_1$. Es geht zulasten des Spielers und ist nach der
+  Rundungsregel (Spieler erhält $\lfloor x \rfloor$) zulässig (TD-025).
+
 **F-TRD-05 – Heat durch Handel**
 
 ```math

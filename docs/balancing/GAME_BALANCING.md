@@ -97,7 +97,7 @@ Untersucht wurden folgende Quellen:
 | Knappe Markt-Ticks | S/S_ref < 0,5 | ≤ 15 % | 6–8 % | ✅ |
 | Meilenstein Kleinwagen, aktive Spieler (B/E) | Median-Tag | Tag 1–2 (E), ≤ Tag 7 (B) | E 1,8 · B 4,9 (`base-short`) | ✅ |
 | TTM-Verhältnis bei 1:4 Spielzeit | Transporter B (6 h/Tag) ÷ E (16 h/Tag) | ≤ 3 | 14,1 ÷ 4,7 = 3,0 | ⚠️ Grenzwert |
-| **Anteil unter Startkapital nach 90 Tagen** | B, C, E | ≤ 10 % | B 50 %, C 67 %, E 29 % (`base-short`) | ❌ **kritisch** (B-1) |
+| **Anteil unter Startkapital nach 90 Tagen** | B, C, E | ≤ 10 % | Stand T-120 + P-14 auf main (`t120-final`, NPC k = 1, 48 Seeds): A 6 %, B 5 %, C 8 %, E 1 %; nach 365 Tagen B 7 %. Früher B 50 % (`base-short`, alte Regel) | ✅ (ADR-023, B-11, B-13; nächtlich geprüft im `balance-check`) |
 | Route-Dominanz-Index | beste ÷ Median der profitablen Routen (Start, Bahn) | ≤ 2 | **27,6**. Beste ÷ zweitbeste 2,3. | ❌ (B-2) |
 | Anteil profitabler Routen (Start, Bahn) | – | ≥ 40 % | **13 %** (58 von 448) | ❌ (B-2) |
 | Geldmenge, Wachstum je 30 Tage ab Tag 30 | – | flach bis logarithmisch | +92 % (Tag 60–90), +10 % (Tag 335–365) | ❌ (B-3) |

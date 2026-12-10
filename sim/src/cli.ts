@@ -4,10 +4,11 @@
  *   npm run sim -- list
  *   npm run sim -- run base ext --params ../docs/game-design/parameters.toml [--seeds 4] [--days 30] [--set economy.elasticity=0.4]
  *   npm run sim -- registry            # Tabelle für docs/balancing/BALANCING_PARAMETERS.md
+ *   npm run sim -- check [--seeds 24]  # nächtlicher balance-check (ADR-012, T-503), Exit 1 bei Zielverletzung
  *
  * Ergebnisse: sim/out/<szenario>/summary.json und summary.md
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { resolve } from 'node:path';
 import { Worker } from 'node:worker_threads';
@@ -16,6 +17,7 @@ import { registryMarkdown } from './registry.js';
 import { summarize, toMarkdown } from './report.js';
 import type { Scenario, SeedResult } from './run.js';
 import { EXPERIMENTS } from './scenarios.js';
+import { CHECK_SCENARIO, CHECK_SEEDS, checkMarkdown, evaluateChecks } from './check.js';
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -62,6 +64,30 @@ async function main() {
   const proposals = loadProposals(arg('proposals'));
   if (cmd === 'registry') {
     console.log(registryMarkdown(loaded, proposals));
+    return;
+  }
+  if (cmd === 'check') {
+    const exp = EXPERIMENTS[CHECK_SCENARIO]!;
+    const scenario: Scenario = { ...structuredClone(exp.scenario), seeds: Number(arg('seeds') ?? CHECK_SEEDS) };
+    const t0 = Date.now();
+    process.stderr.write(`balance-check (${scenario.id}): ${scenario.days} Tage × ${scenario.seeds} Seeds `);
+    const results = await runParallel(loaded.data, proposals.data, scenario);
+    const summary = summarize(scenario, results, {
+      hypothesis: exp.hypothesis,
+      overrides: {},
+      paramsSource: arg('params-label') ?? loaded.path,
+      paramsSha256: loaded.sha256,
+      proposalsSha256: proposals.sha256,
+    });
+    const checks = evaluateChecks(summary);
+    const md = `${checkMarkdown(summary, checks)}\nLaufzeit: ${Math.round((Date.now() - t0) / 1000)} s.\n`;
+    const dir = resolve(arg('out') ?? resolve(SIM_ROOT, 'out'));
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(resolve(dir, 'balance-check.md'), md);
+    writeFileSync(resolve(dir, 'balance-check.json'), JSON.stringify({ checks, summary }, null, 2));
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
+    console.log(md);
+    if (checks.some((c) => !c.ok)) process.exitCode = 1;
     return;
   }
   if (cmd !== 'run') throw new Error(`Unbekannter Befehl: ${cmd}`);

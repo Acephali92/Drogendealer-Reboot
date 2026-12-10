@@ -31,8 +31,8 @@
 | T-102 | Seed-Daten: Städte, Verbindungen, Waren aus Parametern | A3 | todo | T-101 |
 | T-103 | Preisformeln als reine Funktionen + Tests gegen Prüfskript | A3 (Review A2) | done ([#39](https://github.com/Acephali92/Drogendealer-Reboot/pull/39), 547 Tests); Nachtrag `ev_d`-Golden-Fälle (TD-021) erledigt in #44 | T-003 |
 | T-104 | Markt-Tick-Job (idempotent, Tick-Nummer), Weltuhr und `WorldTick` (TD-023) | A3 | done ([#47](https://github.com/Acephali92/Drogendealer-Reboot/pull/47); nachträglich von A1 auf `main` geprüft: 567 Tests, Migration ohne Drift) | T-103, T-105 |
-| T-105 | Preisänderungsjournal `MarketPriceChange` mit Ursache, per DB-Trigger auf `MarketPrice` | A3 (gemergt) | review | T-005 |
-| T-106 | Handels-Endpunkte Kaufen/Verkaufen inkl. Journale | A3 | todo | T-102, T-105 |
+| T-105 | Preisänderungsjournal mit Ursache, per DB-Trigger | A3 | done (Review über [#40](https://github.com/Acephali92/Drogendealer-Reboot/pull/40)/[#44](https://github.com/Acephali92/Drogendealer-Reboot/pull/44): fail-closed, Version) | T-005 |
+| T-106 | Handels-Endpunkte Kaufen/Verkaufen inkl. Journale, Preisvorschau, Kredit-Tilgung aus Verkaufserlös (TD-025, G-8 per DB-Trigger) | A3 | done ([#57](https://github.com/Acephali92/Drogendealer-Reboot/pull/57), 605 Tests, Migration ohne Drift, 0 Invarianten-Verstöße) | T-102, T-105 |
 | T-107 | API-Vertrag nach `docs/api/API-CONTRACT.md` übernehmen und mit A4-Entwurf abgleichen | A3 + A4 | in progress: Vertrag gemergt; A4 muss Abweichungen bestätigen | T-006 |
 | T-109 | Geld in Cent im Backend (ADR-019): Vertrag, Startwerte, Serialisierung, Tests | A3 | todo | T-004 |
 | T-110 | Frontend-Nacharbeiten aus PR #3: Schriften selbst hosten (ADR-015), Mock-Default `off` in Production, CI `frontend.yml`, `UI-GUIDE.md` | A4 | todo | T-006 |
@@ -47,7 +47,7 @@
 | T-120 | Geldwäsche-Progression und Totalbeschlagnahme (ADR-023) inkl. B-11-Wert `npc.trader_threshold_base` = 0,45 | A2 + A5 | done ([#34](https://github.com/Acephali92/Drogendealer-Reboot/pull/34); Sim: 9 % der Durchschnittsspieler nach 90 Tagen unter Startkapital, Ziel ≤ 10 %) | – |
 | T-121 | Datenmodell und API: Bargeld/Bankkonto getrennt, Wäsche (W0/W1/W3/W4), Kredithai, Beschlagnahme-Baustein, Journale `LaunderingEntry`/`GameEvent` (ADR-023, TD-024) | A3 | done ([#50](https://github.com/Acephali92/Drogendealer-Reboot/pull/50), 597 Tests; nachträglich von A1 auf `main` geprüft); W2/Betriebe folgt mit T-501 | T-120 |
 | T-123 | Lücken aus dem DB-Review #40: Kern umgesetzt (G-1, G-2, G-3, G-3b, G-3c, G-6, G-10a: Journalkontext mit Tick/Korrelation/Akteur, `seq`, Marktjournal fail-closed mit Version); G-8 entschieden: Kette plus aufgeschobene Projektionsprüfung (`docs/database/DATA_MODEL.md` §7) | A3 | done ([#44](https://github.com/Acephali92/Drogendealer-Reboot/pull/44), 553 Tests, 0 Invarianten-Verstöße); G-4 und G-11 erledigt mit T-121 (#50); Rest mit den Aufgaben: G-5 → T-309, WorldTick/ParameterSet → T-104 | T-120 |
-| T-124 | Kredithai-Betrag auf 2.000 € setzen: `loan_shark.amount = 200_000` (ADR-023, Änderung 2026-12-04), Golden Vectors per Skript; danach Kontrolllauf durch A5 | A2 → A5 | todo | – |
+| T-124 | Kredithai-Betrag auf 2.000 € setzen: `loan_shark.amount = 200_000` (ADR-023, Änderung 2026-12-04); Kontrolllauf durch A5 | A2 → A3 → A5 | in progress: Wert gemergt ([#55](https://github.com/Acephali92/Drogendealer-Reboot/pull/55)); Kontrolllauf erledigt ([#61](https://github.com/Acephali92/Drogendealer-Reboot/pull/61): 365 Tage, A 4 %, B 7 % unter Startkapital, 0 Invariantenverletzungen); **offen: 3 Backend-Tests mit fest eingebautem Altbetrag, Backend-CI auf `main` rot (A3)** | – |
 | T-122 | UI: Schwarz- und Weißgeld getrennt anzeigen, Kontrollrisiko sichtbar machen, Wäsche-Aktionen (ADR-023) | A4 | todo | T-121 |
 | T-119 | Umsetzung der T-118-Antworten: Laderaum in Volumeneinheiten (`goods.<id>.volume`, Rucksack `player.backpack_capacity` = 60 VE + `vehicles.<id>.capacity`; API-Felder `unitVolume`/`capacity` statt `unitWeightG`/`capacityG`); Reisedauer/-kosten aus Formeln F-TRV-01..03 statt fester Werte pro Verbindung; Clan-Rechte-Matrix laut `docs/game-design/clans.md` §3.1 | A3 (API, Vertrag) → A4 (UI) | todo | T-101 |
 | T-116 | Bilder für Waren, Fahrzeuge, Waffen usw. einstellen (`frontend/public/images/`) | Product Owner | jederzeit | – |
@@ -85,7 +85,7 @@
 | T-404 | Missbrauchs- und Neulingsschutz | A2 + A3 | M4 |
 | T-501 | Immobilien | A2 → A3 → A4 | M5 |
 | T-502 | Spielereignisse | A2 → A3 | M5 |
-| T-503 | Sim-Engine Phasen P0–P5 laut `docs/balancing/MARKET_SIMULATION.md` §8 (ADR-012), inkl. CI `sim-fast` und nächtlichem `balance-check` | A5 | ab M1 (Start ab T-103) |
+| T-503 | Sim-Engine Phasen P0–P5 laut `docs/balancing/MARKET_SIMULATION.md` §8 (ADR-012), inkl. CI `sim-fast` und nächtlichem `balance-check` | A5 | ab M1 (Start ab T-103) · Stand: Simulation nutzt die Backend-Domain; nächtlicher `balance-check` aktiv ([#61](https://github.com/Acephali92/Drogendealer-Reboot/pull/61)) |
 | T-504 | Balancing-Bericht und Parameteranpassung | A5 + A2 | M5 |
 | T-505 | Vermögensabhängige Geldsenken und Aufhol-Mechaniken (ADR-016) | A2 → A5 → A3 | M1/M5 |
 | T-506 | NPC-Händler/-Gegner (N-1/N-2) mit Intensität k, gesteuert über Aktivitätskennzahlen mit Hysterese (ADR-016, R-4); Backend: täglicher Kennzahlen-Job + k als persistenter Weltzustand im Journal; Sim: Szenario S8-npc-handover | A2/A5 → A3 | M5 |
@@ -95,7 +95,7 @@
 | T-602 | VPS-Deployment laut ADR-014: Produktions-Compose, Caddy, GitHub-Actions-Deployment, Backups, Härtung, Monitoring. **Pflicht vor dem ersten Produktionsstart (TD-023):** `WORLD_EPOCH` und `GAME_SEED` als Secrets setzen; danach **nie mehr ändern**, sonst verweigert der Server den Start. | A3 | M6 |
 | T-603 | Impressum- und Datenschutz-Texte mit eigenen Angaben ausfüllen, kurze rechtliche Prüfung (Jugendschutz) | Product Owner | M6 |
 | T-604 | Sicherheits-Review | A1 | M6 |
-| T-605 | Löschfrist für IP-Adressen/User-Agent an Refresh-Tokens und in Logs (ADR-015; vom PO zurückgestellt) – **Release-Blocker** | A3 | M6 |
+| T-605 | Löschfristen umsetzen (ADR-015, Nachtrag 2026-12-10): IP/User-Agent 7 Tage Klartext, danach nur HMAC-Hash 30 Tage, bei Kontolöschung sofort alles; Datenschutzerklärung ergänzen – **Release-Blocker** | A3 (Entwurf: DB-Reviewer) | todo (Fristen entschieden) | M6 |
 
 ---
 
