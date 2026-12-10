@@ -7,6 +7,9 @@
 -- verfallener Stimme und Gleichstand → Abschluss → Misstrauensvotum. Danach invariants.sql.
 -- ROLLBACK am Ende.
 
+-- Abbruch-Schutz: ein Fehler beendet das Skript sofort, auch ohne "-v ON_ERROR_STOP=1" beim Aufruf.
+-- Sonst stünde am Ende trotz Fehler die Erfolgsmeldung da.
+\set ON_ERROR_STOP on
 \set QUIET on
 \set VERBOSITY terse
 \o /dev/null
