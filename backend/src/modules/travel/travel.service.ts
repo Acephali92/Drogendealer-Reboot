@@ -165,7 +165,8 @@ export async function depart(
   params: GameParameters,
   world: WorldRuntime,
   playerId: string,
-  o: { toSlug: string; mode: TravelMode },
+  /** `id` only for tests: a known trip id makes the control plan reproducible. */
+  o: { toSlug: string; mode: TravelMode; id?: string },
 ) {
   await tx.$queryRaw`SELECT 1 FROM "Player" WHERE "id" = ${playerId} FOR UPDATE`;
   const player = await playerForTravel(tx, playerId);
@@ -201,7 +202,7 @@ export async function depart(
     });
   if (t.cost > player.cash + player.bank) throw new AppError(422, 'INSUFFICIENT_FUNDS', 'Not enough money');
 
-  const id = randomUUID();
+  const id = o.id ?? randomUUID();
   // Without (illegal) cargo a control has no consequence (F-TRV-05): no control is planned then.
   const plan =
     Object.keys(cargo).length > 0
