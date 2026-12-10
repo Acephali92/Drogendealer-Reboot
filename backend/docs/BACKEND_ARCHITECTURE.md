@@ -74,8 +74,8 @@ backend/
 - **Weltuhr:** `WORLD_EPOCH` und `GAME_SEED` stehen in der Tabelle `World` fest. Bei einer Abweichung bricht der Start ab (ADR-016).
 - **Scheduler** im Backend-Prozess: bestimmt mit `dueTicks(clock, lastProcessedTick, now)` die fälligen Ticks und holt nach einem Neustart alle verpassten auf.
 - **Ein Tick, eine Transaktion:** Die Tick-Nummer ist Primärschlüssel in `WorldTick`, zusätzlich gibt es ein Advisory-Lock. So wird kein Tick doppelt verarbeitet und keiner ausgelassen.
-- **Schritte:** game-design README §4. Bisher umgesetzt sind 1 (Ereignisse) und 2 (Märkte); die übrigen folgen mit ihren Aufgaben.
-- **Aktionen mit Dauer** (Reise, Status) speichern einen Endzeitpunkt. Aufgelöst werden sie beim nächsten Zugriff oder im Tick (ADR-006). Diese Auflösung fehlt noch, siehe B-2.
+- **Schritte:** game-design README §4. Bisher umgesetzt sind 1 (Ereignisse), 2 (Märkte) und 3 (Reisen, T-202); die übrigen folgen mit ihren Aufgaben.
+- **Aktionen mit Dauer** (Reise, Status) speichern einen Endzeitpunkt. Aufgelöst werden sie beim nächsten Zugriff oder im Tick (ADR-006). Reisen tun das seit T-202: Schritt 3 des Tick-Jobs (`travelStep`) und lazy vor jeder Spieleranfrage (`resolveDueTravelFor`, eigener `preHandler`), beide mit dem fälligen Tick (TD-026). Der allgemeine Spielerstatus fehlt noch (B-1).
 
 ---
 
@@ -103,7 +103,7 @@ Es zählt nur, was im Code existiert. Belege sind als Datei:Zeile angegeben. Tes
 | #    | Befund                                                                                                                                                                                                                       | Beleg                                                                                                        | Nächster Schritt                        |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
 | B-1  | Spielerstatus ohne Zustandsautomat; `statusUntil` wird nie ausgewertet                                                                                                                                                       | `schema.prisma` (`PlayerStatus`), kein Code liest `statusUntil`                                              | T-203                                   |
-| B-2  | Reisen werden nicht aufgelöst; eine abgelaufene Reise bleibt `IN_PROGRESS`                                                                                                                                                   | `src/modules/travel/travel.service.ts:7`                                                                     | T-202                                   |
+| B-2  | ✅ Reisen werden aufgelöst (T-202, TD-026): Kontrolle, Timeout und Ankunft im Tick-Job und lazy beim Zugriff                                                                                                                 | `src/modules/travel/travel.service.ts`, `src/modules/world/world-clock.ts`                                   | T-202                                   |
 | B-3  | Lagerkapazität nur aus dem aktiven Fahrzeug, Ausrüstungsgewicht zählt nicht, keine Basiskapazität                                                                                                                            | `src/modules/inventory/inventory.service.ts:7`                                                               | Regeln Agent 2                          |
 | B-4  | `InventoryItem.avgBuyPrice` existiert, wird aber von keinem Code gepflegt                                                                                                                                                    | `schema.prisma`, `inventory.service.ts:14`                                                                   | T-106                                   |
 | B-5  | `MoneyTransaction` wird nirgends geschrieben. `balanceAfter` ist mehrdeutig (Bargeld oder Bank?), und die Gründe decken die Quellen/Senken aus dem Balancing-Konzept nicht ab                                                | `schema.prisma:225-250`                                                                                      | Vorschlag an Agent 5                    |
@@ -122,9 +122,9 @@ Es zählt nur, was im Code existiert. Belege sind als Datei:Zeile angegeben. Tes
 
 | #    | System                                                                                                                                                                                                            | Abhängig von                    |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| C-1  | Schreibende Spielaktionen: umgesetzt mit T-121 (Wäsche, Kredithai) und T-106 (Kaufen/Verkaufen). Offen: Reise starten, Fahrzeug/Ausrüstung kaufen, Startstadt, Kampf, Clan-Aktionen                               | Regeln A2, Schema A5            |
+| C-1  | Schreibende Spielaktionen: umgesetzt mit T-121 (Wäsche, Kredithai), T-106 (Kaufen/Verkaufen) und T-202 (Reisen mit Polizeikontrolle). Offen: Fahrzeug/Ausrüstung kaufen, Startstadt, Kampf, Clan-Aktionen         | Regeln A2, Schema A5            |
 | C-3  | ✅ Preis- und Handelsformeln als Domain-Funktionen (T-103): `domain/economy.ts` (F-ECO-01…09, `marketTick`), `domain/trade.ts` (F-TRD-01…06). Reise-, Städte-, Kampf- und Wäscheformeln folgen mit ihren Aufgaben | Formeln + Golden Vectors von A2 |
-| C-4  | ✅ Tick-Scheduler, `WorldTick`, Markt-Tick (T-104, TD-023). Weitere Tick-Schritte (Reisen, Heat, NPC, Betriebe, Clans) folgen mit ihren Aufgaben                                                                  | C-2, C-3, Schema A5             |
+| C-4  | ✅ Tick-Scheduler, `WorldTick`, Markt-Tick (T-104, TD-023), Reise-Schritt (T-202, TD-026). Weitere Tick-Schritte (Heat, NPC, Betriebe, Clans) folgen mit ihren Aufgaben                                           | C-2, C-3, Schema A5             |
 | C-5  | ✅ Idempotenz-Schlüssel für Spielzüge: `CommandLog`, Header `Idempotency-Key`, `runCommand()` (T-121, TD-024)                                                                                                     | –                               |
 | C-6  | Inventarjournal (Ein- und Ausgänge nachvollziehbar)                                                                                                                                                               | Schema A5                       |
 | C-7  | NPC- und Händlersystem, NPC-Intensität k (T-506)                                                                                                                                                                  | Regeln A2/A6, Schema A5         |
@@ -160,12 +160,13 @@ Behoben: Testdaten nutzen fiktive Namen (ADR-013); Lint/Format/CI ergänzt; C-2 
 - **B-15:** ADR-021.
 - **B-4:** Einstandspreis aus den Losen.
 - **C-6:** Inventarjournal.
+- **B-2:** Reisen werden aufgelöst (T-202).
 
 **Weiter offen:**
 
 - **D-3:** IP-Löschfrist (T-605).
-- **B-1, B-2:** Status und Reisen werden nicht aufgelöst.
-- **C-1:** Schreibende Spielzüge: Wäsche und Kredithai (T-121), Kaufen und Verkaufen (T-106), alle mit Idempotenz (C-5). Reisen (T-202) und Clan-Aktionen (T-309) fehlen noch; der Baustein für die Kontrolle liegt bereit.
+- **B-1:** Der allgemeine Spielerstatus wird nicht aufgelöst (Reisen schon, B-2).
+- **C-1:** Schreibende Spielzüge: Wäsche und Kredithai (T-121), Kaufen und Verkaufen (T-106), Reisen mit Polizeikontrolle (T-202), alle mit Idempotenz (C-5). Clan-Aktionen (T-309) fehlen noch.
 - **C-4:** Tick-System (`WorldTick`).
 - **C-7, C-8:** NPCs, Immobilien und weitere Systeme.
 
