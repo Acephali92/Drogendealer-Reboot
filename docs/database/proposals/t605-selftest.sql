@@ -3,6 +3,9 @@
 -- Aufruf (aus docs/database/proposals/): psql "$URL" -v ON_ERROR_STOP=1 -f t605-selftest.sql
 -- Simuliert die Zeit über den Parameter p_now; ROLLBACK am Ende.
 
+-- Abbruch-Schutz: ein Fehler beendet das Skript sofort, auch ohne "-v ON_ERROR_STOP=1" beim Aufruf.
+-- Sonst stünde am Ende trotz Fehler die Erfolgsmeldung da.
+\set ON_ERROR_STOP on
 \set QUIET on
 \set VERBOSITY terse
 \o /dev/null

@@ -1,7 +1,8 @@
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- Selbsttest für proposals/p1.sql (Agent-5-Review)
 -- ═══════════════════════════════════════════════════════════════════════════════
--- Voraussetzung: leere Datenbank, alle Migrationen von main (prisma migrate deploy), danach p1.sql.
+-- Voraussetzung: Superuser-Rechte (Gegenproben mit session_replication_role = replica);
+--    leere Datenbank, alle Migrationen von main (prisma migrate deploy), danach p1.sql.
 -- Aufruf (aus docs/database/proposals/):
 --   psql "$URL" -v ON_ERROR_STOP=1 -f selftest.sql
 -- Läuft in EINER Transaktion und rollt am Ende alles zurück. Jede erwartete Ablehnung wird geprüft;
@@ -9,6 +10,17 @@
 -- pg_temp.book() bildet bookMoney() aus backend/src/modules/money/ledger.ts nach
 -- (bedingtes Update der Projektion, dann Journalzeile mit balanceAfter).
 
+-- Abbruch-Schutz: ein Fehler beendet das Skript sofort, auch ohne "-v ON_ERROR_STOP=1" beim Aufruf.
+-- Sonst stünde am Ende trotz Fehler die Erfolgsmeldung da.
+\set ON_ERROR_STOP on
+-- Superuser-Prüfung: Die Gegenproben setzen session_replication_role = replica, um Trigger zu
+-- umgehen. Das darf nur ein Superuser. Ohne diese Rechte bricht der Test hier mit klarer Meldung ab.
+DO $$
+BEGIN
+  IF NOT (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) THEN
+    RAISE EXCEPTION 'SELFTEST_NEEDS_SUPERUSER: % is not a superuser; run this self-test as a superuser on a throw-away database (session_replication_role = replica)', current_user;
+  END IF;
+END $$;
 \set QUIET on
 \set VERBOSITY terse
 \o /dev/null

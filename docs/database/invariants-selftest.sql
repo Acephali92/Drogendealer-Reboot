@@ -1,7 +1,8 @@
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- Selbsttest für docs/database/invariants.sql (DB-Reviewer)
 -- ═══════════════════════════════════════════════════════════════════════════════
--- Voraussetzung: leere Datenbank mit allen Migrationen von main (prisma migrate deploy).
+-- Voraussetzung: Superuser-Rechte (Gegenproben mit session_replication_role = replica);
+--    leere Datenbank mit allen Migrationen von main (prisma migrate deploy).
 -- Aufruf (aus docs/database/):  psql "$URL" -v ON_ERROR_STOP=1 -f invariants-selftest.sql
 --
 -- Baut in EINER Transaktion ein Szenario über die echten Trigger und Defaults des Schemas auf:
@@ -11,6 +12,17 @@
 -- Am Ende ROLLBACK: die Datenbank bleibt leer.
 -- pg_temp.book() bildet bookMoney() nach (backend/src/modules/money/ledger.ts).
 
+-- Abbruch-Schutz: ein Fehler beendet das Skript sofort, auch ohne "-v ON_ERROR_STOP=1" beim Aufruf.
+-- Sonst stünde am Ende trotz Fehler die Erfolgsmeldung da.
+\set ON_ERROR_STOP on
+-- Superuser-Prüfung: Die Gegenproben setzen session_replication_role = replica, um Trigger zu
+-- umgehen. Das darf nur ein Superuser. Ohne diese Rechte bricht der Test hier mit klarer Meldung ab.
+DO $$
+BEGIN
+  IF NOT (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) THEN
+    RAISE EXCEPTION 'SELFTEST_NEEDS_SUPERUSER: % is not a superuser; run this self-test as a superuser on a throw-away database (session_replication_role = replica)', current_user;
+  END IF;
+END $$;
 \set QUIET on
 \set VERBOSITY terse
 \o /dev/null
