@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { createTestApp, truncateAll } from './helpers.js';
 import {
+  addTravel,
   addLot,
   auth,
   createCity,
@@ -202,10 +203,8 @@ describe('travel', () => {
     expect((await get('/travel/current')).json()).toEqual({ travel: null });
 
     const { berlin, hamburg } = await seedWorld();
-    const arrivesAt = new Date(Date.now() + 60_000);
-    await app.prisma.travel.create({
-      data: { playerId, fromCityId: berlin.id, toCityId: hamburg.id, arrivesAt },
-    });
+    const trip = await addTravel(app, { playerId, fromCityId: berlin.id, toCityId: hamburg.id });
+    const arrivesAt = trip.arrivesAt;
     const { travel } = (await get('/travel/current')).json();
     expect(travel).toMatchObject({
       status: 'IN_PROGRESS',
