@@ -47,7 +47,7 @@
 | T-120 | Geldwäsche-Progression und Totalbeschlagnahme (ADR-023) inkl. B-11-Wert `npc.trader_threshold_base` = 0,45 | A2 + A5 | done ([#34](https://github.com/Acephali92/Drogendealer-Reboot/pull/34); Sim: 9 % der Durchschnittsspieler nach 90 Tagen unter Startkapital, Ziel ≤ 10 %) | – |
 | T-121 | Datenmodell und API: Bargeld/Bankkonto getrennt, Wäsche (W0/W1/W3/W4), Kredithai, Beschlagnahme-Baustein, Journale `LaunderingEntry`/`GameEvent` (ADR-023, TD-024) | A3 | done ([#50](https://github.com/Acephali92/Drogendealer-Reboot/pull/50), 597 Tests; nachträglich von A1 auf `main` geprüft); W2/Betriebe folgt mit T-501 | T-120 |
 | T-123 | Lücken aus dem DB-Review #40: Kern umgesetzt (G-1, G-2, G-3, G-3b, G-3c, G-6, G-10a: Journalkontext mit Tick/Korrelation/Akteur, `seq`, Marktjournal fail-closed mit Version); G-8 entschieden: Kette plus aufgeschobene Projektionsprüfung (`docs/database/DATA_MODEL.md` §7) | A3 | done ([#44](https://github.com/Acephali92/Drogendealer-Reboot/pull/44), 553 Tests, 0 Invarianten-Verstöße); G-4 und G-11 erledigt mit T-121 (#50); Rest mit den Aufgaben: G-5 → T-309, WorldTick/ParameterSet → T-104 | T-120 |
-| T-124 | Kredithai-Betrag auf 2.000 € setzen: `loan_shark.amount = 200_000` (ADR-023, Änderung 2026-12-04); Kontrolllauf durch A5 | A2 → A3 → A5 | in progress: Wert gemergt ([#55](https://github.com/Acephali92/Drogendealer-Reboot/pull/55)); Kontrolllauf erledigt ([#61](https://github.com/Acephali92/Drogendealer-Reboot/pull/61): 365 Tage, A 4 %, B 7 % unter Startkapital, 0 Invariantenverletzungen); **offen: 3 Backend-Tests mit fest eingebautem Altbetrag, Backend-CI auf `main` rot (A3)** | – |
+| T-124 | Kredithai-Betrag auf 2.000 € setzen: `loan_shark.amount = 200_000` (ADR-023, Änderung 2026-12-04); Kontrolllauf durch A5 | A2 → A3 → A5 | done (Wert [#55](https://github.com/Acephali92/Drogendealer-Reboot/pull/55), Kontrolllauf [#61](https://github.com/Acephali92/Drogendealer-Reboot/pull/61), Tests lesen Spielwerte aus den Parametern [#65](https://github.com/Acephali92/Drogendealer-Reboot/pull/65); `main` wieder grün) | – |
 | T-122 | UI: Schwarz- und Weißgeld getrennt anzeigen, Kontrollrisiko sichtbar machen, Wäsche-Aktionen (ADR-023) | A4 | todo | T-121 |
 | T-119 | Umsetzung der T-118-Antworten: Laderaum in Volumeneinheiten (`goods.<id>.volume`, Rucksack `player.backpack_capacity` = 60 VE + `vehicles.<id>.capacity`; API-Felder `unitVolume`/`capacity` statt `unitWeightG`/`capacityG`); Reisedauer/-kosten aus Formeln F-TRV-01..03 statt fester Werte pro Verbindung; Clan-Rechte-Matrix laut `docs/game-design/clans.md` §3.1 | A3 (API, Vertrag) → A4 (UI) | todo | T-101 |
 | T-116 | Bilder für Waren, Fahrzeuge, Waffen usw. einstellen (`frontend/public/images/`) | Product Owner | jederzeit | – |
@@ -57,7 +57,7 @@
 | ID | Titel | Zuständig | Status | Abhängig von |
 |----|-------|-----------|--------|--------------|
 | T-201 | Reiseregeln und Fahrzeugwerte | A2 | todo | T-003 |
-| T-202 | Reise-Endpunkte + lazy Auflösung + Tick-Auflösung | A3 | todo | T-201, T-106 |
+| T-202 | Reise-Endpunkte + lazy Auflösung + Tick-Auflösung | A3 | in progress: Reiseformeln F-TRV-01…05 und Kontrollplan als Domain-Funktionen in `main` (#65); PO-Entscheidungen: höchstens eine Kontrolle je Reise, offene Kontrolle verzögert die Ankunft, Kosten erst Bargeld dann Bank, Bahn oder Fahrzeug frei wählbar | T-201, T-106 |
 | T-203 | Spielerstatus-Übergänge (IDLE, TRAVELING, …) | A3 (Review A2) | todo | T-202 |
 | T-204 | Fahrzeugkauf | A3 | todo | T-201 |
 
