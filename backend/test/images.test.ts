@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { createTestApp, truncateAll } from './helpers.js';
 import {
+  addTravel,
   addLot,
   auth,
   createCity,
@@ -55,15 +56,7 @@ describe('image paths in API responses', () => {
     });
     const a = await createCity(app, 'berlin');
     const b = await createCity(app, 'hamburg');
-    await app.prisma.travel.create({
-      data: {
-        playerId,
-        vehicleId: vehicle.id,
-        fromCityId: a.id,
-        toCityId: b.id,
-        arrivesAt: new Date(Date.now() + 60_000),
-      },
-    });
+    await addTravel(app, { playerId, vehicleId: vehicle.id, fromCityId: a.id, toCityId: b.id });
 
     expect((await get('/vehicle-types')).json().vehicleTypes[0].image).toBe('vehicles/kleinwagen.webp');
     expect((await get('/vehicles')).json().vehicles[0].vehicleType.image).toBe('vehicles/kleinwagen.webp');

@@ -187,3 +187,35 @@ export async function createClan(
 }
 
 export const auth = (token: string) => ({ authorization: `Bearer ${token}` });
+
+/**
+ * A trip in progress written directly (for read tests that do not go through POST /travel): departed at
+ * tick 0, no control planned, arrival far in the future so that no lazy resolution touches it.
+ */
+export async function addTravel(
+  app: FastifyInstance,
+  t: { playerId: string; fromCityId: string; toCityId: string; vehicleId?: string; arriveTick?: number },
+) {
+  const arriveTick = t.arriveTick ?? 1_000_000;
+  return app.prisma.travel.create({
+    data: {
+      playerId: t.playerId,
+      vehicleId: t.vehicleId ?? null,
+      fromCityId: t.fromCityId,
+      toCityId: t.toCityId,
+      mode: t.vehicleId ? 'VEHICLE' : 'TRAIN',
+      distanceKm: 100,
+      cost: 0n,
+      departTick: 0,
+      arriveTick,
+      segments: 1,
+      pSeg: 0,
+      policeAvg: 0,
+      startHeat: 0,
+      cargoHeat: 0,
+      hide: 0,
+      lSchmuggel: 0,
+      arrivesAt: new Date(app.world.clock.epochMs + arriveTick * app.world.clock.tickLengthMs),
+    },
+  });
+}

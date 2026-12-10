@@ -7,6 +7,7 @@ import { setJournalContext } from '../journal/context.js';
 import { currentTick } from '../world/world-clock.js';
 import { forfeitOpenLoan } from '../laundering/loan-shark.service.js';
 import { bookMoney } from '../money/ledger.js';
+import { cancelTravelOnDeletion } from '../travel/travel.service.js';
 
 const slug = { select: { slug: true } } as const;
 
@@ -62,14 +63,26 @@ export async function exportAccountData(prisma: PrismaClient, userId: string) {
   if (!user) throw notFound('ACCOUNT_NOT_FOUND', 'Account does not exist');
 
   const { refreshTokens, player, ...account } = user;
+  // The control plan of a running trip stays secret until the control is reached (F-TRV-04, TD-026):
+  // otherwise an export would tell the player in advance whether the police will stop them.
+  const tick = await currentTick(prisma);
+  const playerView = player && {
+    ...player,
+    travels: player.travels.map((t) =>
+      t.status === 'IN_PROGRESS' && (t.controlTick === null || t.controlTick > tick)
+        ? { ...t, controlSegment: null, controlTick: null }
+        : t,
+    ),
+  };
   return serialize({
     exportedAt: new Date(),
     // 3: journal rows carry seq, tick, correlationId, actorType, actorPlayerId (TD-022).
     // 4: professions, launderingEntries, loanSharkLoans, gameEvents (T-121).
-    formatVersion: 4,
+    // 5: travels with mode, ticks, cost, control plan and outcome (T-202).
+    formatVersion: 5,
     account,
     sessions: refreshTokens,
-    player,
+    player: playerView,
   });
 }
 
@@ -153,6 +166,8 @@ async function forfeitPlayer(tx: Prisma.TransactionClient, playerId: string) {
   await tx.commandLog.deleteMany({ where: { playerId } });
   // Loan shark: the rest of an open loan is forfeited (F-ML-10, ADR-017); the loan stays for the journal.
   await forfeitOpenLoan(tx, playerId);
+  // A trip in progress is cancelled; an open police control lapses (T-202).
+  await cancelTravelOnDeletion(tx, playerId);
   await tx.notification.deleteMany({ where: { playerId } });
   await tx.message.deleteMany({ where: { recipientId: playerId } });
   await tx.message.updateMany({

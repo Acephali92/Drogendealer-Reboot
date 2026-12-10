@@ -299,7 +299,7 @@
     - Ein Stapel ist `(Q0, t0 = acquiredTick)`. Angezeigt wird ⌊Q0 · (1 − r)^(t − t0)⌋.
     - Gebucht (`SPOILAGE`) wird erst, wenn ein Stapel berührt wird (Verkauf FIFO, Beschlagnahme). Ein angebrochener Stapel geht als `(Rest, jetzt)` weiter, mit anteilig gekürztem Einstandspreis.
     - I-1 gilt immer auf den gespeicherten Mengen.
-    - trade.md legt den Teilverkauf nicht fest. Das ist meine Lesart, Agent 2 ist gefragt.
+    - **Bestätigt** von Agent 2 (2026-12-10) und in trade.md F-TRD-04 übernommen: Der Verderb ist exponentiell und damit gedächtnislos, ein Stapel `(Rest, jetzt)` verdirbt genauso weiter. Das zusätzliche Abrunden geht zulasten des Spielers (Rundungsregel).
   - **G-8:**
     - Ein BEFORE-INSERT-Trigger prüft die Kette `balanceAfter = letzter Saldo + amount` (Geld und Clan-Kasse).
     - Aufgeschobene Constraint-Trigger prüfen beim COMMIT, dass Projektion = letzter `balanceAfter` ist. Sie hängen an den Journalen und an `Player.cash/bank` bzw. `Clan.treasury*`.
@@ -310,3 +310,33 @@
 - **Konsequenzen:**
   - Kein Code (auch kein Test) kann Geld mehr ohne Buchung ändern. Tests setzen Guthaben über `setMoney()` (ADMIN-Buchungen).
   - T-202 nutzt `resolvePoliceControl`. Die Beschlagnahme berücksichtigt den Verderb jetzt ebenfalls.
+
+## TD-026 – Reisen mit Polizeikontrolle (T-202)
+
+- **Kontext:** T-202 bringt Reisen nach travel.md (F-TRV-01…06): Abfahrt, Kontrollplan, Entscheidung bei der Kontrolle und Ankunft. Die Auflösung läuft im Tick-Job und lazy. Vier Punkte hat travel.md offen gelassen; der PO hat sie am 2026-12-10 entschieden:
+  1. Höchstens **eine** Kontrolle je Reise: das erste getroffene Segment.
+  2. Ist bei Ankunft eine Kontrolle offen, **wartet die Ankunft** auf die Entscheidung oder den Timeout.
+  3. Ticket und Treibstoff zahlt der Spieler **erst aus Bargeld, dann von der Bank** (wie beim Wareneinkauf).
+  4. **Bahn oder Fahrzeug sind frei wählbar** (`mode: TRAIN | VEHICLE`).
+- **Entscheidung:**
+  - **Alles in Ticks.** `Travel` speichert `departTick`, `arriveTick` und den Kontrollplan (`controlSegment`, `controlTick`). Gespeichert werden auch die Eingaben von F-TRV-04 (`pSeg`, `policeAvg`, `startHeat`, `cargoHeat`, `hide`, `lSchmuggel`) zum Nachrechnen. `departedAt` und `arrivesAt` sind nur Anzeige, berechnet aus Tick und Weltuhr.
+  - **Kontrollplan bei Abfahrt:** Segment j = 1…n wird mit `U(seed, t_dep, trip/<id>, j) < p_seg` gewürfelt. Die Kontrolle liegt bei `t_dep + ⌈T·j/n⌉`. Ohne Ladung wird keine Kontrolle geplant, weil eine Kontrolle ohne illegale Ladung keine Folgen hat (F-TRV-05). Ist bis zur Kontrolle alles verdorben, endet sie als `NOTHING_FOUND` ohne Folgen.
+  - **Geheimhaltung:** Der Plan ist bis zum Kontroll-Tick geheim. Weder `GET /travel/current` noch der Datenexport zeigen ihn vorher. Der Export setzt `controlSegment`/`controlTick` einer laufenden Reise bis dahin auf `null`. Sichtbar ist nur das Risiko (`perSegment`, `trip`) in der Vorschau.
+  - **Entscheidung:** Ab `controlTick` ist die Kontrolle offen. Danach hat der Spieler `control_decision_timeout_ticks` Ticks für `POST /travel/control`. Mit Erreichen von `controlTick + timeout` gilt Kooperieren (`TIMED_OUT`).
+    - Die Folgen berechnet `resolvePoliceControl` (TD-024).
+    - Bestechungswurf: `U(seed, t_K, bribe/<id>, j)`.
+    - Die Heat geht in die Zielstadt.
+  - **Fälliger Tick:** Jeder Schritt bucht mit dem Tick, an dem er fällig ist: Timeout bei `controlTick + timeout`, Ankunft bei `max(arriveTick, Entscheidungstick)`, Entscheidung des Spielers beim aktuellen Tick. Damit sind Tick-Job und Lazy-Auflösung gleichwertig; ein Test vergleicht beide Wege Zeile für Zeile.
+  - **Tick-Job:** Schritt 3 in `processTick` (README §4) löst alle fälligen Reisen auf, jede mit eigener `correlationId` und gesperrtem Spieler.
+  - **Lazy:** Ein `preHandler` im authentifizierten Bereich löst vor jeder Anfrage die fälligen Reisen des Spielers auf.
+    - Das läuft in einer **eigenen** Transaktion vor der Transaktion der Anfrage. So hält die Lazy-Auflösung nie Marktsperren, und es entsteht kein Sperrzyklus mit dem Tick-Job (Markt → Spieler gegen Spieler → Markt).
+    - Ist nichts fällig, kostet sie zwei kleine Abfragen.
+  - **Ankunft:** Status `IDLE`, `currentCityId` = Ziel. Schmuggel-XP ⌊d·0,1 + hv⌋ gibt es nur mit Ladung und ohne Beschlagnahme (professions.md §4); hv ist der Ladungsheat bei Abfahrt.
+  - **DB-Schutz:** CHECKs für Wertebereiche, Kontrollplan (innerhalb der Reise), Auflösung (Ausgang, Tick und Ereignis nur gemeinsam) und Ankunft (nie vor dem geplanten Tick, nie vor der Entscheidung). Dazu ein partieller Unique-Index: höchstens eine laufende Reise je Spieler.
+  - **Kontolöschung:** Die laufende Reise wird `CANCELLED`, eine offene Kontrolle verfällt (ADR-017).
+- **Konsequenzen:**
+  - Handel, Wäsche und Abfahrt sehen nach Ablauf einer Reise sofort den neuen Zustand, auch wenn der Tick-Job hinterherhinkt.
+  - Raumfahrt (`space_distances`, F-SPC) ist nicht enthalten: Ziele im Weltraum liefern `NO_ROUTE`.
+  - Der Versteckbonus der Autowerkstatt (`businesses.autowerkstatt.hide_bonus`) ist 0, bis es Betriebe gibt.
+  - Benachrichtigungen bei einer Kontrolle folgen mit T-203/T-303.
+  - Ungeklärt (Frage an Agent 2): Darf ein Spieler während einer offenen Kontrolle den Kredithai nutzen? Heute prüft `takeLoan` den Status nicht.

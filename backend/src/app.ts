@@ -25,6 +25,7 @@ import inventoryRoutes from './modules/inventory/inventory.routes.js';
 import vehicleRoutes from './modules/vehicles/vehicles.routes.js';
 import equipmentRoutes from './modules/equipment/equipment.routes.js';
 import travelRoutes from './modules/travel/travel.routes.js';
+import { resolveDueTravelFor } from './modules/travel/travel.service.js';
 import clanRoutes from './modules/clans/clans.routes.js';
 import rankingRoutes from './modules/rankings/rankings.routes.js';
 import notificationRoutes from './modules/notifications/notifications.routes.js';
@@ -118,6 +119,10 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
       // Everything below requires a valid access token.
       await api.register(async (game) => {
         game.addHook('onRequest', app.authenticate);
+        // Lazy resolution of due trips (T-202) before every request of the player, in its own transaction.
+        game.addHook('preHandler', async (request) => {
+          await resolveDueTravelFor(app.prisma, app.gameParams, app.world, request.user.pid);
+        });
         await game.register(playerRoutes, { prefix: '/players' });
         await game.register(accountRoutes, { prefix: '/players', rateLimitMax: env.ACCOUNT_RATE_LIMIT_MAX });
         await game.register(worldRoutes);

@@ -246,6 +246,7 @@ model WorldTick {
   launderingEntries        LaunderingEntry[]
   gameEvents               GameEvent[]
   inventoryLots            InventoryLot[]
+  travelDepartures         Travel[]                  @relation("TravelDepart")
 
   @@index([parameterSetHash])
 }
@@ -519,29 +520,79 @@ model Vehicle {
 enum TravelStatus {
   IN_PROGRESS
   ARRIVED
+  /// Bei Kontolöschung während der Reise (ADR-017).
   CANCELLED
 }
 
-model Travel {
-  id         String       @id @default(cuid())
-  playerId   String
-  vehicleId  String?
-  fromCityId String
-  toCityId   String
-  departedAt DateTime     @default(now())
-  arrivesAt  DateTime
-  status     TravelStatus @default(IN_PROGRESS)
+/// Bahn (nur Rucksack, Ticket F-TRV-03) oder das aktive Fahrzeug (Treibstoff F-TRV-02). PO 2026-12-10: frei wählbar.
+enum TravelMode {
+  TRAIN
+  VEHICLE
+}
 
-  player   Player   @relation(fields: [playerId], references: [id], onDelete: Restrict)
-  vehicle  Vehicle? @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
-  fromCity City     @relation("TravelFrom", fields: [fromCityId], references: [id], onDelete: Restrict)
-  toCity   City     @relation("TravelTo", fields: [toCityId], references: [id], onDelete: Restrict)
+/// Ausgang der Polizeikontrolle einer Reise (F-TRV-06). Offen = controlTick gesetzt, controlOutcome null.
+enum ControlOutcome {
+  /// Bestechung gelungen: Ladung und Restgeld bleiben.
+  BRIBED
+  /// Bestechung misslungen: Kosten weg, Rest beschlagnahmt.
+  BRIBE_FAILED
+  COOPERATED
+  /// Keine Entscheidung binnen travel.control_decision_timeout_ticks: gilt als Kooperieren.
+  TIMED_OUT
+  /// Bei der Kontrolle keine Ladung mehr dabei (z. B. ganz verdorben): keine Folgen (F-TRV-05).
+  NOTHING_FOUND
+}
+
+/// Eine Reise (travel.md, T-202, TD-026). Alles in Ticks; departedAt/arrivesAt sind nur Anzeige.
+/// Der Kontrollplan wird bei Abfahrt fixiert (F-TRV-04): höchstens eine Kontrolle je Reise (PO 2026-12-10).
+/// Ankunft erst, wenn arriveTick erreicht und eine Kontrolle entschieden ist (PO 2026-12-10).
+model Travel {
+  id                  String          @id @default(cuid())
+  playerId            String
+  vehicleId           String?
+  fromCityId          String
+  toCityId            String
+  mode                TravelMode
+  distanceKm          Int
+  /// Ticket bzw. Treibstoff in Cent (TRAVEL_TICKET / TRAVEL_FUEL, refId = id)
+  cost                BigInt
+  departTick          Int
+  /// geplante Ankunft t_dep + T (F-TRV-01)
+  arriveTick          Int
+  /// Zahl der Kontrollsegmente n und Eingaben von F-TRV-04 bei Abfahrt (Audit)
+  segments            Int
+  pSeg                Float
+  policeAvg           Float
+  startHeat           Float
+  cargoHeat           Float
+  hide                Float
+  lSchmuggel          Int
+  /// erstes Segment j mit U(seed, departTick, trip/<id>, j) < pSeg, sonst null
+  controlSegment      Int?
+  controlTick         Int?
+  controlOutcome      ControlOutcome?
+  /// Tick, zu dem die Kontrolle entschieden wurde (Entscheidung oder Timeout)
+  controlResolvedTick Int?
+  /// GameEvent POLICE_CONTROL der Auflösung
+  controlEventId      String?
+  arrivedTick         Int?
+  departedAt          DateTime        @default(now())
+  arrivesAt           DateTime
+  status              TravelStatus    @default(IN_PROGRESS)
+
+  player          Player    @relation(fields: [playerId], references: [id], onDelete: Restrict)
+  vehicle         Vehicle?  @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  fromCity        City      @relation("TravelFrom", fields: [fromCityId], references: [id], onDelete: Restrict)
+  toCity          City      @relation("TravelTo", fields: [toCityId], references: [id], onDelete: Restrict)
+  departWorldTick WorldTick @relation("TravelDepart", fields: [departTick], references: [tick], onDelete: Restrict)
 
   @@index([playerId, status])
-  @@index([status, arrivesAt])
+  @@index([status, arriveTick])
+  @@index([status, controlTick])
   @@index([vehicleId])
   @@index([fromCityId])
   @@index([toCityId])
+  @@index([departTick])
 }
 
 // ───────────────────────────────── Kampf ─────────────────────────────────

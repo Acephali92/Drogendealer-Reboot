@@ -20,6 +20,7 @@ import { bookMoney } from '../src/modules/money/ledger.js';
 import { processTick, type WorldRuntime } from '../src/modules/world/world-clock.js';
 import { createTestApp, truncateAll } from './helpers.js';
 import {
+  addTravel,
   addLot,
   auth,
   createCity,
@@ -591,14 +592,7 @@ describe('"Papers" in the tick job (F-ML-09)', () => {
       where: { id: u.playerId },
       data: { currentCityId: null, status: 'TRAVELING' },
     });
-    await app.prisma.travel.create({
-      data: {
-        playerId: u.playerId,
-        fromCityId: from.id,
-        toCityId: to.id,
-        arrivesAt: new Date(Date.now() + 3_600_000),
-      },
-    });
+    await addTravel(app, { playerId: u.playerId, fromCityId: from.id, toCityId: to.id });
 
     const day = app.gameParams.meta.ticks_per_day;
     const p = app.gameParams.laundering.tiers.foundation.papers_probability_per_day;

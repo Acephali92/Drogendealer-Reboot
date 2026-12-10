@@ -91,11 +91,13 @@ Grundsatz: Katalogwerte (Waren, Orte, Fahrzeuge, Ausrüstung) kommen ausschließ
 ### GET `/players/me/export`
 
 Liefert alle zum Konto gespeicherten Daten als JSON-Download (`Content-Disposition: attachment`, `Cache-Control: no-store`):
-`{ exportedAt, formatVersion: 4, account: { id, email, username, role, createdAt, updatedAt, lastLoginAt, ageConfirmedAt }, sessions: [{ createdAt, expiresAt, revokedAt, ip, userAgent }], player: { …alle Spielerfelder, currentCity, heat, inventoryLots, inventoryMovements, tradeTransactions, moneyTransactions, vehicles, travels, equipment, attacks, defenses, clanMembership, clanInvites, sentClanInvites, clanTreasuryTxs, sentMessages, receivedMessages, notifications } }`.
+`{ exportedAt, formatVersion: 5, account: { id, email, username, role, createdAt, updatedAt, lastLoginAt, ageConfirmedAt }, sessions: [{ createdAt, expiresAt, revokedAt, ip, userAgent }], player: { …alle Spielerfelder, currentCity, heat, inventoryLots, inventoryMovements, tradeTransactions, moneyTransactions, vehicles, travels, equipment, attacks, defenses, clanMembership, clanInvites, sentClanInvites, clanTreasuryTxs, sentMessages, receivedMessages, notifications } }`.
 
 `formatVersion` 3 (Datenmodell-Nachtrag „Journalkontext“, additiv): Jede Zeile in `moneyTransactions`, `inventoryMovements`, `tradeTransactions` und `clanTreasuryTxs` enthält zusätzlich `seq` (String), `tick`, `correlationId`, `actorType` und `actorPlayerId`. Die Listen sind nach `seq` sortiert.
 
 `formatVersion` 4 (T-121, additiv): zusätzlich `professions` (XP je Feld), `launderingEntries`, `loanSharkLoans` und `gameEvents` (Kontrollen, „Papers“).
+
+`formatVersion` 5 (T-202, additiv): `travels` enthalten `mode`, `distanceKm`, `cost`, die Ticks, die Eingaben der Kontrollwahrscheinlichkeit und Ausgang der Kontrolle. Der Kontrollplan einer laufenden Reise (`controlSegment`, `controlTick`) bleibt bis zur Kontrolle `null` (Spielgeheimnis, TD-026).
 
 - Katalogeinträge erscheinen mit ihrem technischen Schlüssel (`slug`).
 - Passwort-Hash und Token-Hashes sind nie enthalten.
@@ -143,8 +145,7 @@ Was dabei passiert (ADR-017, Details in `docs/database/DATA_MODEL.md` §5):
 - **GET `/vehicles`**: Antwort `{ vehicles: [{ id, condition, isActive, purchasedAt, vehicleType }] }`.
 - **GET `/equipment-types`**: Antwort `{ equipmentTypes: [{ id, slug, slot, name, strength, price, image }] }`. `slot` ist `WEAPON` oder `ARMOR`; zuerst kommen die Waffen, jeweils nach Preis sortiert.
 - **GET `/equipment`**: Antwort `{ equipment: [{ id, equipped, acquiredAt, equipmentType }] }`.
-- **GET `/travel/current`**: Antwort `{ travel: null }` oder `{ travel: { id, status, departedAt, arrivesAt, fromCity, toCity, vehicle: { id, vehicleType } | null } }`.
-  Ankünfte werden noch nicht automatisch aufgelöst, weil die Reiselogik fehlt.
+- **GET `/travel/current`**: siehe Abschnitt „Reisen (T-202)“.
 
 ## Clans & Soziales
 
@@ -196,6 +197,7 @@ Exakte Vorschau mit demselben Marktzustand und denselben Funktionen wie die Orde
   - `CAPACITY`: Laderaum
   - `CASH`: Bargeld plus Bankkonto
   - `OWNED`: beim Verkauf der eigene Bestand
+  - Bei Gleichstand gewinnt `STOCK` vor `CAPACITY` vor `CASH`.
 - **`spread`** enthält bereits den Bonus des Handel-Levels.
 
 ### POST `/trade`
@@ -275,14 +277,14 @@ Antwort `200`:
 - **`credit`** = ⌊x′ · rate⌋ geht aufs Bankkonto.
 - **Glücksspiel:** Den Kurs gibt es erst nach dem Einsatz (F-ML-07).
 
-| Fehler                   | Bedeutung                                                                          |
-| ------------------------ | ---------------------------------------------------------------------------------- |
-| `403 TIER_LOCKED`        | Finanzen-Level unter `minLevel`                                                    |
-| `422 BELOW_MIN_AMOUNT`   | unter dem Mindestbetrag der Stufe (W3/W4)                                          |
-| `422 DAILY_CAP_REACHED`  | Tageslimit der Stufe ausgeschöpft                                                  |
-| `422 INSUFFICIENT_FUNDS` | weniger Bargeld als der angenommene Betrag                                         |
-| `409 PLAYER_BUSY`        | **vorläufig:** Waschen nur außerhalb einer Reise; die Regel bestätigt Agent 2 noch |
-| `400 VALIDATION_ERROR`   | ungültiger Body                                                                    |
+| Fehler                   | Bedeutung                                                      |
+| ------------------------ | -------------------------------------------------------------- |
+| `403 TIER_LOCKED`        | Finanzen-Level unter `minLevel`                                |
+| `422 BELOW_MIN_AMOUNT`   | unter dem Mindestbetrag der Stufe (W3/W4)                      |
+| `422 DAILY_CAP_REACHED`  | Tageslimit der Stufe ausgeschöpft                              |
+| `422 INSUFFICIENT_FUNDS` | weniger Bargeld als der angenommene Betrag                     |
+| `409 PLAYER_BUSY`        | Waschen nur außerhalb einer Reise (von Agent 2 bestätigt, #52) |
+| `400 VALIDATION_ERROR`   | ungültiger Body                                                |
 
 ### GET `/loan-shark`
 
@@ -314,6 +316,103 @@ Fehler:
 - `409 LOAN_NOT_ELIGIBLE`: Bedingungen nicht erfüllt, siehe `conditions`.
 - `409 LOAN_ALREADY_OPEN`: Es gibt schon einen offenen Kredit.
 
+## Reisen (T-202, travel.md)
+
+Regeln: `docs/game-design/travel.md` (F-TRV-01…06), Entscheidungen in `backend/docs/TECHNICAL_DECISIONS.md` TD-026. Alle Zeiten laufen in Ticks; `…At`-Felder sind die passenden Zeitpunkte der Weltuhr. Fällige Schritte (Kontroll-Timeout, Ankunft) werden im Tick-Job **und** vor jeder Anfrage des Spielers aufgelöst. Der Client sieht also immer den aktuellen Stand.
+
+### GET `/travel/quote?to=<slug>`
+
+Vorschau von der aktuellen Stadt zum Ziel, je Modus (`TRAIN` immer, `VEHICLE` nur mit aktivem Fahrzeug):
+
+```json
+{
+  "from": { "id": "…", "slug": "berlin", "name": "Pleitenberg" },
+  "to": { "id": "…", "slug": "hamburg", "name": "Schmuddelhafen" },
+  "distanceKm": 289,
+  "nextTickAt": "2026-12-10T12:10:00.000Z",
+  "options": [
+    {
+      "mode": "TRAIN",
+      "vehicle": null,
+      "ticks": 15,
+      "durationSeconds": 9000,
+      "cost": "4335",
+      "affordable": true,
+      "capacity": 60,
+      "used": 40,
+      "fits": true,
+      "control": { "segments": 3, "perSegment": 0.0123, "trip": 0.0364 }
+    }
+  ]
+}
+```
+
+- `cost`: Bahnticket (F-TRV-03) bzw. Treibstoff ab der Startstadt (F-TRV-02), Cent-String. `affordable` = Bargeld + Bank reichen.
+- `capacity`/`used`/`fits`: Laderaum in Volumeneinheiten. Mit der Bahn zählt nur der Rucksack.
+- `control`: Wahrscheinlichkeit einer Kontrolle je Segment und für die ganze Reise (F-TRV-04). Darin stecken Ladung, Heat in der Startstadt, Versteck des Fahrzeugs und Schmuggel-Level. Ohne Ladung findet keine Kontrolle statt (F-TRV-05), auch wenn hier eine Wahrscheinlichkeit steht.
+- Fehler: `404 CITY_NOT_FOUND`, `404 NO_ROUTE` (keine Straßenverbindung, z. B. Weltraum oder dieselbe Stadt), `409 NOT_IN_CITY`.
+
+### POST `/travel`
+
+Body `{ "toCitySlug": "hamburg", "mode": "TRAIN" | "VEHICLE" }`, optional Header `Idempotency-Key`. Antwort `201 { travel }` (Form wie bei `GET /travel/current`).
+
+- Bezahlt wird sofort, **erst aus Bargeld, dann von der Bank** (Buchungen `TRAVEL_TICKET` bzw. `TRAVEL_FUEL`, `refId` = Reise).
+- Danach ist der Spieler `TRAVELING` ohne `currentCity`. Handel, Wäsche und eine weitere Abfahrt liefern `409 PLAYER_BUSY`.
+- Fehler: `409 PLAYER_BUSY`, `409 NOT_IN_CITY`, `409 NO_ACTIVE_VEHICLE`, `404 CITY_NOT_FOUND`, `404 NO_ROUTE`, `422 CARGO_TOO_LARGE` (`details: { capacity, used }`), `422 INSUFFICIENT_FUNDS`.
+
+### GET `/travel/current`
+
+`{ travel: null }` ohne laufende Reise, sonst:
+
+```json
+{
+  "travel": {
+    "id": "…",
+    "status": "IN_PROGRESS",
+    "mode": "VEHICLE",
+    "distanceKm": 289,
+    "cost": "3208",
+    "departTick": 100,
+    "arriveTick": 118,
+    "departedAt": "…",
+    "arrivesAt": "…",
+    "waitingForControl": true,
+    "fromCity": { "id": "…", "slug": "berlin", "name": "Pleitenberg" },
+    "toCity": { "id": "…", "slug": "hamburg", "name": "Schmuddelhafen" },
+    "vehicle": { "id": "…", "vehicleType": { "slug": "kleinwagen", "…": "…" } },
+    "control": {
+      "tick": 106,
+      "decideUntilTick": 109,
+      "decideUntil": "…",
+      "outcome": null,
+      "cargoBaseValue": "1600000",
+      "carriedCash": "500000",
+      "bribeCost": "1300000",
+      "bribeChance": 0.3475,
+      "bribePossible": false
+    }
+  }
+}
+```
+
+- `control` ist `null`, solange keine Kontrolle stattgefunden hat. Ob und wann eine Kontrolle kommt, bleibt bis dahin geheim.
+- Bei einer **offenen** Kontrolle (`outcome: null`, `waitingForControl: true`) zeigt `control` das Angebot nach F-TRV-06. Der Spieler entscheidet bis vor `decideUntilTick`. Danach gilt Kooperieren (`TIMED_OUT`).
+- Ist eine Kontrolle offen, wartet die Ankunft auf die Entscheidung. `arriveTick`/`arrivesAt` sind dann der geplante Zeitpunkt.
+- `outcome`: `BRIBED`, `BRIBE_FAILED`, `COOPERATED`, `TIMED_OUT` oder `NOTHING_FOUND` (Ladung unterwegs ganz verdorben, keine Folgen).
+- Nach der Ankunft ist die Reise nicht mehr „current“ (`{ travel: null }`); der Spieler steht in der Zielstadt.
+
+### POST `/travel/control`
+
+Body `{ "decision": "BRIBE" | "COOPERATE" }`, optional Header `Idempotency-Key`. Antwort `200 { control: { outcome, bribePaid, confiscated: { cash, goods } | null }, travel }`.
+
+- `BRIBE` zahlt die Kosten aus dem **mitgeführten Bargeld**.
+  - Gelingt die Bestechung, bleiben Ladung und Restgeld.
+  - Misslingt sie, sind die Kosten weg, und der Rest wird beschlagnahmt.
+- `COOPERATE`: Alle Waren und das gesamte Bargeld werden beschlagnahmt. Das Bankkonto bleibt unberührt.
+- Bei jeder Beschlagnahme steigt die Heat in der Zielstadt um `travel.heat_on_bust`.
+- Ist die Ankunft schon fällig, kommt der Spieler mit derselben Anfrage an (`travel.status = "ARRIVED"`).
+- Fehler: `409 NO_OPEN_CONTROL` (keine Kontrolle offen, zu früh oder schon entschieden), `409 BRIBE_NOT_POSSIBLE`.
+
 ## Noch nicht implementiert
 
 Diese Endpunkte warten auf die Regeln des Game Designers. Das Frontend simuliert sie bis dahin (Entwurf: `docs/frontend/API-CONTRACT.md`).
@@ -321,8 +420,7 @@ Diese Endpunkte warten auf die Regeln des Game Designers. Das Frontend simuliert
 - `POST /players/me/start-city`
 - `POST /vehicles`, `/vehicles/:id/activate`, `/vehicles/:id/sell`
 - `POST /equipment`
-- `POST /travel`
 - `POST /clans`, `/clans/:id/invites`, `/clans/:id/leave`
 - `POST /clan-invites/:id/accept|decline`
 
-Ebenfalls noch offen: `durationSeconds` und `cost` an den Stadtverbindungen. Beides hängt von den Fahrzeug- und Reiseregeln ab.
+Dauer und Kosten je Verbindung liefert `GET /travel/quote` (T-202); an `GET /cities/:slug` kommen sie nicht.

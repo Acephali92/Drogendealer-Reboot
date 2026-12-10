@@ -7,7 +7,7 @@
  * - Tick 0 is the world creation and is never processed. Journal rows between two ticks carry the last
  *   started tick (currentTick).
  * - Steps of a tick follow the order of the game design README §4. Implemented so far: 1 events and
- *   2 markets (economy.md §5). NPC flows, travel, businesses, laundering, clans and player state follow
+ *   2 markets (economy.md §5), 3 travel (T-202). NPC flows, businesses, laundering, clans and player state follow
  *   with their tasks and hook in here in that order.
  */
 import { createHash, randomUUID } from 'node:crypto';
@@ -27,6 +27,7 @@ import {
 import { setJournalContext } from '../journal/context.js';
 import { exactFloat } from '../../lib/float.js';
 import { isDayStart, papersStep } from '../laundering/papers.service.js';
+import { travelStep } from '../travel/travel.service.js';
 import { setMarketChangeContext } from './market-journal.js';
 
 /** Runtime of the world: clock, secret seed and the active parameter version. */
@@ -189,6 +190,8 @@ export async function processTick(
 
       // Steps 1 and 2: market events (F-ECO-09) and markets (F-ECO-04/05/06).
       await tickMarkets(tx, params, world, tick);
+      // Step 3: travel – controls past their decision window and arrivals (F-TRV-04/06, T-202).
+      await travelStep(tx, params, world, tick);
       // Step 5: laundering – "Papers" once per game day (F-ML-09, T-121).
       if (isDayStart(params, tick)) await papersStep(tx, params, world.seed, tick);
 
