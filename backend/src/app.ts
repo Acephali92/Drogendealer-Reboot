@@ -32,6 +32,7 @@ import notificationRoutes from './modules/notifications/notifications.routes.js'
 import tickerRoutes from './modules/ticker/ticker.routes.js';
 import launderingRoutes from './modules/laundering/laundering.routes.js';
 import tradeRoutes from './modules/trade/trade.routes.js';
+import devRoutes from './modules/world/dev.routes.js';
 
 export const API_PREFIX = '/api/v1';
 
@@ -73,6 +74,11 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   for (const warning of parameterWarnings) app.log.warn({ warning }, 'Game parameter warning');
   for (const name of env.devDefaults) {
     app.log.warn({ setting: name }, `${name} not set: using the development default (never in production)`);
+  }
+  if (env.DEV_TOOLS === 'on') {
+    app.log.warn(
+      'DEV_TOOLS=on: development endpoints such as POST /dev/ticks are active (never in production)',
+    );
   }
 
   await app.register(errorsPlugin);
@@ -136,6 +142,8 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
         await game.register(tickerRoutes);
         await game.register(launderingRoutes);
         await game.register(tradeRoutes);
+        // Time-lapse and other development tools (TD-028); production refuses DEV_TOOLS=on at start.
+        if (env.DEV_TOOLS === 'on') await game.register(devRoutes);
       });
     },
     { prefix: API_PREFIX },

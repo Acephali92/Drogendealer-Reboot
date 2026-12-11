@@ -30,6 +30,7 @@ Der Server läuft dann unter `http://localhost:3000/api/v1`.
 - In der Entwicklung gelten feste Standardwerte mit Warnung im Log; in Produktion sind beide Variablen Pflicht.
 - Beide Werte dürfen sich danach **nie** ändern. Bei einer Abweichung bricht der Start ab (ADR-016, TD-023).
 - `TICK_SCHEDULER=off` schaltet den Tick-Job aus (Tests).
+- `DEV_TOOLS=on` schaltet Entwicklerwerkzeuge ein, z. B. den Zeitraffer `POST /api/v1/dev/ticks { "count": 10 }`. Er verarbeitet sofort die nächsten Ticks und ist praktisch, um Reisen, Kontrollen und Märkte im Browser durchzuspielen (TD-028). In Produktion verweigert der Server damit den Start.
 
 ### Dokumentation
 

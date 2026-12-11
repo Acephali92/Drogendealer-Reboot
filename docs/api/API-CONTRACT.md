@@ -434,6 +434,20 @@ Body `{ "decision": "BRIBE" | "COOPERATE" }`, optional Header `Idempotency-Key`.
 - Ist die Ankunft schon fällig, kommt der Spieler mit derselben Anfrage an (`travel.status = "ARRIVED"`).
 - Fehler: `409 NO_OPEN_CONTROL` (keine Kontrolle offen, zu früh oder schon entschieden), `409 BRIBE_NOT_POSSIBLE`.
 
+## Nur Entwicklung (TD-028)
+
+Diese Endpunkte gibt es nur mit `DEV_TOOLS=on`. Produktion startet damit nicht. Ohne den Schalter antworten sie mit `404`.
+
+### POST `/dev/ticks`
+
+Body `{ "count": 1…100 }`. Antwort `{ processed: [ticks], tick }`.
+
+- Der Zeitraffer verarbeitet sofort die nächsten Ticks, mit demselben Code wie der Tick-Job: Märkte, Reisen, Kontrollen, Benachrichtigungen.
+- Danach liegen `…At`-Zeitpunkte (z. B. `arrivesAt`) in der Zukunft der Wanduhr.
+- `GET /world/clock` zeigt in `tick` weiter den Uhr-Tick; der vorgespulte Stand steht in `lastProcessedTick`. Ein Countdown im Dev-Modus lädt nach dem Aufruf einfach neu.
+- Der Tick-Job wartet, bis die Wanduhr aufgeholt hat.
+- Eine vorgespulte Dev-Datenbank lässt sich nicht zurückdrehen. Zum Neuanfang dient eine neue Datenbank.
+
 ## Noch nicht implementiert
 
 Diese Endpunkte warten auf die Regeln des Game Designers. Das Frontend simuliert sie bis dahin (Entwurf: `docs/frontend/API-CONTRACT.md`).

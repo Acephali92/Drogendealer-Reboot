@@ -29,6 +29,11 @@ const envSchema = z.object({
   GAME_SEED: z.string().min(32, 'GAME_SEED must be at least 32 characters long').optional(),
   /** Runs the tick job inside this process (TD-023); tests switch it off and call processTick directly. */
   TICK_SCHEDULER: z.enum(['on', 'off']).default('on'),
+  /**
+   * Development tools such as POST /dev/ticks (time-lapse, TD-028). Never in production: the server
+   * refuses to start with NODE_ENV=production and DEV_TOOLS=on.
+   */
+  DEV_TOOLS: z.enum(['on', 'off']).default('off'),
 });
 
 /** Fixed development values; production refuses to start without real ones (TD-023). */
@@ -50,11 +55,13 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   }
   const { WORLD_EPOCH, GAME_SEED, ...rest } = parsed.data;
   if (rest.NODE_ENV === 'production') {
-    const missing = [WORLD_EPOCH ? null : 'WORLD_EPOCH', GAME_SEED ? null : 'GAME_SEED'].filter(Boolean);
-    if (missing.length > 0) {
-      throw new Error(
-        `Invalid environment configuration:\n${missing.map((m) => `  ${m}: required in production`).join('\n')}`,
-      );
+    const problems = [
+      WORLD_EPOCH ? null : 'WORLD_EPOCH: required in production',
+      GAME_SEED ? null : 'GAME_SEED: required in production',
+      rest.DEV_TOOLS === 'on' ? 'DEV_TOOLS: must be off in production' : null,
+    ].filter(Boolean);
+    if (problems.length > 0) {
+      throw new Error(`Invalid environment configuration:\n${problems.map((m) => `  ${m}`).join('\n')}`);
     }
   }
   const devDefaults: ('WORLD_EPOCH' | 'GAME_SEED')[] = [];

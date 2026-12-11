@@ -364,3 +364,17 @@
 - **Konsequenzen:**
   - Benachrichtigungen sind Zustand, kein Journal: Sie können gelesen und mit dem Konto gelöscht werden (Cascade).
   - Eine Kontrolle, die zwischen zwei Anfragen ganz abläuft, ohne dass ein Tick-Job lief, erzeugt keine `TRAVEL_CONTROL`-Meldung. Das Ergebnis steht dann in der Ankunftsmeldung.
+
+## TD-028 – Zeitraffer nur für Entwicklung (`POST /dev/ticks`)
+
+- **Kontext:** Für den Ende-zu-Ende-Test im Browser (T-301 bis T-303) dauert eine Reise zu lange: 10 Ticks à 10 Minuten. Kontrolle und Ankunft lassen sich so kaum testen (Wunsch von Agent 4). Agent 1 verlangt, dass der Zeitraffer in Produktion technisch ausgeschlossen ist.
+- **Entscheidung:**
+  - Schalter `DEV_TOOLS=on|off`, Standard `off`. Mit `NODE_ENV=production` und `DEV_TOOLS=on` verweigert `loadEnv` den Start (fail-closed).
+  - `POST /dev/ticks { count }` (1–100, angemeldet) verarbeitet die Ticks `lastProcessed+1 …` sofort mit `processTick`. Das ist derselbe Code wie im Tick-Job (jeder Tick eine Transaktion, Advisory-Lock, idempotent).
+  - Weltuhr (`WORLD_EPOCH`, Ticklänge) und Parameter bleiben unverändert. Der Scheduler findet keine fälligen Ticks, bis die Wanduhr die vorgezogenen eingeholt hat.
+- **Verworfen:**
+  - `TICK_MINUTES` als Umgebungs-Override: Bei bestehender Welt würde die Uhr springen. Mit dem Dev-Epoch 2026-01-01 und 0,1 Minuten wären Hunderttausende Ticks nachzuholen.
+  - Außerdem änderte ein Override einen Spielparameter am `ParameterSet` vorbei (ADR-016, TD-023).
+- **Konsequenzen:**
+  - Nach dem Vorspulen liegen Zeitpunkte, die aus Ticks berechnet werden (`arrivesAt`, `tickStartedAt`), in der Zukunft der Wanduhr.
+  - Eine vorgespulte Dev-DB lässt sich nicht zurückdrehen. Zum Neuanfang dient eine neue Datenbank, nie `migrate reset` durch Agenten.
