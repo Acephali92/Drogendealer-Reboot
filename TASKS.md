@@ -69,6 +69,10 @@
 | T-302 | Markt- und Handelsseite | A4 | done ([#72](https://github.com/Acephali92/Drogendealer-Reboot/pull/72)); Ende-zu-Ende-Test gegen das echte Backend läuft mit T-301/T-303 | T-106 |
 | T-303 | Reise- und Statusanzeige mit Countdown | A4 | review: Oberfläche und API-Anbindung fertig ([#80](https://github.com/Acephali92/Drogendealer-Reboot/pull/80): Reisevorschau, Polizeikontrolle mit Bestechen/Kooperieren, Countdown; 59 Tests); Ende-zu-Ende-Test gegen das echte Backend wartet auf T-125 | T-202 |
 | T-125 | Startstadt-Wahl im Backend (Endpunkt, Regel laut Game Design) und Anbindung in der Oberfläche; ohne sie bekommt ein neues Konto keine Stadt und kann nicht handeln oder reisen (`NOT_IN_CITY`) | A2 (Regel) → A3 → A4 | todo – **blockiert den Ende-zu-Ende-Test T-301 bis T-303** | T-106, T-202 |
+| T-126 | Echte Namen in `parameters.toml` (Städte, Drogen, Waffen, Rüstung, Crew, Fahrzeuge), ohne Marken und reale Personen (ADR-025) | A2 → A4 (UI-Texte mit alten Namen anpassen) | todo | – |
+| T-127 | Neue europäische Städte: Vorschlagsliste (Events, Datenlage), Bestätigung durch PO, dann Parameter (Entfernungen, Märkte, Polizei) und Balancing | A2 → PO → A2 + A5 → A3 (Schema ADR-024) | todo | T-126 |
+| T-128 | Reale Daten als Info: `data/real-world/` mit Abruf-Skript, Quelle, Abrufdatum, Lizenz (EUDA, Big-Mac-Index); API-Endpunkt; Anzeige mit Quelle im Spiel | A5 (Daten) → A3 (API) → A4 (UI); Lizenzprüfung A1 | todo | – |
+| T-129 | Echte Großevents: Kalender mit realen Terminen im Repo, Spielwirkung über das Ereignissystem (Nachfrage A5, Polizei A2), Simulationsnachweis; Anzeige aktiver Events | A2 + A5 → A3 → A4 | todo | T-127 |
 | T-304 | Rangliste (Vermögen) – Endpunkt + Seite | A3 + A4 | todo | T-106 |
 | T-305 | Altersbestätigung bei Registrierung (Pflichtfeld, Zeitpunkt speichern) + `age-de.xml` (ADR-013) | A3 ✅ Backend (lokal) · A4 UI + age-de.xml offen | review | T-004 |
 | T-306 | Konto löschen und Datenexport durch den Spieler (ADR-015) | A3 Backend (lokal) · A4 UI offen | changes requested: Löschung per Cascade entfernt Journalzeilen (verstößt gegen ADR-010), siehe ADR-017 | T-004 |
