@@ -31,6 +31,8 @@ import { buyCost, carryCapacity, sellRevenue, spoiledQuantity, spread, tradeHeat
 import {
   bust,
   controlProbability,
+  controlTick as controlTickAt,
+  firstControlSegment,
   distance,
   fuelCost,
   heatDecay,
@@ -320,6 +322,11 @@ export class World {
     return level(this.p, pl.xpSchmuggel);
   }
 
+  /** Polizeistärke für F-TRV-04: nur mit Sim-Erweiterung NPC-4 (`npcExt`) variabel, sonst der Parameterwert (Domain). */
+  private policeOf(): ((cid: string) => number) | undefined {
+    return this.o.npcExt ? (cid) => this.police(cid) : undefined;
+  }
+
   police(city: string): number {
     const base = this.p.city[city]!.police;
     return this.o.npcExt ? Math.min(1, base * (1 + (this.policePressure.get(city) ?? 0))) : base;
@@ -607,17 +614,13 @@ export class World {
     const T = travelTicks(p, d, vehicle ? p.vehicles[vehicle]!.speed : p.travel.train_speed);
     const cargo = this.cargo(pl);
     const hide = vehicle ? p.vehicles[vehicle]!.hide : 0;
-    const c = controlProbability(p, pl.city, to, cargo, this.heatOf(pl, pl.city), hide, this.levelSchmuggel(pl), (cid) => this.police(cid));
+    const c = controlProbability(p, pl.city, to, cargo, this.heatOf(pl, pl.city), hide, this.levelSchmuggel(pl), this.policeOf());
     const id = `${pl.id}/${pl.trips}`;
     let controlTick: number | null = null;
     if (Object.keys(cargo).length > 0) {
-      // F-TRV-04: Segmente j = 1…n bei Abfahrt würfeln, erste Kontrolle bei t + ⌈T·j/n⌉ [Annahme: j ab 1]
-      for (let j = 1; j <= c.n; j++) {
-        if (uniform(this.o.seed, this.t, `trip/${id}`, j) < c.pSeg) {
-          controlTick = this.t + Math.ceil((T * j) / c.n);
-          break;
-        }
-      }
+      // F-TRV-04 (Domain): Segmente j = 1…n bei Abfahrt würfeln, höchstens eine Kontrolle je Reise
+      const hit = firstControlSegment(this.o.seed, this.t, id, c.n, c.pSeg);
+      if (hit) controlTick = controlTickAt(this.t, T, hit.segment, c.n);
     }
     pl.trip = { id, from: pl.city, to, departTick: this.t, arriveTick: this.t + T, controlTick, vehicle, km: d, hv: c.hv, plan };
     pl.trips += 1;
@@ -915,7 +918,7 @@ export class World {
   /** Für Bots: Kontrollwahrscheinlichkeit und Strafe einer geplanten Ladung. */
   quoteRisk(pl: Player, from: string, to: string, cargo: Record<string, number>): { pTotal: number; fine: number; baseValue: number } {
     const hide = pl.active ? this.p.vehicles[pl.active]!.hide : 0;
-    const c = controlProbability(this.p, from, to, cargo, this.heatOf(pl, from), hide, this.levelSchmuggel(pl), (cid) => this.police(cid));
+    const c = controlProbability(this.p, from, to, cargo, this.heatOf(pl, from), hide, this.levelSchmuggel(pl), this.policeOf());
     const b = bust(this.p, cargo, c.policeAvg, this.levelSchmuggel(pl));
     return { pTotal: c.pTotal, fine: b.fine, baseValue: b.cargoBaseValue };
   }
