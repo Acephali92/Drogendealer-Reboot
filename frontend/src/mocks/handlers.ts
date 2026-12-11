@@ -132,7 +132,7 @@ const gameHandlers: HttpHandler[] = [
   /* (draft) */
   http.post(
     P('/players/me/start-city'),
-    run(async (c) => E.setStartCity(c.s, me(c), (await json<{ cityId: string }>(c.request)).cityId)),
+    run(async (c) => E.setStartCity(c.s, me(c), (await json<{ citySlug?: string }>(c.request)).citySlug)),
   ),
 
   /* Welt & Markt */

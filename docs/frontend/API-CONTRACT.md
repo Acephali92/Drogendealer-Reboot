@@ -29,7 +29,6 @@ Antworten sind verpackt wie im Vertrag (`{ player }`, `{ travel }` …). `Player
 
 | Methode | Pfad                         | Body                                                     | Antwort                                                                                 |
 | ------- | ---------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| POST    | `/players/me/start-city`     | `{ cityId }`                                             | `{ player }`, nur solange `currentCity == null`, sonst `409 START_CITY_ALREADY_SET`      |
 | POST    | `/vehicles`                  | `{ vehicleTypeId }`                                      | `201 { vehicle, player }`                                                               |
 | POST    | `/vehicles/:id/activate`     | –                                                        | `{ vehicles }`                                                                          |
 | POST    | `/vehicles/:id/sell`         | –                                                        | `{ player }`                                                                            |
@@ -39,8 +38,6 @@ Antworten sind verpackt wie im Vertrag (`{ player }`, `{ travel }` …). `Player
 | POST    | `/clans/:id/leave`           | –                                                        | `204`                                                                                   |
 | POST    | `/clan-invites/:id/accept`   | –                                                        | `{ clan }`                                                                              |
 | POST    | `/clan-invites/:id/decline`  | –                                                        | `204`                                                                                   |
-
-`transaction` = `{ id, cityId, commodityId, side, quantity, unitPrice, total, createdAt }` (Geld in Cent).
 
 ### Reisen und Polizeikontrolle (T-202 / T-303)
 
@@ -53,16 +50,20 @@ Umgesetzt laut `docs/api/API-CONTRACT.md`; das UI nutzt:
   die Entscheidung *Bestechen* / *Kooperieren* (`POST /travel/control { decision }`) samt Countdown bis
   `decideUntil`; die Topbar zeigt „Kontrolle!“.
 
-Wünsche an das Backend (an Agent 3 geschickt):
+Startstadt (T-125, TD-027): `POST /players/me/start-city { citySlug }` → `{ player }`, einmalig, nur Erdstädte. Die
+Startseite zeigt deshalb nur Städte mit `realm == "earth"`.
 
-- Sammel-Vorschau für alle Verbindungen einer Stadt, damit die Karten der Reiseseite Preise ohne N Anfragen zeigen.
-- Benachrichtigung `TRAVEL_CONTROL` beim Öffnen einer Kontrolle (das UI verlinkt `*CONTROL*` auf `/reisen`).
-- Ergebnis der Kontrolle in der Ankunfts-Benachrichtigung.
+Benachrichtigungen (TD-027, feste IDs `travel-control-<travelId>` / `travel-arrival-<travelId>`):
+
+- `TRAVEL_CONTROL` beim Erreichen der Kontrolle, `data.link = "/reisen"`.
+- `TRAVEL_ARRIVED` bei Ankunft mit `outcome`, `bribePaid`, `confiscated` (`null` ohne Kontrolle).
+
+Eine Sammel-Vorschau aller Verbindungen gibt es vorerst nicht; der Dialog lädt die Vorschau je Ziel beim Öffnen.
 
 ### Fehlercodes, die das UI gezielt übersetzt
 
 `INSUFFICIENT_FUNDS`, `INSUFFICIENT_STOCK`, `INSUFFICIENT_CAPACITY`, `NOT_IN_CITY`, `PLAYER_BUSY`,
-`NO_ROUTE`, `NO_ACTIVE_VEHICLE`, `CARGO_TOO_LARGE`, `NO_OPEN_CONTROL`, `BRIBE_NOT_POSSIBLE`, `PRICE_CHANGED`, `START_CITY_ALREADY_SET`, `ALREADY_IN_CLAN`, `NOT_IN_CLAN`,
+`INVALID_START_CITY`, `NO_ROUTE`, `NO_ACTIVE_VEHICLE`, `CARGO_TOO_LARGE`, `NO_OPEN_CONTROL`, `BRIBE_NOT_POSSIBLE`, `PRICE_CHANGED`, `START_CITY_ALREADY_SET`, `ALREADY_IN_CLAN`, `NOT_IN_CLAN`,
 `FORBIDDEN`, `INVALID_PASSWORD`, `RATE_LIMITED`, sowie generisch `*_NOT_FOUND` und `*_TAKEN`
 (Texte: `frontend/src/i18n/de.json` → `errors`).
 

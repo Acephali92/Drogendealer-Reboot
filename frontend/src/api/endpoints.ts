@@ -27,8 +27,9 @@ export const authApi = {
 export const playerApi = {
   me: async () => A.toPlayer((await get<{ player: C.PlayerDto }>('/players/me')).player),
   /** (draft) */
-  setStartCity: async (cityId: string) =>
-    A.toPlayer((await post<{ player: C.PlayerDto }>('/players/me/start-city', { cityId })).player),
+  /** T-125: einmalig, nur Erdstädte (400 INVALID_START_CITY für Weltraumorte). */
+  setStartCity: async (citySlug: string) =>
+    A.toPlayer((await post<{ player: C.PlayerDto }>('/players/me/start-city', { citySlug })).player),
   transactions: async () =>
     (await get<{ items: C.MoneyTransactionDto[] } & C.Page>('/players/me/transactions?limit=50')).items.map(
       A.toTransaction,

@@ -106,6 +106,9 @@ interface PlayerRow {
       carriedCash: number;
       bribeCost: number;
       bribeChance: number;
+      /** für die Ankunfts-Meldung (TD-027) */
+      bribePaid?: string | null;
+      confiscated?: { cash: string; goods: { commodity: string; quantity: number }[] } | null;
     } | null;
   } | null;
   notifications: C.NotificationDto[];
@@ -387,9 +390,20 @@ function notify(
   body: string | null = null,
   data: Record<string, unknown> | null = null,
   at = Date.now(),
+  /** feste ID (z. B. travel-control-<travelId>, TD-027); doppelte werden nicht erneut angelegt */
+  id?: string,
 ) {
   if (p.isBot) return;
-  p.notifications.unshift({ id: nextId(s, 'nt'), type, title, body, data, readAt: null, createdAt: iso(at) });
+  if (id && p.notifications.some((n) => n.id === id)) return;
+  p.notifications.unshift({
+    id: id ?? nextId(s, 'nt'),
+    type,
+    title,
+    body,
+    data,
+    readAt: null,
+    createdAt: iso(at),
+  });
   p.notifications.length = Math.min(p.notifications.length, 100);
 }
 
@@ -475,14 +489,26 @@ export function advance(s: MockState, now: number = Date.now()) {
       p.currentCityId = to.id;
       p.status = 'IDLE';
       p.statusUntil = null;
+      const c = p.travel.control;
       notify(
         s,
         p,
         'TRAVEL_ARRIVED',
         `Angekommen in ${to.name}`,
-        'Der Markt wartet. Schau dir die Preise an.',
-        { link: '/handel' },
+        c?.outcome && c.outcome !== 'NOTHING_FOUND' && c.outcome !== 'BRIBED'
+          ? 'Ware und Bargeld sind weg. Der Markt wartet trotzdem.'
+          : 'Der Markt wartet. Schau dir die Preise an.',
+        {
+          link: '/reisen',
+          travelId: p.travel.id,
+          toCitySlug: to.slug,
+          arrivedTick: mockTick(p.travel.arr),
+          outcome: c?.outcome ?? null,
+          bribePaid: c?.bribePaid ?? null,
+          confiscated: c?.confiscated ?? null,
+        },
         p.travel.arr,
+        `travel-arrival-${p.travel.id}`,
       );
       pushTicker(s, 'PLAYER_ARRIVED', `${p.name.toUpperCase()} erreicht die Stadt ${to.name}.`, p.travel.arr);
       p.travel = null;
@@ -944,10 +970,13 @@ export function overview(s: MockState): C.OverviewDto {
 
 /* ------------------------------------------------- Schreibende Aktionen (draft) */
 
-export function setStartCity(s: MockState, p: PlayerRow, id?: string): { player: C.PlayerDto } {
+/** T-125 (TD-027): Body { citySlug }, nur einmal, nur Erdstädte. */
+export function setStartCity(s: MockState, p: PlayerRow, slug?: string): { player: C.PlayerDto } {
+  if (typeof slug !== 'string' || !slug) fail(400, 'VALIDATION_ERROR', 'citySlug fehlt.');
   if (p.currentCityId || p.status === 'TRAVELING')
     fail(409, 'START_CITY_ALREADY_SET', 'Startstadt bereits gewählt.');
-  const c = cities.find((x) => x.id === id) ?? fail(404, 'CITY_NOT_FOUND', 'Stadt nicht gefunden.');
+  const c = cities.find((x) => x.slug === slug) ?? fail(404, 'CITY_NOT_FOUND', 'Stadt nicht gefunden.');
+  if (c.realm !== 'earth') fail(400, 'INVALID_START_CITY', 'Starten geht nur auf der Erde.');
   p.currentCityId = c.id;
   pushTicker(
     s,
@@ -1314,8 +1343,13 @@ function progressTravel(s: MockState, p: PlayerRow, now: number) {
         'Bestechen oder kooperieren? Entscheide schnell.',
         {
           link: '/reisen',
+          travelId: tr.id,
+          toCitySlug: cityRef(tr.to).slug,
+          controlTick: mockTick(tr.control.at),
+          decideUntilTick: mockTick(tr.control.decideUntil),
         },
         tr.controlAt,
+        `travel-control-${tr.id}`,
       );
     }
   }
@@ -1361,26 +1395,8 @@ function resolveControl(
     confiscated = confiscate(s, p, now);
   }
   c.resolvedAt = now;
-  const texts: Record<string, string> = {
-    BRIBED: 'Bestechung gelungen. Die Beamten haben nichts gesehen.',
-    BRIBE_FAILED: 'Bestechung gescheitert. Ware und Bargeld sind weg.',
-    COOPERATED: 'Du hast kooperiert. Ware und Bargeld wurden beschlagnahmt.',
-    TIMED_OUT: 'Zu lange gezögert. Ware und Bargeld wurden beschlagnahmt.',
-  };
-  notify(
-    s,
-    p,
-    'TRAVEL_CONTROL_RESULT',
-    'Kontrolle vorbei',
-    texts[c.outcome!] ?? null,
-    {
-      link: '/konto',
-      outcome: c.outcome,
-      bribePaid: bribePaid === null ? null : String(bribePaid),
-      confiscated,
-    },
-    now,
-  );
+  c.bribePaid = bribePaid === null ? null : String(bribePaid);
+  c.confiscated = confiscated;
   return { outcome: c.outcome!, bribePaid: bribePaid === null ? null : String(bribePaid), confiscated };
 }
 
