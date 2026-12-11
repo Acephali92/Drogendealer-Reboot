@@ -53,7 +53,7 @@ describe('Mock-Engine (Vertragsformat)', () => {
 
   it('kauft und verkauft mit Geld-, Lager- und Laderaumprüfung', () => {
     const { s, p } = setup();
-    E.setStartCity(s, p, city('berlin').id);
+    E.setStartCity(s, p, 'berlin');
     const gras = com('gras');
     const r = E.trade(
       s,
@@ -77,7 +77,7 @@ describe('Mock-Engine (Vertragsformat)', () => {
 
   it('reist mit Vorschau, Countdown und kommt an (F-TRV-01..03)', () => {
     const { s, p } = setup();
-    E.setStartCity(s, p, city('berlin').id);
+    E.setStartCity(s, p, 'berlin');
     const q = E.travelQuote(s, p, 'leipzig');
     expect(q.options.map((o) => o.mode)).toEqual(['TRAIN']); // ohne Fahrzeug nur Bahn
     expect(q.options[0]!.cost).toBe(String(Math.ceil(q.distanceKm * 15))); // F-TRV-03
@@ -97,13 +97,13 @@ describe('Mock-Engine (Vertragsformat)', () => {
 
   it('verlangt für die Fahrzeugoption ein aktives Fahrzeug und Platz im Rucksack', () => {
     const { s, p } = setup();
-    E.setStartCity(s, p, city('berlin').id);
+    E.setStartCity(s, p, 'berlin');
     expect(() => E.startTravel(s, p, { toCitySlug: 'leipzig', mode: 'VEHICLE' }, NOW)).toThrow(/Fahrzeug/);
   });
 
   it('Polizeikontrolle: Ankunft wartet, Bestechen oder Beschlagnahme (F-TRV-04..06)', () => {
     const { s, p } = setup();
-    E.setStartCity(s, p, city('berlin').id);
+    E.setStartCity(s, p, 'berlin');
     E.trade(
       s,
       p,
@@ -123,7 +123,11 @@ describe('Mock-Engine (Vertragsformat)', () => {
     expect(open.waitingForControl).toBe(true);
     expect(open.control).toMatchObject({ outcome: null, bribePossible: true });
     expect(Number(open.control!.cargoBaseValue)).toBe(10 * 8000);
-    expect(p.notifications[0]!.type).toBe('TRAVEL_CONTROL');
+    expect(p.notifications[0]).toMatchObject({
+      id: `travel-control-${travel.id}`,
+      type: 'TRAVEL_CONTROL',
+      data: { link: '/reisen', travelId: travel.id, toCitySlug: 'hamburg' },
+    });
     // Ankunft wartet auf die Entscheidung
     E.advance(s, Date.parse(travel.arrivesAt) + 1_000);
     expect(p.status).toBe('TRAVELING');
@@ -135,11 +139,30 @@ describe('Mock-Engine (Vertragsformat)', () => {
     expect(r.travel).toBeNull(); // Ankunft war fällig → angekommen
     expect(E.playerDto(s, p).currentCity?.slug).toBe('hamburg');
     expect(p.heat[city('hamburg').id]).toBeGreaterThanOrEqual(30);
+    // TD-027: Ergebnis kommt mit der Ankunfts-Meldung, genau eine je Reise
+    expect(p.notifications.filter((n) => n.id === `travel-arrival-${travel.id}`)).toHaveLength(1);
+    expect(p.notifications[0]).toMatchObject({
+      type: 'TRAVEL_ARRIVED',
+      data: {
+        link: '/reisen',
+        outcome: 'COOPERATED',
+        bribePaid: '0',
+        confiscated: { cash: r.control.confiscated!.cash },
+      },
+    });
+  });
+
+  it('Startstadt: einmalig per citySlug, nur Erdstädte (T-125)', () => {
+    const { s, p } = setup();
+    expect(() => E.setStartCity(s, p, undefined)).toThrow(/citySlug/);
+    expect(() => E.setStartCity(s, p, 'atlantis')).toThrow(/nicht gefunden/);
+    expect(E.setStartCity(s, p, 'hamburg').player.currentCity?.slug).toBe('hamburg');
+    expect(() => E.setStartCity(s, p, 'berlin')).toThrow(/bereits/);
   });
 
   it('Kontrolle ohne Entscheidung endet als TIMED_OUT', () => {
     const { s, p } = setup();
-    E.setStartCity(s, p, city('berlin').id);
+    E.setStartCity(s, p, 'berlin');
     E.trade(s, p, { cityId: city('berlin').id, commodityId: com('gras').id, side: 'BUY', quantity: 5 }, NOW);
     E.startTravel(s, p, { toCitySlug: 'hamburg', mode: 'TRAIN' }, NOW);
     const tr = (s.players[p.id] as unknown as { travel: { controlAt: number | null; dep: number } }).travel;
@@ -147,7 +170,7 @@ describe('Mock-Engine (Vertragsformat)', () => {
     E.advance(s, tr.controlAt + 1);
     expect(p.cash).toBeGreaterThan(0);
     E.advance(s, tr.controlAt + 10 * 60_000);
-    expect(p.notifications.find((n) => n.type === 'TRAVEL_CONTROL_RESULT')?.data).toMatchObject({
+    expect(p.notifications.find((n) => n.type === 'TRAVEL_ARRIVED')?.data).toMatchObject({
       outcome: 'TIMED_OUT',
     });
     expect(p.cash).toBe(0);
@@ -156,7 +179,7 @@ describe('Mock-Engine (Vertragsformat)', () => {
   it('bucht Bargeld und Bankkonto getrennt (ADR-023)', () => {
     const { s, p } = setup();
     expect(p.transactions[0]).toMatchObject({ account: 'CASH', reason: 'START_CAPITAL', amount: '200000' });
-    E.setStartCity(s, p, city('berlin').id);
+    E.setStartCity(s, p, 'berlin');
     E.trade(s, p, { cityId: city('berlin').id, commodityId: com('gras').id, side: 'BUY', quantity: 1 }, NOW);
     expect(p.transactions[0]).toMatchObject({ account: 'CASH', reason: 'TRADE_BUY' });
     // Clan-Gründung kostet Weißgeld (Bankkonto), Bargeld reicht nicht
@@ -238,7 +261,7 @@ describe('Mock-Engine (Vertragsformat)', () => {
     expect(p.cash).toBe(Number(offer.amount));
     expect(p.transactions[0]!.reason).toBe('EMERGENCY_LOAN');
     expect(() => E.takeLoan(s, p, NOW)).toThrow(/offenen Kredit/);
-    E.setStartCity(s, p, city('berlin').id);
+    E.setStartCity(s, p, 'berlin');
     const gras = com('gras');
     E.trade(s, p, { cityId: city('berlin').id, commodityId: gras.id, side: 'BUY', quantity: 10 }, NOW);
     E.trade(s, p, { cityId: city('berlin').id, commodityId: gras.id, side: 'SELL', quantity: 10 }, NOW);
@@ -248,7 +271,7 @@ describe('Mock-Engine (Vertragsformat)', () => {
 
   it('Vorschau = Order: Kosten, Aufteilung Bargeld/Bank, Grenzen und Preisabweichung (F-TRD-01..03)', () => {
     const { s, p } = setup();
-    E.setStartCity(s, p, city('berlin').id);
+    E.setStartCity(s, p, 'berlin');
     const k = com('kokain');
     const max = E.quote(s, p, 'berlin', { commodityId: k.id, side: 'BUY' });
     expect(max.total).toBeNull();
@@ -305,7 +328,7 @@ describe('Mock-Engine (Vertragsformat)', () => {
 
   it('zeigt die Kredithai-Tilgung schon in der Verkaufsvorschau (F-ML-10)', () => {
     const { s, p } = setup();
-    E.setStartCity(s, p, city('berlin').id);
+    E.setStartCity(s, p, 'berlin');
     const gras = com('gras');
     E.trade(s, p, { cityId: city('berlin').id, commodityId: gras.id, side: 'BUY', quantity: 20 }, NOW);
     p.cash = 0;
