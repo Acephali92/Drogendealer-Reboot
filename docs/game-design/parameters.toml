@@ -55,7 +55,7 @@ demand_wealth_exponent = 1.0      # β: reiche Städte konsumieren mehr
 
 [goods.gras]
 image = "goods/gras.webp"
-name = "Grünzeug"
+name = "Cannabis"
 realm = "earth"
 base_price = 1_000
 consumption = 0.020
@@ -66,7 +66,7 @@ heat = 0.5
 
 [goods.haschisch]
 image = "goods/haschisch.webp"
-name = "Krümelbrocken"
+name = "Haschisch"
 realm = "earth"
 base_price = 1_200
 consumption = 0.010
@@ -77,7 +77,7 @@ heat = 0.6
 
 [goods.pilze]
 image = "goods/pilze.webp"
-name = "Zauberschwammerl"
+name = "Psilocybin-Pilze"
 realm = "earth"
 base_price = 1_500
 consumption = 0.004
@@ -88,7 +88,7 @@ heat = 0.7
 
 [goods.speed]
 image = "goods/speed.webp"
-name = "Turboflocken"
+name = "Speed"
 realm = "earth"
 base_price = 2_000
 consumption = 0.008
@@ -99,7 +99,7 @@ heat = 1.0
 
 [goods.ecstasy]
 image = "goods/ecstasy.webp"
-name = "Grinsepillen"
+name = "Ecstasy"
 realm = "earth"
 base_price = 1_000
 consumption = 0.008
@@ -110,7 +110,7 @@ heat = 1.0
 
 [goods.lsd]
 image = "goods/lsd.webp"
-name = "Bunte Briefmarken"
+name = "LSD"
 realm = "earth"
 base_price = 1_500
 consumption = 0.003
@@ -121,7 +121,7 @@ heat = 1.0
 
 [goods.kokain]
 image = "goods/kokain.webp"
-name = "Schneegestöber"
+name = "Kokain"
 realm = "earth"
 base_price = 8_000
 consumption = 0.004
@@ -132,7 +132,7 @@ heat = 1.5
 
 [goods.heroin]
 image = "goods/heroin.webp"
-name = "Dämmerpulver"
+name = "Heroin"
 realm = "earth"
 base_price = 6_000
 consumption = 0.002
@@ -187,7 +187,7 @@ heat = 2.5
 
 # Marktereignisse (pro Stadt und Ware, höchstens eines gleichzeitig aktiv) ----
 [events.razzia]
-name = "Medienwirksame Razzia"
+name = "Razzia"
 probability = 0.0005              # pro Tick und Markt
 duration = 36                     # Ticks (6 h)
 stock_shock = 0.5                 # Bestand wird sofort halbiert
@@ -195,7 +195,7 @@ supply_mult = 0.5                 # Zielbestand während der Dauer
 demand_mult = 1.0
 
 [events.lieferung]
-name = "Container vom Laster gefallen"
+name = "Große Lieferung"
 probability = 0.0005
 duration = 36
 stock_shock = 2.0
@@ -203,7 +203,7 @@ supply_mult = 1.5
 demand_mult = 1.0
 
 [events.party]
-name = "Stadtfest mit Kontrollverlust"
+name = "Festival"
 probability = 0.0003
 duration = 72
 stock_shock = 1.0
@@ -212,12 +212,12 @@ demand_mult = 1.8
 
 # -----------------------------------------------------------------------------
 # Städte (Erde)
-# Anzeigenamen (name) sind fiktiv-satirisch (ADR-013); die Schlüssel bleiben technisch stabil.
+# Anzeigenamen (name) sind echte Bezeichnungen (ADR-025); die Schlüssel bleiben technisch stabil (ADR-021).
 # supply/demand: Multiplikatoren m_s / m_d je Ware, fehlend = 1.0 für Erdwaren.
 # Weltraumwaren sind nur dort handelbar, wo sie explizit in supply UND demand stehen.
 # -----------------------------------------------------------------------------
 [city.berlin]
-name = "Pleitenberg"
+name = "Berlin"
 pop = 3_700
 wealth = 1.0
 police = 0.55
@@ -227,7 +227,7 @@ supply = { speed = 1.5, ecstasy = 1.5 }
 demand = { speed = 1.4, ecstasy = 1.6 }
 
 [city.hamburg]
-name = "Schmuddelhafen"
+name = "Hamburg"
 pop = 1_850
 wealth = 1.2
 police = 0.65
@@ -237,7 +237,7 @@ supply = { kokain = 2.0, heroin = 1.5 }
 demand = {}
 
 [city.muenchen]
-name = "Protzingen"
+name = "München"
 pop = 1_500
 wealth = 1.6
 police = 0.8
@@ -247,7 +247,7 @@ supply = { kokain = 0.5, gras = 0.6, haschisch = 0.7 }
 demand = { kokain = 1.4 }
 
 [city.koeln]
-name = "Klüngelheim"
+name = "Köln"
 pop = 1_080
 wealth = 1.1
 police = 0.6
@@ -257,7 +257,7 @@ supply = {}
 demand = { gras = 1.3 }
 
 [city.frankfurt]
-name = "Bankfurt"
+name = "Frankfurt"
 pop = 770
 wealth = 1.5
 police = 0.7
@@ -267,7 +267,7 @@ supply = { heroin = 1.3, sternenstaub = 0.2, mondkristall = 0.2, marsmoos = 0.2,
 demand = { kokain = 1.5, sternenstaub = 1.0, mondkristall = 1.0, marsmoos = 1.0, nullgrav = 1.0 }
 
 [city.leipzig]
-name = "Plattenhausen"
+name = "Leipzig"
 pop = 620
 wealth = 0.8
 police = 0.5
@@ -277,7 +277,7 @@ supply = { speed = 2.5 }
 demand = {}
 
 [city.amsterdam]
-name = "Qualmsterdam"
+name = "Amsterdam"
 pop = 900
 wealth = 1.3
 police = 0.3
@@ -287,7 +287,7 @@ supply = { gras = 3.0, haschisch = 3.0, pilze = 3.0, ecstasy = 2.0 }
 demand = {}
 
 [city.rotterdam]
-name = "Containerdam"
+name = "Rotterdam"
 pop = 650
 wealth = 1.0
 police = 0.45
@@ -493,50 +493,50 @@ heat_attack = 15.0
 weapon_resale_rate = 0.5          # Rückkaufpreis für Waffen (Anteil des Kaufpreises)
 
 [weapons.messer]
-name = "Buttermesser deluxe"
+name = "Messer"
 image = "weapons/messer.webp"
 strength = 5
 price = 50_000
 [weapons.pistole]
-name = "Taschenkanone"
+name = "Pistole"
 image = "weapons/pistole.webp"
 strength = 20
 price = 300_000
 [weapons.mp]
-name = "Rattermaschine"
+name = "Maschinenpistole"
 image = "weapons/mp.webp"
 strength = 45
 price = 1_500_000
 [weapons.sturmgewehr]
-name = "Dauerfeuer 3000"
+name = "Sturmgewehr"
 image = "weapons/sturmgewehr.webp"
 strength = 80
 price = 4_000_000
 
 [armor.lederjacke]
-name = "Rockerjacke vom Flohmarkt"
+name = "Lederjacke"
 image = "armor/lederjacke.webp"
 strength = 5
 price = 30_000
 [armor.weste]
-name = "Kugelweste (gebraucht)"
+name = "Schutzweste"
 image = "armor/weste.webp"
 strength = 15
 price = 250_000
 [armor.plattenweste]
-name = "Panzerplatten-Kombi"
+name = "Plattenweste"
 image = "armor/plattenweste.webp"
 strength = 35
 price = 1_200_000
 
 [crew.schlaeger]
-name = "Schrankwand"
+name = "Schläger"
 image = "crew/schlaeger.webp"
 strength = 8
 hire = 100_000
 upkeep = 150                      # ct pro Tick
 [crew.profi]
-name = "Herr Meier vom Inkasso"
+name = "Profi"
 image = "crew/profi.webp"
 strength = 20
 hire = 500_000

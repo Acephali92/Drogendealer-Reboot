@@ -261,10 +261,10 @@ Stadt anwesend sein.
 
 **EX-CLN-02 – Schutzgeld pro Viertel**
 
-- Pleitenberg: $\lfloor 20 \cdot 1{,}0 \cdot \sqrt{3700} \rfloor =$ **1 216 ct/Tick** → **175 104 ct/Tag** (1 751 €)
-- Protzingen: $\lfloor 20 \cdot 1{,}6 \cdot \sqrt{1500} \rfloor =$ **1 239 ct/Tick** → **178 416 ct/Tag**
+- Berlin: $\lfloor 20 \cdot 1{,}0 \cdot \sqrt{3700} \rfloor =$ **1 216 ct/Tick** → **175 104 ct/Tag** (1 751 €)
+- München: $\lfloor 20 \cdot 1{,}6 \cdot \sqrt{1500} \rfloor =$ **1 239 ct/Tick** → **178 416 ct/Tag**
 
-Ein Clan mit allen vier Pleitenberger Vierteln verdient ≈ 7 000 €/Tag – vergleichbar mit einer gut laufenden
+Ein Clan mit allen vier Berliner Vierteln verdient ≈ 7 000 €/Tag – vergleichbar mit einer gut laufenden
 Handelsroute, aber dauerhaft umkämpft.
 
 **EX-CLN-03 – Kriegspunkte**

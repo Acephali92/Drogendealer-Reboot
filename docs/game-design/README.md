@@ -37,8 +37,8 @@ vollständig, wenn Dokument, `parameters.toml`, `verify.py` und die Beispielwert
 
 ## 1. Spielmodell
 
-- **Multiplayer-Browserspiel.** Alle Spieler eines Servers teilen sich die Märkte: Kauft ein Spieler Schneegestöber
-  in Containerdam, steigt der Preis für alle anderen.
+- **Multiplayer-Browserspiel.** Alle Spieler eines Servers teilen sich die Märkte: Kauft ein Spieler Kokain
+  in Rotterdam, steigt der Preis für alle anderen.
 - **Echtzeit-Ticks.** 1 Tick = `meta.tick_minutes` = 10 Minuten, 1 Tag = `meta.ticks_per_day` = 144 Ticks.
   Alle Raten in den Dokumenten gelten **pro Tick**, sofern nicht anders angegeben.
 - **Aktionen sind sofort, Zustände entwickeln sich pro Tick.** Ein Kauf verändert den Marktbestand sofort;
@@ -67,16 +67,21 @@ Daraus folgen **Pflicht-Erweiterungen** (Status in Klammern):
 Bereits umgesetzt gegen Ausnutzung bei wenigen Spielern: Beute-Tageslimit und Hehlerabschlag (F-CMB-05),
 Vermögensband mit 7-Tage-Höchstwert (F-CMB-06).
 
-### 1.2 Ton & Benennung (ADR-013)
+### 1.2 Ton & Benennung (ADR-013, ADR-025)
 
-- Satirisch-überzeichnet mit schwarzem Humor, Zielgruppe ab 18.
-- Städte, Figuren, Waren und Ereignisse tragen **fiktive Anzeigenamen** (`name` in `parameters.toml`),
-  z. B. Pleitenberg, Protzingen, Schneegestöber, „Container vom Laster gefallen“.
-- Keine realen Personen oder Marken, keine realistischen Details zu Herstellung oder Konsum, keine Verherrlichung.
-  Produktion ist nur als Ausstoß und Materialkostenanteil modelliert (F-RE-06).
-- **Schlüssel bleiben technisch stabil** (z. B. `city.berlin`, `goods.kokain`): Backend, Frontend und Simulation
-  greifen nur über Schlüssel zu, sichtbar ist ausschließlich `name`. Distanzen und Bevölkerungszahlen sind
-  Spielwerte und keine Aussage über reale Orte.
+- Zielgruppe ab 18. Der Ton darf schwarzhumorig sein; Jugendschutz gilt unverändert: keine Anleitungen und keine
+  realistischen Details zu Herstellung oder Konsum, keine Verherrlichung. Produktion ist nur als Ausstoß und
+  Materialkostenanteil modelliert (F-RE-06).
+- **Echte Namen (ADR-025):** Städte, Drogen, Waffen, Rüstung, Crew und Fahrzeuge tragen reale Bezeichnungen
+  (`name` in `parameters.toml`), z. B. Berlin, München, Kokain, Pistole. Ausgeschlossen sind **Markennamen**
+  (Fahrzeug- und Waffentypen statt Modellen oder Herstellern) und **reale Personen**.
+- **Fiktiv bleiben:** die Weltraum-Orte und -Waren, die Waschstufen und Firmen (fiktive Steueroasen nach ADR-023)
+  sowie NPC-Figuren.
+- **Reale Daten nur als Info:** Werte der Europäischen Drogenagentur (EUDA) oder der Big-Mac-Index werden mit Quelle
+  angezeigt, beeinflussen die Spielmechanik aber nicht. Distanzen, Bevölkerung, Preise und Polizei in
+  `parameters.toml` sind Spielwerte.
+- **Schlüssel bleiben technisch stabil** (z. B. `city.berlin`, `goods.kokain`, ADR-021): Backend, Frontend und
+  Simulation greifen nur über Schlüssel zu, sichtbar ist ausschließlich `name`.
 
 ## 2. Zahlen- und Rundungskonventionen
 
@@ -202,7 +207,7 @@ NW = \text{Schwarzgeld} + \text{Weißgeld} + \text{Sachwerte} + \sum_i q_i \cdot
 
 **EX-GLB-02 – Nettovermögen**
 
-Schwarzgeld 5 000 €, Weißgeld 20 000 €, Kleinwagen + Transporter (33 000 €), 40 Schneegestöber, Clankasse 300 000 €
+Schwarzgeld 5 000 €, Weißgeld 20 000 €, Kleinwagen + Transporter (33 000 €), 40 Kokain, Clankasse 300 000 €
 bei 12 Mitgliedern:
 $500\,000 + 2\,000\,000 + 3\,300\,000 + 40 \cdot 8\,000 + 30\,000\,000/12 =$ **8 620 000 ct** (86 200 €).
 

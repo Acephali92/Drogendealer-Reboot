@@ -33623,19 +33623,19 @@
     "armor": {
       "lederjacke": {
         "image": "armor/lederjacke.webp",
-        "name": "Rockerjacke vom Flohmarkt",
+        "name": "Lederjacke",
         "price": 30000,
         "strength": 5
       },
       "plattenweste": {
         "image": "armor/plattenweste.webp",
-        "name": "Panzerplatten-Kombi",
+        "name": "Plattenweste",
         "price": 1200000,
         "strength": 35
       },
       "weste": {
         "image": "armor/weste.webp",
-        "name": "Kugelweste (gebraucht)",
+        "name": "Schutzweste",
         "price": 250000,
         "strength": 15
       }
@@ -33833,7 +33833,7 @@
       "amsterdam": {
         "demand": {},
         "fuel_price": 200,
-        "name": "Qualmsterdam",
+        "name": "Amsterdam",
         "police": 0.3,
         "pop": 900,
         "spaceport": false,
@@ -33851,7 +33851,7 @@
           "speed": 1.4
         },
         "fuel_price": 185,
-        "name": "Pleitenberg",
+        "name": "Berlin",
         "police": 0.55,
         "pop": 3700,
         "spaceport": false,
@@ -33870,7 +33870,7 @@
           "sternenstaub": 1.0
         },
         "fuel_price": 185,
-        "name": "Bankfurt",
+        "name": "Frankfurt",
         "police": 0.7,
         "pop": 770,
         "spaceport": true,
@@ -33886,7 +33886,7 @@
       "hamburg": {
         "demand": {},
         "fuel_price": 185,
-        "name": "Schmuddelhafen",
+        "name": "Hamburg",
         "police": 0.65,
         "pop": 1850,
         "spaceport": false,
@@ -33901,7 +33901,7 @@
           "gras": 1.3
         },
         "fuel_price": 185,
-        "name": "Klüngelheim",
+        "name": "Köln",
         "police": 0.6,
         "pop": 1080,
         "spaceport": false,
@@ -33911,7 +33911,7 @@
       "leipzig": {
         "demand": {},
         "fuel_price": 180,
-        "name": "Plattenhausen",
+        "name": "Leipzig",
         "police": 0.5,
         "pop": 620,
         "spaceport": false,
@@ -33925,7 +33925,7 @@
           "kokain": 1.4
         },
         "fuel_price": 190,
-        "name": "Protzingen",
+        "name": "München",
         "police": 0.8,
         "pop": 1500,
         "spaceport": false,
@@ -33939,7 +33939,7 @@
       "rotterdam": {
         "demand": {},
         "fuel_price": 200,
-        "name": "Containerdam",
+        "name": "Rotterdam",
         "police": 0.45,
         "pop": 650,
         "spaceport": false,
@@ -34034,14 +34034,14 @@
       "profi": {
         "hire": 500000,
         "image": "crew/profi.webp",
-        "name": "Herr Meier vom Inkasso",
+        "name": "Profi",
         "strength": 20,
         "upkeep": 400
       },
       "schlaeger": {
         "hire": 100000,
         "image": "crew/schlaeger.webp",
-        "name": "Schrankwand",
+        "name": "Schläger",
         "strength": 8,
         "upkeep": 150
       }
@@ -34090,7 +34090,7 @@
       "lieferung": {
         "demand_mult": 1.0,
         "duration": 36,
-        "name": "Container vom Laster gefallen",
+        "name": "Große Lieferung",
         "probability": 0.0005,
         "stock_shock": 2.0,
         "supply_mult": 1.5
@@ -34098,7 +34098,7 @@
       "party": {
         "demand_mult": 1.8,
         "duration": 72,
-        "name": "Stadtfest mit Kontrollverlust",
+        "name": "Festival",
         "probability": 0.0003,
         "stock_shock": 1.0,
         "supply_mult": 1.0
@@ -34106,7 +34106,7 @@
       "razzia": {
         "demand_mult": 1.0,
         "duration": 36,
-        "name": "Medienwirksame Razzia",
+        "name": "Razzia",
         "probability": 0.0005,
         "stock_shock": 0.5,
         "supply_mult": 0.5
@@ -34118,7 +34118,7 @@
         "consumption": 0.008,
         "heat": 1.0,
         "image": "goods/ecstasy.webp",
-        "name": "Grinsepillen",
+        "name": "Ecstasy",
         "realm": "earth",
         "spoil_rate": 0.0,
         "volatility": 0.02,
@@ -34129,7 +34129,7 @@
         "consumption": 0.02,
         "heat": 0.5,
         "image": "goods/gras.webp",
-        "name": "Grünzeug",
+        "name": "Cannabis",
         "realm": "earth",
         "spoil_rate": 0.0001,
         "volatility": 0.015,
@@ -34140,7 +34140,7 @@
         "consumption": 0.01,
         "heat": 0.6,
         "image": "goods/haschisch.webp",
-        "name": "Krümelbrocken",
+        "name": "Haschisch",
         "realm": "earth",
         "spoil_rate": 0.0,
         "volatility": 0.015,
@@ -34151,7 +34151,7 @@
         "consumption": 0.002,
         "heat": 2.0,
         "image": "goods/heroin.webp",
-        "name": "Dämmerpulver",
+        "name": "Heroin",
         "realm": "earth",
         "spoil_rate": 0.0,
         "volatility": 0.025,
@@ -34162,7 +34162,7 @@
         "consumption": 0.004,
         "heat": 1.5,
         "image": "goods/kokain.webp",
-        "name": "Schneegestöber",
+        "name": "Kokain",
         "realm": "earth",
         "spoil_rate": 0.0,
         "volatility": 0.02,
@@ -34173,7 +34173,7 @@
         "consumption": 0.003,
         "heat": 1.0,
         "image": "goods/lsd.webp",
-        "name": "Bunte Briefmarken",
+        "name": "LSD",
         "realm": "earth",
         "spoil_rate": 0.0,
         "volatility": 0.025,
@@ -34217,7 +34217,7 @@
         "consumption": 0.004,
         "heat": 0.7,
         "image": "goods/pilze.webp",
-        "name": "Zauberschwammerl",
+        "name": "Psilocybin-Pilze",
         "realm": "earth",
         "spoil_rate": 0.002,
         "volatility": 0.02,
@@ -34228,7 +34228,7 @@
         "consumption": 0.008,
         "heat": 1.0,
         "image": "goods/speed.webp",
-        "name": "Turboflocken",
+        "name": "Speed",
         "realm": "earth",
         "spoil_rate": 0.0,
         "volatility": 0.02,
@@ -34638,25 +34638,25 @@
     "weapons": {
       "messer": {
         "image": "weapons/messer.webp",
-        "name": "Buttermesser deluxe",
+        "name": "Messer",
         "price": 50000,
         "strength": 5
       },
       "mp": {
         "image": "weapons/mp.webp",
-        "name": "Rattermaschine",
+        "name": "Maschinenpistole",
         "price": 1500000,
         "strength": 45
       },
       "pistole": {
         "image": "weapons/pistole.webp",
-        "name": "Taschenkanone",
+        "name": "Pistole",
         "price": 300000,
         "strength": 20
       },
       "sturmgewehr": {
         "image": "weapons/sturmgewehr.webp",
-        "name": "Dauerfeuer 3000",
+        "name": "Sturmgewehr",
         "price": 4000000,
         "strength": 80
       }
@@ -35241,7 +35241,7 @@
     }
   ],
   "sources": {
-    "parameters.toml": "c2cd5e00348549311ba0bc35fede414477af92640208c9966ecb2168d8b4570d",
+    "parameters.toml": "d8b9e1d01b856f0e91ed8028633b3005de28b778f4cb680e201d2832188a7391",
     "verify.py": "1eb4ca9eac0e7cbe891de2ca3d2a9a57dab5a64ff9cc013cf89caee8848eaf25"
   }
 }
