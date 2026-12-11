@@ -3,9 +3,9 @@
 Echtzeit-Mehrspieler-Browsergame mit dauerhafter Welt in echten europäischen Städten: Handel, Reisen, Geldwäsche, Kampf und Clans. Für Erwachsene (ab 18).
 
 **Status (Meilenstein M3 – erstes echtes Spiel):**
-- **Das Spiel ist mit dem echten Server spielbar:** Konto anlegen, Startstadt wählen, Waren kaufen und verkaufen, reisen mit Polizeikontrolle (bestechen oder kooperieren), Geld waschen, Kredithai, Kontobuch. Die Märkte bewegen sich alle 10 Minuten, Reisen dauern echte Zeit (z. B. Berlin–München mit der Bahn etwa 5 Stunden).
+- **Das Spiel ist mit dem echten Server spielbar:** Konto anlegen, Startstadt wählen, Waren kaufen und verkaufen, reisen mit Polizeikontrolle (bestechen oder kooperieren), Geld waschen, Kredithai, Kontobuch. Die Märkte bewegen sich alle 10 Minuten, Reisen dauern echte Zeit (mit der Bahn je nach Strecke etwa 1 bis 5 Stunden).
 - **In Arbeit:** echte Namen statt der satirischen (z. B. Berlin statt „Pleitenberg“), acht neue Städte (Mailand, Paris, Wien, Barcelona, Antwerpen, Prag, Lissabon, Kopenhagen), echte Großevents und reale Fakten (ADR-025).
-- **Noch nicht spielbar:** Kampf, Clans, Immobilien und Ranglisten mit echten Daten.
+- **Noch nicht im echten Backend:** Fahrzeuge und Waffen kaufen, Kampf, Clans und Immobilien. In Test A sind sie simuliert schon zu sehen.
 
 ---
 
@@ -130,7 +130,13 @@ Hier läuft alles über den echten Server und die echte Datenbank: Preise, Reise
    ```
 
 **Gut zu wissen:**
-- **Echte Zeit:** Ein Spieltakt dauert 10 Minuten. Reisen dauern je nach Strecke Stunden; du kannst den Browser schließen und später weiterspielen. Läuft der Server zwischendurch nicht, holt er die verpassten Takte beim nächsten Start nach.
+- **Hat die Umstellung geklappt?** Im simulierten Modus steht in der Seitenleiste „DEMO-DATEN“. Im echten Spiel fehlt dieses Kennzeichen.
+- **Modus wechseln:** `VITE_USE_MOCKS` wird beim Start festgelegt. Nach einem Wechsel die Oberfläche mit Strg + C beenden und neu starten; Neuladen der Seite reicht nicht.
+- **Konten aus Test A gibt es hier nicht.** Warst du vorher im simulierten Modus, landest du auf der Anmeldeseite und registrierst dich neu. Am saubersten geht das in einem privaten Browserfenster.
+- **Echte Zeit:** Ein Spieltakt dauert 10 Minuten; erst dann ändern sich die Preise. Bahnreisen dauern je nach Strecke etwa 1 bis 5 Stunden. Du kannst den Browser schließen und später weiterspielen. Läuft der Server zwischendurch nicht, holt er die verpassten Takte beim nächsten Start nach.
+- **Polizeikontrollen sind selten**, wenn du wenig Ware dabeihast. Um sie gezielt zu sehen, braucht es Geduld oder den Zeitraffer für Entwickler, der gerade entsteht.
+- **Noch nicht im echten Backend:** Fahrzeuge und Waffen kaufen sowie Clans. Die Seiten laden, die Knöpfe melden aber „Nicht gefunden“. Deshalb reist du im echten Spiel nur mit der **Bahn** (Rucksack mit 60 Volumeneinheiten).
+- **Die Welt ist noch leer:** Es gibt keine Mitspieler und keine Bots. Wenig Einträge im Ticker, kurze Ranglisten und „1 Spieler online“ sind normal.
 - **Neu anfangen:** Einfach ein weiteres Konto mit anderem Namen anlegen.
 - Mit `VITE_USE_MOCKS=hybrid` statt `off` laufen nur Registrierung und Login über den Server, das Spiel selbst ist simuliert (wie Test A).
 
@@ -282,6 +288,8 @@ Bilder für Waren, Fahrzeuge, Waffen und mehr gehören nach [`frontend/public/im
 | `docker compose` unbekannt | Docker Desktop installieren bzw. aktualisieren. |
 | `Invalid environment configuration: DATABASE_URL …` | `backend/.env` fehlt: Schritt C4 ausführen. |
 | Test B: „Login fehlgeschlagen“, Fehler beim Registrieren oder leere Seiten | Läuft der Server aus Test C noch? Im ersten Terminal muss `npm run dev` im Ordner `backend` laufen. |
+| Test B: Knopf meldet „Nicht gefunden“ (Fahrzeuge, Waffen, Clans) | Erwartet: Diese Funktionen gibt es im echten Backend noch nicht, nur im simulierten Test A. |
+| Test B: Ich bin plötzlich abgemeldet oder sehe noch Demo-Daten | Oberfläche nach dem Umstellen auf `off` neu starten und in einem privaten Fenster neu registrieren. |
 | Test B: Kaufen oder Waschen geht nicht, Meldung „unterwegs“ | Während einer Reise sind Handel, Geldwäsche und Kredithai gesperrt. Warte die Ankunft ab (Countdown auf der Reiseseite). |
 | Registrieren-Knopf reagiert nicht | Die Altersbestätigung (ab 18) anhaken und ein Passwort mit mindestens 8 Zeichen wählen. |
 | `INVALID_ACCESS_TOKEN` bei curl-Befehlen | Der Token ist abgelaufen (15 Minuten): neu anmelden (Test C, Schritt 9) und den neuen Token einsetzen. |
