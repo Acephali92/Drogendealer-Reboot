@@ -1,0 +1,174 @@
+{
+  "source": "Eurostat, Population on 1 January by age groups and sex – cities and greater cities (urb_cpop1)",
+  "url": "https://ec.europa.eu/eurostat/databrowser/view/urb_cpop1/default/table",
+  "license": "Wiederverwendung mit Quellenangabe erlaubt (Eurostat-Copyright, Beschluss 2011/833/EU)",
+  "license_url": "https://ec.europa.eu/eurostat/web/main/help/copyright-notice",
+  "attribution": "Quelle: Eurostat (urb_cpop1), Auszug durch das Projekt",
+  "retrieved": "2026-12-11",
+  "raw_sha256": "bf0c218cecb73642d700c1c65d255312842883120ff202d6050e2784e0f8fa31",
+  "notes": "Einwohner am 1. Januar, Indikator DE1001V, jeweils neuestes verfügbares Jahr ab 2018. Abgrenzung je nach Stadt verschieden: Stadtgrenze oder 'greater city' (siehe eurostat_label), die Werte sind deshalb nur bedingt vergleichbar. Für Wien (urb_cpop1 bis 2014) und Kopenhagen (bis 2013) stammt der Wert aus der NUTS-3-Region in demo_r_pjanaggr3 (Wien = Stadt; Byen København = Kernstadt mit Nachbargemeinden).",
+  "game_mechanics": false,
+  "updated_at_source": "2026-11-12T23:00:00+0100",
+  "data": {
+    "berlin": {
+      "name": "Berlin",
+      "country": "DE",
+      "provisional_key": false,
+      "population": 3685265,
+      "year": 2025,
+      "eurostat_dataset": "urb_cpop1",
+      "eurostat_code": "DE001C",
+      "eurostat_label": "Berlin"
+    },
+    "hamburg": {
+      "name": "Hamburg",
+      "country": "DE",
+      "provisional_key": false,
+      "population": 1862565,
+      "year": 2025,
+      "eurostat_dataset": "urb_cpop1",
+      "eurostat_code": "DE002C",
+      "eurostat_label": "Hamburg"
+    },
+    "muenchen": {
+      "name": "München",
+      "country": "DE",
+      "provisional_key": false,
+      "population": 1505005,
+      "year": 2025,
+      "eurostat_dataset": "urb_cpop1",
+      "eurostat_code": "DE003C",
+      "eurostat_label": "München"
+    },
+    "koeln": {
+      "name": "Köln",
+      "country": "DE",
+      "provisional_key": false,
+      "population": 1024621,
+      "year": 2025,
+      "eurostat_dataset": "urb_cpop1",
+      "eurostat_code": "DE004C",
+      "eurostat_label": "Köln"
+    },
+    "frankfurt": {
+      "name": "Frankfurt am Main",
+      "country": "DE",
+      "provisional_key": false,
+      "population": 756021,
+      "year": 2025,
+      "eurostat_dataset": "urb_cpop1",
+      "eurostat_code": "DE005C",
+      "eurostat_label": "Frankfurt am Main"
+    },
+    "leipzig": {
+      "name": "Leipzig",
+      "country": "DE",
+      "provisional_key": false,
+      "population": 611850,
+      "year": 2025,
+      "eurostat_dataset": "urb_cpop1",
+      "eurostat_code": "DE008C",
+      "eurostat_label": "Leipzig"
+    },
+    "amsterdam": {
+      "name": "Amsterdam",
+      "country": "NL",
+      "provisional_key": false,
+      "population": 1073736,
+      "year": 2024,
+      "eurostat_dataset": "urb_cpop1",
+      "eurostat_code": "NL001C",
+      "eurostat_label": "Amsterdam (greater city)"
+    },
+    "rotterdam": {
+      "name": "Rotterdam",
+      "country": "NL",
+      "provisional_key": false,
+      "population": 1274944,
+      "year": 2024,
+      "eurostat_dataset": "urb_cpop1",
+      "eurostat_code": "NL037C",
+      "eurostat_label": "Rotterdam (greater city)"
+    },
+    "mailand": {
+      "name": "Mailand",
+      "country": "IT",
+      "provisional_key": true,
+      "population": 3565055,
+      "year": 2025,
+      "eurostat_dataset": "urb_cpop1",
+      "eurostat_code": "IT002C",
+      "eurostat_label": "Milano (greater city)"
+    },
+    "paris": {
+      "name": "Paris",
+      "country": "FR",
+      "provisional_key": true,
+      "population": 10159710,
+      "year": 2023,
+      "eurostat_dataset": "urb_cpop1",
+      "eurostat_code": "FR001C",
+      "eurostat_label": "Paris (greater city)"
+    },
+    "wien": {
+      "name": "Wien",
+      "country": "AT",
+      "provisional_key": true,
+      "population": 2028289,
+      "year": 2025,
+      "eurostat_dataset": "demo_r_pjanaggr3",
+      "eurostat_code": "AT130",
+      "eurostat_label": "NUTS 3 AT130 Wien"
+    },
+    "barcelona": {
+      "name": "Barcelona",
+      "country": "ES",
+      "provisional_key": true,
+      "population": 2658830,
+      "year": 2024,
+      "eurostat_dataset": "urb_cpop1",
+      "eurostat_code": "ES002C",
+      "eurostat_label": "Barcelona (greater city)"
+    },
+    "antwerpen": {
+      "name": "Antwerpen",
+      "country": "BE",
+      "provisional_key": true,
+      "population": 554407,
+      "year": 2025,
+      "eurostat_dataset": "urb_cpop1",
+      "eurostat_code": "BE002C",
+      "eurostat_label": "Antwerpen (greater city)"
+    },
+    "prag": {
+      "name": "Prag",
+      "country": "CZ",
+      "provisional_key": true,
+      "population": 1275406,
+      "year": 2022,
+      "eurostat_dataset": "urb_cpop1",
+      "eurostat_code": "CZ001C",
+      "eurostat_label": "Praha"
+    },
+    "lissabon": {
+      "name": "Lissabon",
+      "country": "PT",
+      "provisional_key": true,
+      "population": 1965363,
+      "year": 2025,
+      "eurostat_dataset": "urb_cpop1",
+      "eurostat_code": "PT001C",
+      "eurostat_label": "Lisboa (greater city)"
+    },
+    "kopenhagen": {
+      "name": "Kopenhagen",
+      "country": "DK",
+      "provisional_key": true,
+      "population": 831423,
+      "year": 2025,
+      "eurostat_dataset": "demo_r_pjanaggr3",
+      "eurostat_code": "DK011",
+      "eurostat_label": "NUTS 3 DK011 Byen København"
+    }
+  }
+}

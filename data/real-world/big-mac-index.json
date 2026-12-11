@@ -1,0 +1,73 @@
+{
+  "source": "The Economist, Big Mac index",
+  "url": "https://github.com/TheEconomist/big-mac-data",
+  "license": "CC BY 4.0 (Daten von The Economist); Software MIT",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "Quelle: The Economist, Big-Mac-Index (CC BY 4.0), Auszug und Rundung durch das Projekt",
+  "retrieved": "2026-12-11",
+  "raw_sha256": "faf0bc0dd4e01b15d6c647c6229dbba0d992f073dc7bbbe9bd37a89d3cf85789",
+  "notes": "Neuester Stand je Land. Euro-Länder stehen im Index nur als 'Euro area'. Übernommen sind nur von The Economist erzeugte Werte (dollar_price = Big-Mac-Preis in US-Dollar, eur_raw_valuation = Über-/Unterbewertung gegenüber dem Euro). Lokalpreise und Wechselkurse sind Drittdaten und fehlen bewusst.",
+  "game_mechanics": false,
+  "data": {
+    "AT": {
+      "index_entity": "Euro area",
+      "date": "2026-07-01",
+      "dollar_price": 7.08,
+      "eur_raw_valuation": 0.0
+    },
+    "BE": {
+      "index_entity": "Euro area",
+      "date": "2026-07-01",
+      "dollar_price": 7.08,
+      "eur_raw_valuation": 0.0
+    },
+    "CZ": {
+      "index_entity": "Czech Republic",
+      "date": "2026-07-01",
+      "dollar_price": 5.43,
+      "eur_raw_valuation": -0.2324
+    },
+    "DE": {
+      "index_entity": "Euro area",
+      "date": "2026-07-01",
+      "dollar_price": 7.08,
+      "eur_raw_valuation": 0.0
+    },
+    "DK": {
+      "index_entity": "Denmark",
+      "date": "2026-07-01",
+      "dollar_price": 7.04,
+      "eur_raw_valuation": -0.0059
+    },
+    "ES": {
+      "index_entity": "Euro area",
+      "date": "2026-07-01",
+      "dollar_price": 7.08,
+      "eur_raw_valuation": 0.0
+    },
+    "FR": {
+      "index_entity": "Euro area",
+      "date": "2026-07-01",
+      "dollar_price": 7.08,
+      "eur_raw_valuation": 0.0
+    },
+    "IT": {
+      "index_entity": "Euro area",
+      "date": "2026-07-01",
+      "dollar_price": 7.08,
+      "eur_raw_valuation": 0.0
+    },
+    "NL": {
+      "index_entity": "Euro area",
+      "date": "2026-07-01",
+      "dollar_price": 7.08,
+      "eur_raw_valuation": 0.0
+    },
+    "PT": {
+      "index_entity": "Euro area",
+      "date": "2026-07-01",
+      "dollar_price": 7.08,
+      "eur_raw_valuation": 0.0
+    }
+  }
+}
