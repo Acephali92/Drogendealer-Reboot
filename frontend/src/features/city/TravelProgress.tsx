@@ -26,7 +26,7 @@ function ControlPanel({ control }: { control: TravelControl }) {
         if (o === 'BRIBED')
           toast.success(
             t('travel.control.bribed'),
-            t('travel.control.paid', { amount: formatMoney(r.control.bribePaid ?? '0') }),
+            t('travel.control.paid', { amount: formatMoney(r.control.bribePaid) }),
           );
         else
           toast.error(

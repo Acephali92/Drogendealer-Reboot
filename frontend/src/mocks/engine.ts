@@ -108,7 +108,7 @@ interface PlayerRow {
       bribeChance: number;
       /** für die Ankunfts-Meldung (TD-027) */
       bribePaid?: string | null;
-      confiscated?: { cash: string; goods: { commodity: string; quantity: number }[] } | null;
+      confiscated?: { cash: string; goods: Record<string, number> } | null;
     } | null;
   } | null;
   notifications: C.NotificationDto[];
@@ -1359,9 +1359,8 @@ function progressTravel(s: MockState, p: PlayerRow, now: number) {
 }
 
 function confiscate(s: MockState, p: PlayerRow, now: number) {
-  const goods = Object.entries(p.inventory)
-    .filter(([, r]) => r.q > 0)
-    .map(([id, r]) => ({ commodity: comSeed.get(id)!.slug, quantity: r.q }));
+  const goods: Record<string, number> = {};
+  for (const [id, r] of Object.entries(p.inventory)) if (r.q > 0) goods[comSeed.get(id)!.slug] = r.q;
   p.inventory = {};
   const cash = p.cash;
   if (cash > 0) book(s, p, 'CASH', -cash, 'CONFISCATION', now);
@@ -1395,9 +1394,9 @@ function resolveControl(
     confiscated = confiscate(s, p, now);
   }
   c.resolvedAt = now;
-  c.bribePaid = bribePaid === null ? null : String(bribePaid);
+  c.bribePaid = String(bribePaid ?? 0);
   c.confiscated = confiscated;
-  return { outcome: c.outcome!, bribePaid: bribePaid === null ? null : String(bribePaid), confiscated };
+  return { outcome: c.outcome!, bribePaid: String(bribePaid ?? 0), confiscated };
 }
 
 /** POST /travel/control { decision } */

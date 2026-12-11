@@ -267,8 +267,10 @@ export interface TravelDto {
 export interface ControlResultDto {
   control: {
     outcome: ControlOutcomeDto;
-    bribePaid: Cents | null;
-    confiscated: { cash: Cents; goods: { commodity: string; quantity: number }[] | number } | null;
+    /** Cent-String, "0" ohne Bestechung */
+    bribePaid: Cents;
+    /** goods: Menge je Waren-Slug, z. B. { "lsd": 3 } (wie im Backend) */
+    confiscated: { cash: Cents; goods: Record<string, number> } | null;
   };
   travel: TravelDto | null;
 }

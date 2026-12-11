@@ -146,7 +146,7 @@ describe('Mock-Engine (Vertragsformat)', () => {
       data: {
         link: '/reisen',
         outcome: 'COOPERATED',
-        bribePaid: null,
+        bribePaid: '0',
         confiscated: { cash: r.control.confiscated!.cash },
       },
     });
