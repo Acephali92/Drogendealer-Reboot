@@ -1783,7 +1783,7 @@ export function loanSharkDto(p: PlayerRow): C.LoanSharkDto {
 export function takeLoan(s: MockState, p: PlayerRow, now = Date.now()) {
   if (p.travel) fail(409, 'PLAYER_BUSY', 'Der Kredithai leiht nur in der Stadt.');
   if (p.loan) fail(409, 'LOAN_ALREADY_OPEN', 'Du hast schon einen offenen Kredit.');
-  if (!loanSharkDto(p).eligible) fail(409, 'LOAN_NOT_ELIGIBLE', 'Onkel Klaus leiht dir nichts.');
+  if (!loanSharkDto(p).eligible) fail(409, 'LOAN_NOT_ELIGIBLE', `${LOAN_SHARK.name} leiht dir nichts.`);
   const repayTotal = Math.round(LOAN_SHARK.amount * LOAN_SHARK.repayFactor);
   p.loan = { principal: LOAN_SHARK.amount, repayTotal, outstanding: repayTotal, openedTick: mockTick(now) };
   book(s, p, 'CASH', LOAN_SHARK.amount, 'EMERGENCY_LOAN', now);
@@ -1803,7 +1803,7 @@ function repayLoan(s: MockState, p: PlayerRow, revenue: number, now: number) {
       p,
       'LOAN_REPAID',
       'Kredit abbezahlt',
-      'Onkel Klaus ist zufrieden. Vorerst.',
+      `${LOAN_SHARK.name} ist zufrieden. Vorerst.`,
       { link: '/geldwaesche' },
       now,
     );
