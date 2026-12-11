@@ -2,10 +2,10 @@
 
 Satirisches Echtzeit-Mehrspieler-Browsergame mit dauerhafter Welt: Handel, Reisen, Geldwäsche, Kampf und Clans. Für Erwachsene (ab 18).
 
-**Status (Meilenstein M1 – Wirtschaftskern):**
-- Die **Spieloberfläche** ist komplett durchspielbar, vorerst mit simulierten Spieldaten.
-- Das **Backend** legt echte Konten an, bucht 2.000 € Startkapital und kennt alle 12 Städte, Waren und Fahrzeuge aus den Spielregeln. Die Preis- und Handelsformeln sind fertig.
-- **Noch nicht im Backend:** Spielaktionen (Kaufen, Verkaufen, Reisen, Waschen) und der Markt-Takt. Deshalb sind die Märkte im echten Backend noch leer.
+**Status (Meilenstein M1/M2 – Wirtschaftskern und Reisen):**
+- Die **Spieloberfläche** ist komplett durchspielbar, inklusive Geldwäsche und Kredithai, vorerst mit simulierten Spieldaten.
+- Das **Backend** kann inzwischen fast alles, was das Spiel ausmacht: Konten mit 2.000 € Startkapital, Märkte mit Preisen, die sich alle 10 Minuten bewegen, Kaufen und Verkaufen, Reisen mit Polizeikontrollen, Geldwäsche und Kredithai. Jede Geldbewegung steht nachvollziehbar im Kontobuch.
+- **Noch offen:** Ein neues Konto bekommt im echten Backend noch **keine Startstadt**. Deshalb kannst du mit einem echten Konto bisher nur Geld waschen, aber noch nicht handeln oder reisen. Die Oberfläche wird gerade ans echte Backend angeschlossen (T-301 bis T-303).
 
 ---
 
@@ -13,9 +13,9 @@ Satirisches Echtzeit-Mehrspieler-Browsergame mit dauerhafter Welt: Handel, Reise
 
 | Test | Was du siehst | Dauer | Voraussetzungen |
 |------|---------------|-------|-----------------|
-| **A – Spieloberfläche** (empfohlen) | Das ganze Spiel im Browser, alle Daten simuliert: Registrieren, Startstadt, Handel, Reisen (Bahn oder Fahrzeug), Inventar, Bargeld und Bankkonto getrennt, Clans, Ranglisten | ca. 3 Minuten | Node.js |
+| **A – Spieloberfläche** (empfohlen) | Das ganze Spiel im Browser, alle Daten simuliert: Registrieren, Startstadt, Handel, Reisen (Bahn oder Fahrzeug), Geldwäsche und Kredithai, Inventar, Clans, Ranglisten | ca. 3 Minuten | Node.js |
 | **B – Spieloberfläche mit echtem Konto** | Wie A, aber Registrierung und Login laufen über den echten Server und die echte Datenbank | ca. 10 Minuten | Node.js, Docker |
-| **C – Backend allein** | Der echte Server ohne Oberfläche: Konto anlegen, Startkapital, Städte und Waren abrufen | ca. 10 Minuten | Node.js, Docker |
+| **C – Backend allein** | Der echte Server ohne Oberfläche: Konto anlegen, echte Marktpreise abrufen, Geld waschen und das Kontobuch ansehen | ca. 10 Minuten | Node.js, Docker |
 | **D – Automatische Tests** | Alle Prüfungen, die GitHub bei jeder Änderung ausführt | ca. 5 Minuten | Node.js, Docker, Python 3 |
 
 ---
@@ -72,7 +72,8 @@ Alle folgenden Befehle starten im Projektordner.
 5. So spielst du einmal durch:
    1. Auf **„Jetzt einsteigen“** klicken und ein Konto anlegen. E-Mail und Name sind frei wählbar, das Passwort braucht mindestens 8 Zeichen. Die Altersbestätigung (ab 18) muss angehakt sein.
    2. Eine **Startstadt** wählen.
-   3. Über das Menü **Handel**, **Reisen**, **Inventar**, **Fahrzeuge**, **Waffen**, **Clans** und **Ranglisten** ausprobieren.
+   3. Über das Menü **Handel**, **Reisen**, **Geldwäsche**, **Inventar**, **Fahrzeuge**, **Waffen**, **Clans** und **Ranglisten** ausprobieren.
+   4. Auf der Seite **Geldwäsche** Bargeld waschen: Anfangs geht nur Glücksspiel, mit stark schwankendem Kurs. Höhere Stufen schalten sich mit dem Finanzen-Level frei. Dort findest du auch den Kredithai.
 
 6. Beenden: im Terminal **Strg + C** drücken.
 
@@ -81,7 +82,7 @@ Alle folgenden Befehle starten im Projektordner.
 - Der Laderaum wird in **Volumeneinheiten** angezeigt, bei Reisen wählst du zwischen **Bahn** und **eigenem Fahrzeug**.
 - Städte, Waren, Waffen und Fahrzeuge tragen die **satirischen Namen** aus den Spielregeln. Bilder zeigt das Spiel, sobald welche hochgeladen sind (siehe [Bilder einstellen](#bilder-einstellen)), sonst Platzhalter.
 
-**Gut zu wissen:** Alle Daten werden nur im Browser simuliert. Nach dem Neuladen der Seite ist alles weg. Preise im Handel sind vorerst Richtpreise; die echten Kauf- und Verkaufspreise kommen mit dem Handel im Backend.
+**Gut zu wissen:** Alle Daten werden nur im Browser simuliert. Nach dem Neuladen der Seite ist alles weg. Reisezeiten sind im Test stark verkürzt. Polizeikontrollen und Kurse sind simuliert und folgen noch nicht exakt den Spielregeln. Die echten Regeln laufen im Backend (Test C).
 
 ---
 
@@ -181,20 +182,49 @@ Hier laufen Registrierung und Login über den echten Server. Die Spielaktionen s
    curl -X POST http://localhost:3000/api/v1/auth/register -H "Content-Type: application/json" -d "{\"email\":\"test@example.org\",\"username\":\"Testspieler\",\"password\":\"geheim12345\",\"ageConfirmed\":true}"
    ```
 
-   Die Antwort enthält einen `accessToken`. Mit ihm (Header `Authorization: Bearer <accessToken>`) kannst du z. B. abrufen:
-   - `GET /api/v1/players/me`: dein Spieler mit `"cash": "200000"`, also 2.000,00 € Startkapital (Geld immer in Cent), und `"bank": "0"`
-   - `GET /api/v1/cities`: die 12 Städte mit ihren satirischen Namen (z. B. „Pleitenberg“, „Bankfurt“)
-   - `GET /api/v1/vehicle-types` und `GET /api/v1/equipment-types`: Fahrzeuge und Ausrüstung samt Bildpfad
+   Die Antwort enthält einen langen `accessToken`. Kopiere ihn (ohne Anführungszeichen) und setze ihn in den folgenden Befehlen statt `TOKEN` ein. Er gilt 15 Minuten; danach meldest du dich neu an:
 
-   Alle Endpunkte stehen in [`docs/api/API-CONTRACT.md`](docs/api/API-CONTRACT.md).
+   ```bash
+   curl -X POST http://localhost:3000/api/v1/auth/login -H "Content-Type: application/json" -d "{\"login\":\"Testspieler\",\"password\":\"geheim12345\"}"
+   ```
 
-10. Beenden: im ersten Terminal **Strg + C**, danach im Projektordner die Datenbank stoppen:
+10. **Dein Spieler:** zeigt `"cash": "200000"`, also 2.000,00 € Bargeld (Geld immer in Cent), und `"bank": "0"`:
+
+    ```bash
+    curl http://localhost:3000/api/v1/players/me -H "Authorization: Bearer TOKEN"
+    ```
+
+11. **Echte Marktpreise** in Pleitenberg. Die Preise bewegen sich bei jedem Takt (alle 10 Minuten); `referencePrice` ist der aktuelle Preis in Cent:
+
+    ```bash
+    curl http://localhost:3000/api/v1/cities/berlin/market -H "Authorization: Bearer TOKEN"
+    ```
+
+    Wann der nächste Takt kommt, zeigt `curl http://localhost:3000/api/v1/world/clock -H "Authorization: Bearer TOKEN"`.
+
+12. **Geld waschen** per Glücksspiel, hier 500 € Bargeld:
+
+    ```bash
+    curl -X POST http://localhost:3000/api/v1/laundering -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" -d "{\"tier\":\"gambling\",\"amount\":\"50000\"}"
+    ```
+
+    Die Antwort zeigt den gewürfelten Kurs (`rate`, zwischen 0,70 und 1,00), was auf dem Bankkonto ankommt (`credit`), und die gewonnenen Finanzen-Erfahrungspunkte. Jeder Versuch würfelt neu.
+
+13. **Kontobuch:** jede Geldbewegung mit Konto (`CASH` = Bargeld, `BANK` = Bankkonto) und Grund, z. B. Startkapital und Wäsche:
+
+    ```bash
+    curl http://localhost:3000/api/v1/players/me/transactions -H "Authorization: Bearer TOKEN"
+    ```
+
+    Weitere Endpunkte (Kredithai `GET /loan-shark`, Waschstufen `GET /laundering`, Fahrzeuge, Städte) stehen in [`docs/api/API-CONTRACT.md`](docs/api/API-CONTRACT.md).
+
+14. Beenden: im ersten Terminal **Strg + C**, danach im Projektordner die Datenbank stoppen:
 
     ```bash
     docker compose down
     ```
 
-**Gut zu wissen:** `GET /api/v1/cities/<stadt>/market` liefert noch leere Märkte, weil der Markt-Takt (T-104) noch fehlt. Kaufen, Verkaufen und Reisen gibt es im Backend noch nicht.
+**Gut zu wissen:** Kaufen (`POST /trade`) und Reisen (`POST /travel`) sind im Backend fertig, antworten bei einem neuen Konto aber mit `NOT_IN_CITY`, weil es noch keine Startstadt-Wahl gibt. Unter Windows (PowerShell) bei Bedarf `curl.exe` statt `curl` schreiben.
 
 ---
 
@@ -224,7 +254,7 @@ cd sim && npm test
 python3 docs/game-design/tools/verify.py
 ```
 
-Erwartet werden zurzeit **548** Backend-Tests, **50** Frontend-Tests, **24** Simulationstests und die Meldung `ALLE PRÜFUNGEN BESTANDEN`.
+Erwartet werden zurzeit **630** Backend-Tests, **57** Frontend-Tests, **30** Simulationstests und die Meldung `ALLE PRÜFUNGEN BESTANDEN`.
 
 ---
 
@@ -245,6 +275,8 @@ Bilder für Waren, Fahrzeuge, Waffen und mehr gehören nach [`frontend/public/im
 | `Invalid environment configuration: DATABASE_URL …` | `backend/.env` fehlt: Schritt C4 ausführen. |
 | Test B: „Login fehlgeschlagen“ oder Fehler beim Registrieren | Läuft der Server aus Test C noch? Im ersten Terminal muss `npm run dev` im Ordner `backend` laufen. |
 | Registrieren-Knopf reagiert nicht | Die Altersbestätigung (ab 18) anhaken und ein Passwort mit mindestens 8 Zeichen wählen. |
+| `INVALID_ACCESS_TOKEN` bei curl-Befehlen | Der Token ist abgelaufen (15 Minuten): neu anmelden (Test C, Schritt 9) und den neuen Token einsetzen. |
+| `NOT_IN_CITY` beim Kaufen oder Reisen | Erwartet: Neue Konten haben noch keine Startstadt. Kommt mit der Anbindung der Oberfläche. |
 | Fehler nach `git pull` | Im betroffenen Ordner erneut `npm install` ausführen, im Backend zusätzlich `npm run db:deploy`. |
 | Leere Seite im Browser | Seite neu laden (Strg + F5). In den Tests A und B startet beim ersten Aufruf der Simulations-Dienst im Browser. |
 | Port 5432 ist schon belegt (lokales PostgreSQL) | Lokales PostgreSQL beenden oder in `docker-compose.yml` und `backend/.env` einen anderen Port eintragen. |

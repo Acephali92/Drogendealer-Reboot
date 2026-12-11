@@ -57,19 +57,23 @@ export async function getLoanSharkStatus(prisma: PrismaClient, params: GameParam
       ok: s.player.cash + s.player.bank < k.max_assets,
     },
     noOpenLoan: { ok: s.open === null },
+    // Only in a city: not on the road, not during an open police control (T-201, PR #73).
+    inCity: { ok: s.player.status === 'IDLE' },
   };
   return {
     name: k.name,
     amount: k.amount,
     repayTotal: loanSharkRepayTotal(params),
     repaymentRate: k.repayment_rate,
-    eligible: loanSharkEligible(params, {
-      vehicles: s.vehicles,
-      weapons: s.weapons,
-      cash: s.player.cash,
-      bank: s.player.bank,
-      openLoan: s.open !== null,
-    }),
+    eligible:
+      conditions.inCity.ok &&
+      loanSharkEligible(params, {
+        vehicles: s.vehicles,
+        weapons: s.weapons,
+        cash: s.player.cash,
+        bank: s.player.bank,
+        openLoan: s.open !== null,
+      }),
     conditions,
     openLoan: s.open ? loanView(s.open) : null,
   };
@@ -80,6 +84,13 @@ export async function takeLoan(tx: Prisma.TransactionClient, params: GameParamet
   await tx.$queryRaw`SELECT 1 FROM "Player" WHERE "id" = ${playerId} FOR UPDATE`;
   const s = await eligibilityState(tx, playerId);
   if (s.player.status === 'DELETED') throw new AppError(404, 'PLAYER_NOT_FOUND', 'Player does not exist');
+  if (s.player.status !== 'IDLE') {
+    throw new AppError(
+      409,
+      'PLAYER_BUSY',
+      'The loan shark only lends in a city, not while travelling or busy',
+    );
+  }
   const eligible = loanSharkEligible(params, {
     vehicles: s.vehicles,
     weapons: s.weapons,
