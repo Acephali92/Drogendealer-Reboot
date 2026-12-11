@@ -134,7 +134,26 @@ Hier läuft alles über den echten Server und die echte Datenbank: Preise, Reise
 - **Modus wechseln:** `VITE_USE_MOCKS` wird beim Start festgelegt. Nach einem Wechsel die Oberfläche mit Strg + C beenden und neu starten; Neuladen der Seite reicht nicht.
 - **Konten aus Test A gibt es hier nicht.** Warst du vorher im simulierten Modus, landest du auf der Anmeldeseite und registrierst dich neu. Am saubersten geht das in einem privaten Browserfenster.
 - **Echte Zeit:** Ein Spieltakt dauert 10 Minuten; erst dann ändern sich die Preise. Bahnreisen dauern je nach Strecke etwa 1 bis 5 Stunden. Du kannst den Browser schließen und später weiterspielen. Läuft der Server zwischendurch nicht, holt er die verpassten Takte beim nächsten Start nach.
-- **Polizeikontrollen sind selten**, wenn du wenig Ware dabeihast. Um sie gezielt zu sehen, braucht es Geduld oder den Zeitraffer für Entwickler, der gerade entsteht.
+- **Polizeikontrollen sind selten**, wenn du wenig Ware dabeihast. Mit mehr Ware steigt das Risiko.
+- **Zeitraffer zum Testen:** Damit du Kontrolle und Ankunft nicht stundenlang abwarten musst, kannst du den Server mit Zeitraffer starten (nur für Tests, im echten Betrieb gesperrt). Statt `npm run dev` im Ordner `backend` unter macOS und Linux:
+
+  ```bash
+  DEV_TOOLS=on npm run dev
+  ```
+
+  Unter Windows (PowerShell):
+
+  ```bash
+  $env:DEV_TOOLS="on"; npm run dev
+  ```
+
+  Dann spulst du die Zeit vor, z. B. um 10 Takte (100 Spielminuten). `TOKEN` ist dein Zugangsschlüssel aus der Anmeldung (siehe Test C, Schritt 9):
+
+  ```bash
+  curl -X POST http://localhost:3000/api/v1/dev/ticks -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" -d "{\"count\":10}"
+  ```
+
+  Danach die Seite im Browser neu laden. Pro Aufruf gehen 1 bis 100 Takte.
 - **Noch nicht im echten Backend:** Fahrzeuge und Waffen kaufen sowie Clans. Die Seiten laden, die Knöpfe melden aber „Nicht gefunden“. Deshalb reist du im echten Spiel nur mit der **Bahn** (Rucksack mit 60 Volumeneinheiten).
 - **Die Welt ist noch leer:** Es gibt keine Mitspieler und keine Bots. Wenig Einträge im Ticker, kurze Ranglisten und „1 Spieler online“ sind normal.
 - **Neu anfangen:** Einfach ein weiteres Konto mit anderem Namen anlegen.
