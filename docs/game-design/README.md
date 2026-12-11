@@ -46,6 +46,9 @@ vollständig, wenn Dokument, `parameters.toml`, `verify.py` und die Beispielwert
 - **Keine Klassen.** Jeder Spieler kann jede Tätigkeit ausüben, siehe [professions.md](professions.md).
 - **Start:** `player.start_cash_black` = 200 000 ct (2 000 €) Schwarzgeld, kein Fahrzeug,
   Rucksack mit `player.backpack_capacity` = 60 Volumeneinheiten.
+- **Startstadt (T-125):** Ein neuer Spieler wählt **einmal** seine Startstadt frei unter allen Städten der Erde
+  (`[city.*]`); Orte im Weltraum sind ausgeschlossen. Neue Städte sind automatisch wählbar. Danach ändert sich
+  der Ort nur noch durch Reisen (User-Entscheidung 2026-12-11, TD-027).
 
 ### 1.1 Server-Rahmen (verbindliche Vorgaben des Product Owners)
 
