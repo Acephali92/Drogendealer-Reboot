@@ -1,4 +1,5 @@
 import * as E from './engine';
+import { CITIES, COMMODITIES } from './data';
 
 const NOW = Date.parse('2026-11-08T12:00:00Z');
 
@@ -45,9 +46,9 @@ describe('Mock-Engine (Vertragsformat)', () => {
     expect(() => E.refresh(s, auth.refreshToken)).toThrow(/abgelaufen/);
   });
 
-  it('nutzt die satirischen Anzeigenamen und echten Distanzen', () => {
-    expect(city('berlin').name).toBe('Pleitenberg');
-    expect(com('kokain').name).toBe('Schneegestöber');
+  it('nimmt die Anzeigenamen aus parameters.toml und nutzt echte Distanzen', () => {
+    expect(city('berlin').name).toBe(CITIES.find((c) => c.slug === 'berlin')!.name);
+    expect(com('kokain').name).toBe(COMMODITIES.find((c) => c.slug === 'kokain')!.name);
     expect(E.distanceKm(city('berlin').id, city('hamburg').id)).toBe(289);
   });
 
@@ -85,7 +86,7 @@ describe('Mock-Engine (Vertragsformat)', () => {
     expect(() => E.travelQuote(s, p, 'berlin')).toThrow(/Verbindung/); // dieselbe Stadt
     const { travel } = E.startTravel(s, p, { toCitySlug: 'leipzig', mode: 'TRAIN' }, NOW);
     expect(travel).toMatchObject({ mode: 'TRAIN', waitingForControl: false, control: null });
-    expect(travel.toCity.name).toBe('Plattenhausen');
+    expect(travel.toCity.name).toBe(CITIES.find((c) => c.slug === 'leipzig')!.name);
     expect(p.status).toBe('TRAVELING');
     expect(() => E.startTravel(s, p, { toCitySlug: 'berlin', mode: 'TRAIN' }, NOW)).toThrow(/unterwegs/);
     E.advance(s, Date.parse(travel.arrivesAt) + 1);

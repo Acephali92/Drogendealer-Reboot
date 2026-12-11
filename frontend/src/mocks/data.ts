@@ -261,7 +261,7 @@ export const BOT_CLANS = [
   {
     name: 'Bahnhofsviertel Familie',
     tag: 'BVF',
-    description: 'Die alten Hasen aus Bankfurt. Wer mitmacht, ist geschützt.',
+    description: 'Die alten Hasen der Stadt. Wer mitmacht, ist geschützt.',
   },
   { name: 'Hafenratten', tag: 'HFR', description: 'Fähren, Container, Lagerhallen. Wir bewegen alles.' },
   { name: 'Nordlicht Syndikat', tag: 'NLS', description: 'Leise, effizient, international.' },

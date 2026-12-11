@@ -91,7 +91,7 @@
     "toRegister": "Noch kein Konto? Jetzt einsteigen",
     "toLogin": "Schon dabei? Anmelden",
     "features": {
-      "trade": "Kaufe billig, verkaufe teuer – von Pleitenberg bis Qualmsterdam.",
+      "trade": "Kaufe billig, verkaufe teuer – von Stadt zu Stadt.",
       "travel": "Fahr durch Europa, aber pass auf die Bullen auf.",
       "clans": "Gründe eine Familie oder schließ dich einem Paten an."
     },
@@ -227,7 +227,7 @@
     "unitPrice": "{{price}} je Einheit",
     "spreadIncluded": "inkl. {{pct}} % Spread",
     "paymentSplit": "Bezahlt mit {{cash}} Bargeld und {{bank}} vom Bankkonto (Weißgeld).",
-    "loanShare": "Davon an Onkel Klaus (Kredit)",
+    "loanShare": "Davon an den Kredithai (Tilgung)",
     "netCash": "Du bekommst bar",
     "loanPaid": "{{amount}} gingen direkt an den Kredithai.",
     "priceChanged": "Der Preis hat sich inzwischen geändert: neu {{total}}. Zum neuen Preis handeln?",
@@ -512,9 +512,9 @@
     "condInCity": "Du bist in einer Stadt (nicht auf Reise)",
     "condOk": "erfüllt",
     "condMissing": "nicht erfüllt",
-    "loanNotEligible": "Onkel Klaus leiht nur Leuten, die wirklich pleite sind.",
+    "loanNotEligible": "Der Kredithai leiht nur Leuten, die wirklich pleite sind.",
     "loanTake": "Kredit nehmen",
-    "loanTaken": "{{amount}} geliehen. Onkel Klaus vergisst nichts.",
+    "loanTaken": "{{amount}} geliehen. Der Kredithai vergisst nichts.",
     "loanOpen": "Du stehst bei ihm in der Kreide.",
     "loanOutstanding": "Zurückgezahlt"
   }
