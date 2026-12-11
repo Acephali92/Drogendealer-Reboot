@@ -1,5 +1,5 @@
 /**
- * Loan shark "Onkel Kredit-Klaus" (F-ML-10, ADR-023 addendum), T-121.
+ * Loan shark (F-ML-10, ADR-023 addendum), T-121. Its display name comes from parameters.toml.
  *
  * - Payout: MoneyTransaction EMERGENCY_LOAN (+amount as CASH, i.e. confiscatable black money).
  * - Repayment: automatically from every sale revenue (T-106 calls repayLoanFromRevenue) as

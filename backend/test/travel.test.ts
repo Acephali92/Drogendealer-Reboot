@@ -52,7 +52,7 @@ const api = (method: 'GET' | 'POST' | 'DELETE', url: string, token: string, payl
 const FROM = 'berlin';
 const TO = 'hamburg';
 
-/** A player in Pleitenberg (berlin) with `kokain` units of Schneegestöber and optionally a small car. */
+/** A player in berlin with `kokain` units and optionally a small car. */
 async function setup(opts: { kokain?: number; vehicle?: boolean; heat?: number } = {}) {
   const u = await createUser(app);
   const from = await createCity(app, FROM);

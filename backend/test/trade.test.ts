@@ -45,7 +45,7 @@ const post = (token: string, payload: Body, headers: Record<string, string> = {}
 const quote = (token: string, slug: string, query: string) =>
   app.inject({ method: 'GET', url: `/api/v1/cities/${slug}/market/quote?${query}`, headers: auth(token) });
 
-/** A player standing in Pleitenberg (berlin) with a market for gras at `stock` (default: target stock). */
+/** A player standing in berlin with a market for gras at `stock` (default: target stock). */
 async function setup(stock?: number, good = 'gras') {
   const u = await createUser(app);
   const city = await createCity(app, 'berlin');
