@@ -215,6 +215,31 @@ export const PROFESSIONS = {
 };
 export const TICKS_PER_DAY = num(table('meta'), 'ticks_per_day', 144);
 
+const tradeT = table('trade');
+const econ = table('economy');
+/** Handel (F-TRD-01..03) */
+export const TRADE = {
+  spreadBase: num(tradeT, 'spread_base', 0.1),
+  maxTradeShare: num(tradeT, 'max_trade_share', 0.9),
+  slippageTolerance: num(tradeT, 'slippage_tolerance', 0.02),
+  elasticity: num(econ, 'elasticity', 0.5),
+};
+
+/** Reisen und Kontrollen (F-TRV-01…06) */
+export const TRAVEL = {
+  segmentKm: num(travel, 'segment_km', 100),
+  controlBase: num(travel, 'control_base', 0.02),
+  controlSegmentMax: num(travel, 'control_segment_max', 0.5),
+  cargoHeatHalf: num(travel, 'cargo_heat_half', 50),
+  heatOnBust: num(travel, 'heat_on_bust', 30),
+  bribeCostRate: num(travel, 'bribe_cost_rate', 0.5),
+  bribeBaseSuccess: num(travel, 'bribe_base_success', 0.6),
+  bribePolicePenalty: num(travel, 'bribe_police_penalty', 0.5),
+  bribeSuccessMin: num(travel, 'bribe_success_min', 0.05),
+  bribeSuccessMax: num(travel, 'bribe_success_max', 0.9),
+  decisionTimeoutTicks: num(travel, 'control_decision_timeout_ticks', 3),
+};
+
 /* --------------------------------------------------------- Nur Demo */
 
 export const BOT_NAMES = [
@@ -236,7 +261,7 @@ export const BOT_CLANS = [
   {
     name: 'Bahnhofsviertel Familie',
     tag: 'BVF',
-    description: 'Die alten Hasen aus Bankfurt. Wer mitmacht, ist geschützt.',
+    description: 'Die alten Hasen der Stadt. Wer mitmacht, ist geschützt.',
   },
   { name: 'Hafenratten', tag: 'HFR', description: 'Fähren, Container, Lagerhallen. Wir bewegen alles.' },
   { name: 'Nordlicht Syndikat', tag: 'NLS', description: 'Leise, effizient, international.' },
@@ -247,3 +272,7 @@ export const MOCK_TICK_MS = 30_000;
 export const TRAVEL_TIME_SCALE = 240;
 /** Ereignisse sind im Spiel selten; für die Demo deutlich häufiger. */
 export const EVENT_DEMO_BOOST = 20;
+/** Kontrollen sind im Spiel selten; für die Demo häufiger. */
+export const CONTROL_DEMO_BOOST = 6;
+/** Entscheidungsfenster einer Kontrolle in der Demo (im Spiel 3 Ticks = 30 min). */
+export const CONTROL_DEMO_DECIDE_MS = 45_000;

@@ -57,7 +57,7 @@
 | ID | Titel | Zuständig | Status | Abhängig von |
 |----|-------|-----------|--------|--------------|
 | T-201 | Reiseregeln und Fahrzeugwerte | A2 | todo | T-003 |
-| T-202 | Reise-Endpunkte + lazy Auflösung + Tick-Auflösung | A3 | in progress: Reiseformeln F-TRV-01…05 und Kontrollplan als Domain-Funktionen in `main` (#65); PO-Entscheidungen: höchstens eine Kontrolle je Reise, offene Kontrolle verzögert die Ankunft, Kosten erst Bargeld dann Bank, Bahn oder Fahrzeug frei wählbar | T-201, T-106 |
+| T-202 | Reise-Endpunkte + lazy Auflösung + Tick-Auflösung | A3 | done ([#65](https://github.com/Acephali92/Drogendealer-Reboot/pull/65) Formeln, [#71](https://github.com/Acephali92/Drogendealer-Reboot/pull/71) Endpunkte: Reisen mit Polizeikontrolle, Bestechung, Beschlagnahme; 629 Tests, Migration ohne Drift) | T-201, T-106 |
 | T-203 | Spielerstatus-Übergänge (IDLE, TRAVELING, …) | A3 (Review A2) | todo | T-202 |
 | T-204 | Fahrzeugkauf | A3 | todo | T-201 |
 
@@ -65,9 +65,14 @@
 
 | ID | Titel | Zuständig | Status | Abhängig von |
 |----|-------|-----------|--------|--------------|
-| T-301 | Login/Registrierung, Token-Refresh im Client | A4 | todo | T-004, T-107 |
-| T-302 | Markt- und Handelsseite | A4 | todo | T-106 |
-| T-303 | Reise- und Statusanzeige mit Countdown | A4 | todo | T-202 |
+| T-301 | Login/Registrierung, Token-Refresh im Client | A4 | in progress: Anbindung ans echte Backend (`VITE_USE_MOCKS=off`) mit Ende-zu-Ende-Test, vom User freigegeben 2026-12-11; Backend-Unterstützung A3 | T-004, T-107 |
+| T-302 | Markt- und Handelsseite | A4 | done ([#72](https://github.com/Acephali92/Drogendealer-Reboot/pull/72)); Ende-zu-Ende-Test gegen das echte Backend läuft mit T-301/T-303 | T-106 |
+| T-303 | Reise- und Statusanzeige mit Countdown | A4 | review: Oberfläche und API-Anbindung fertig ([#80](https://github.com/Acephali92/Drogendealer-Reboot/pull/80): Reisevorschau, Polizeikontrolle mit Bestechen/Kooperieren, Countdown; 59 Tests); Ende-zu-Ende-Test gegen das echte Backend wartet auf T-125 | T-202 |
+| T-125 | Startstadt-Wahl im Backend (Endpunkt, Regel laut Game Design) und Anbindung in der Oberfläche; ohne sie bekommt ein neues Konto keine Stadt und kann nicht handeln oder reisen (`NOT_IN_CITY`) | A2 (Regel) → A3 → A4 | done ([#84](https://github.com/Acephali92/Drogendealer-Reboot/pull/84): einmal frei unter den Erdstädten wählbar, Weltraum ausgeschlossen; per API gegen das echte Backend geprüft; Frontend angebunden [#82](https://github.com/Acephali92/Drogendealer-Reboot/pull/82)) | T-106, T-202 |
+| T-126 | Echte Namen in `parameters.toml` (Städte, Drogen, Waffen, Rüstung, Crew, Fahrzeuge), ohne Marken und reale Personen (ADR-025) | A2 → A4 (UI-Texte mit alten Namen anpassen) | review ([#85](https://github.com/Acephali92/Drogendealer-Reboot/pull/85)); wartet auf A3-Testanpassung (fest eingetragener Name „Pleitenberg“); danach A4 Frontend-Texte | – |
+| T-127 | Neue europäische Städte: Vorschlagsliste (Events, Datenlage), Bestätigung durch PO, dann Parameter (Entfernungen, Märkte, Polizei) und Balancing | A2 → PO → A2 + A5 → A3 (Schema ADR-024) | in progress: Städteliste vom PO bestätigt (2026-12-11): **Mailand, Paris, Wien, Barcelona, Antwerpen, Prag, Lissabon, Kopenhagen**; Parameter-PR (Polizei, Treibstoff, Distanzen A2; Angebot/Nachfrage A5) folgt | T-126 |
+| T-128 | Reale Daten als Info: `data/real-world/` mit Abruf-Skript, Quelle, Abrufdatum, Lizenz (EUDA, Big-Mac-Index); API-Endpunkt; Anzeige mit Quelle im Spiel | A5 (Daten) → A3 (API) → A4 (UI); Lizenzprüfung A1 | todo | – |
+| T-129 | Echte Großevents: Kalender mit realen Terminen im Repo, Spielwirkung über das Ereignissystem (Nachfrage A5, Polizei A2), Simulationsnachweis; Anzeige aktiver Events | A2 + A5 → A3 → A4 | todo | T-127 |
 | T-304 | Rangliste (Vermögen) – Endpunkt + Seite | A3 + A4 | todo | T-106 |
 | T-305 | Altersbestätigung bei Registrierung (Pflichtfeld, Zeitpunkt speichern) + `age-de.xml` (ADR-013) | A3 ✅ Backend (lokal) · A4 UI + age-de.xml offen | review | T-004 |
 | T-306 | Konto löschen und Datenexport durch den Spieler (ADR-015) | A3 Backend (lokal) · A4 UI offen | changes requested: Löschung per Cascade entfernt Journalzeilen (verstößt gegen ADR-010), siehe ADR-017 | T-004 |

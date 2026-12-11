@@ -8,6 +8,8 @@ export class ApiError extends Error {
     public status: number,
     public code: string,
     message: string,
+    /** Fachliche Zusatzinfos (z. B. `total` bei PRICE_CHANGED, `maxOrder`, `owned`) */
+    public details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -82,7 +84,16 @@ async function raw<T>(method: Method, path: string, opts: RequestOptions = {}): 
   }
   if (!res.ok) {
     const err = (data as ApiErrorBody | null)?.error;
-    throw new ApiError(res.status, err?.code ?? `HTTP_${res.status}`, err?.message ?? res.statusText);
+    const details =
+      err?.details && typeof err.details === 'object' && !Array.isArray(err.details)
+        ? (err.details as Record<string, unknown>)
+        : undefined;
+    throw new ApiError(
+      res.status,
+      err?.code ?? `HTTP_${res.status}`,
+      err?.message ?? res.statusText,
+      details,
+    );
   }
   return data as T;
 }

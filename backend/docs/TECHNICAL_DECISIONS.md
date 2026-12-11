@@ -273,6 +273,7 @@
     - `LoanSharkLoan` mit Auszahlung `EMERGENCY_LOAN` und Tilgungen `LOAN_REPAYMENT` (refId = Kredit).
     - Invariante L-2; höchstens ein offener Kredit (Teil-Index).
     - `repayLoanFromRevenue()` ist der Baustein für den Verkauf (T-106). Bei Kontolöschung verfällt der Rest.
+    - Nur in einer Stadt: auf Reise und bei offener Kontrolle `PLAYER_BUSY` (User-Entscheidung T-201, siehe TD-026).
   - **Zufallsereignisse:** `GameEvent` speichert jede Zufallsentscheidung mit p und U (CHECK `occurred = U < p`, G-4).
     - `resolvePoliceControl()` / `confiscateCarried()` sind der Baustein für die Reise (T-202): Bestechung aus Bargeld, Beschlagnahme von Bargeld und Ware, Heat.
     - „Papers“ (F-ML-09) ist Tick-Schritt 5 am Tageswechsel.
@@ -320,7 +321,7 @@
   4. **Bahn oder Fahrzeug sind frei wählbar** (`mode: TRAIN | VEHICLE`).
 - **Entscheidung:**
   - **Alles in Ticks.** `Travel` speichert `departTick`, `arriveTick` und den Kontrollplan (`controlSegment`, `controlTick`). Gespeichert werden auch die Eingaben von F-TRV-04 (`pSeg`, `policeAvg`, `startHeat`, `cargoHeat`, `hide`, `lSchmuggel`) zum Nachrechnen. `departedAt` und `arrivesAt` sind nur Anzeige, berechnet aus Tick und Weltuhr.
-  - **Kontrollplan bei Abfahrt:** Segment j = 1…n wird mit `U(seed, t_dep, trip/<id>, j) < p_seg` gewürfelt. Die Kontrolle liegt bei `t_dep + ⌈T·j/n⌉`. Ohne Ladung wird keine Kontrolle geplant, weil eine Kontrolle ohne illegale Ladung keine Folgen hat (F-TRV-05). Ist bis zur Kontrolle alles verdorben, endet sie als `NOTHING_FOUND` ohne Folgen.
+  - **Kontrollplan bei Abfahrt:** Segment j = 1…n wird mit `U(seed, t_dep, trip/<id>, j) < p_seg` gewürfelt. Die Kontrolle liegt bei `t_dep + ⌈T·j/n⌉`. Ohne Ladung wird keine Kontrolle geplant, weil eine Kontrolle ohne illegale Ladung keine Folgen hat (F-TRV-05). Ist bis zum Kontroll-Tick t_K alles verdorben, endet sie als `NOTHING_FOUND` ohne Folgen; auch das Bargeld bleibt unberührt. Geprüft wird die Ladung zu t_K (travel.md), nicht zum späteren Entscheidungs- oder Timeout-Tick. Was danach noch verdirbt, kann nur nicht mehr beschlagnahmt werden.
   - **Geheimhaltung:** Der Plan ist bis zum Kontroll-Tick geheim. Weder `GET /travel/current` noch der Datenexport zeigen ihn vorher. Der Export setzt `controlSegment`/`controlTick` einer laufenden Reise bis dahin auf `null`. Sichtbar ist nur das Risiko (`perSegment`, `trip`) in der Vorschau.
   - **Entscheidung:** Ab `controlTick` ist die Kontrolle offen. Danach hat der Spieler `control_decision_timeout_ticks` Ticks für `POST /travel/control`. Mit Erreichen von `controlTick + timeout` gilt Kooperieren (`TIMED_OUT`).
     - Die Folgen berechnet `resolvePoliceControl` (TD-024).
@@ -338,5 +339,28 @@
   - Handel, Wäsche und Abfahrt sehen nach Ablauf einer Reise sofort den neuen Zustand, auch wenn der Tick-Job hinterherhinkt.
   - Raumfahrt (`space_distances`, F-SPC) ist nicht enthalten: Ziele im Weltraum liefern `NO_ROUTE`.
   - Der Versteckbonus der Autowerkstatt (`businesses.autowerkstatt.hide_bonus`) ist 0, bis es Betriebe gibt.
-  - Benachrichtigungen bei einer Kontrolle folgen mit T-203/T-303.
-  - Ungeklärt (Frage an Agent 2): Darf ein Spieler während einer offenen Kontrolle den Kredithai nutzen? Heute prüft `takeLoan` den Status nicht.
+  - Benachrichtigungen bei Kontrolle und Ankunft: siehe TD-027.
+  - Kredithai während einer Reise oder offenen Kontrolle: vom User entschieden (T-201, PR #73). Er ist nicht möglich: `takeLoan` liefert `PLAYER_BUSY`, `GET /loan-shark` zeigt `conditions.inCity`. Die Bestechung geht nur aus dem mitgeführten Bargeld.
+
+## TD-027 – Startstadt und Reise-Benachrichtigungen (T-125, T-303)
+
+- **Kontext:** Für den Ende-zu-Ende-Test im Browser (T-301 bis T-303) fehlen zwei Dinge. Ein neues Konto hat keine Stadt und kann deshalb weder handeln noch reisen. Außerdem soll der Spieler eine offene Kontrolle und das Ergebnis einer Reise auch über die Glocke sehen (Wunsch von Agent 4).
+- **User-Entscheidungen (2026-12-11):**
+  1. Der Spieler wählt die Startstadt **frei unter den Städten der Erde** (`[city.*]`), **einmal**.
+  2. Benachrichtigungen gibt es **bei Erreichen einer Kontrolle** und **bei der Ankunft**.
+  3. Eine Sammel-Vorschau aller Ziele (`GET /travel/quotes`) gibt es vorerst nicht.
+- **Entscheidung:**
+  - **Startstadt:** `POST /players/me/start-city { citySlug }` mit Idempotenz.
+    - Erlaubt nur, solange der Spieler nie platziert war: `IDLE`, keine Stadt, noch keine Reise. Sonst `409 START_CITY_ALREADY_SET`.
+    - Der Reise-Check ist nötig, weil auch ein reisender Spieler keine aktuelle Stadt hat.
+    - Fehler: `404 CITY_NOT_FOUND`; `400 INVALID_START_CITY` für Orte im Weltraum.
+    - Die Startstadt wird nicht journalisiert (Zustand, keine Buchung).
+  - **Benachrichtigungen** (`travel-notices.ts`):
+    - `TRAVEL_CONTROL` entsteht, sobald die Kontrolle erreicht und noch offen ist.
+    - `TRAVEL_ARRIVED` entsteht bei der Ankunft, mit `outcome`, `bribePaid` und `confiscated`.
+    - Beide haben **feste IDs** (`travel-control-<reise>`, `travel-arrival-<reise>`) und werden mit `createMany(skipDuplicates)` angelegt. So entsteht jede genau einmal, egal ob Tick-Job oder Lazy-Auflösung sie schreibt.
+    - Das Ergebnis bei Ankunft wird aus den Journalen gelesen (Buchungen `BRIBE`/`CONFISCATION` und Warenbewegungen `CONFISCATION` mit `refId` = Kontrollereignis). Eine zweite Kopie gibt es nicht.
+    - Die Lazy-Auflösung (`dueTravels`) prüft zusätzlich erreichte, offene Kontrollen ohne Benachrichtigung. Bei offener Kontrolle kostet das eine zusätzliche kleine Abfrage.
+- **Konsequenzen:**
+  - Benachrichtigungen sind Zustand, kein Journal: Sie können gelesen und mit dem Konto gelöscht werden (Cascade).
+  - Eine Kontrolle, die zwischen zwei Anfragen ganz abläuft, ohne dass ein Tick-Job lief, erzeugt keine `TRAVEL_CONTROL`-Meldung. Das Ergebnis steht dann in der Ankunftsmeldung.

@@ -46,7 +46,10 @@ const run =
     } catch (e) {
       saveState();
       if (e instanceof E.MockApiError) {
-        return HttpResponse.json({ error: { code: e.code, message: e.message } }, { status: e.status });
+        return HttpResponse.json(
+          { error: { code: e.code, message: e.message, ...(e.details ? { details: e.details } : {}) } },
+          { status: e.status },
+        );
       }
       console.error('[mock]', e);
       return HttpResponse.json(
@@ -129,13 +132,23 @@ const gameHandlers: HttpHandler[] = [
   /* (draft) */
   http.post(
     P('/players/me/start-city'),
-    run(async (c) => E.setStartCity(c.s, me(c), (await json<{ cityId: string }>(c.request)).cityId)),
+    run(async (c) => E.setStartCity(c.s, me(c), (await json<{ citySlug?: string }>(c.request)).citySlug)),
   ),
 
   /* Welt & Markt */
   http.get(
     P('/cities'),
     run(() => ({ cities: E.cities })),
+  ),
+  http.get(
+    P('/cities/:slug/market/quote'),
+    run((c) =>
+      E.quote(c.s, me(c), c.params.slug!, {
+        commodityId: c.url.searchParams.get('commodityId') ?? undefined,
+        side: c.url.searchParams.get('side') ?? undefined,
+        quantity: Number(c.url.searchParams.get('quantity') ?? 0) || undefined,
+      }),
+    ),
   ),
   http.get(
     P('/cities/:slug'),
@@ -175,6 +188,14 @@ const gameHandlers: HttpHandler[] = [
     P('/travel/current'),
     run((c) => E.currentTravel(c.s, me(c))),
   ),
+  http.get(
+    P('/travel/quote'),
+    run((c) => E.travelQuote(c.s, me(c), c.url.searchParams.get('to') ?? '')),
+  ),
+  http.post(
+    P('/travel/control'),
+    run(async (c) => E.travelControl(c.s, me(c), await json(c.request))),
+  ),
   /* (draft) */
   http.post(
     P('/trade'),
@@ -205,11 +226,7 @@ const gameHandlers: HttpHandler[] = [
   ),
   http.post(
     P('/travel'),
-    run(
-      async (c) =>
-        E.startTravel(c.s, me(c), await json<{ toCityId?: string; mode?: 'train' | 'vehicle' }>(c.request)),
-      201,
-    ),
+    run(async (c) => E.startTravel(c.s, me(c), await json(c.request)), 201),
   ),
 
   /* Geldwäsche & Kredithai (T-121) */

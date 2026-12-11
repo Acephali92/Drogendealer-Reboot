@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 import type { GameParameters } from '../../domain/index.js';
-import { notFound } from '../../lib/errors.js';
+import { AppError, notFound } from '../../lib/errors.js';
 import type { Pagination } from '../../lib/pagination.js';
 import { serialize } from '../../lib/serialize.js';
 import { citySummaryView } from '../catalog/catalog.js';
@@ -46,6 +46,35 @@ export async function createPlayerForUser(
     reason: 'START_CAPITAL',
   });
   return player;
+}
+
+/**
+ * POST /players/me/start-city (T-125, user decision 2026-12-11): a new player chooses one of the earth
+ * cities ([city.*]) once. Space locations are not start cities. Only while the player has never been
+ * placed: IDLE, no current city and no trip so far. Inside the caller's transaction (runCommand).
+ */
+export async function setStartCity(
+  tx: Prisma.TransactionClient,
+  params: GameParameters,
+  playerId: string,
+  citySlug: string,
+) {
+  const [player] = await tx.$queryRaw<{ status: string; currentCityId: string | null }[]>`
+    SELECT "status", "currentCityId" FROM "Player" WHERE "id" = ${playerId} FOR UPDATE`;
+  if (!player || player.status === 'DELETED') throw notFound('PLAYER_NOT_FOUND', 'Player does not exist');
+  const city = await tx.city.findUnique({ where: { slug: citySlug }, select: { id: true } });
+  if (!city) throw notFound('CITY_NOT_FOUND', 'City does not exist');
+  if (!Object.hasOwn(params.city, citySlug)) {
+    throw new AppError(400, 'INVALID_START_CITY', 'Only cities on earth can be chosen as start city');
+  }
+  const placedBefore =
+    player.status !== 'IDLE' ||
+    player.currentCityId !== null ||
+    (await tx.travel.count({ where: { playerId } })) > 0;
+  if (placedBefore)
+    throw new AppError(409, 'START_CITY_ALREADY_SET', 'The start city has already been chosen');
+  await tx.player.update({ where: { id: playerId }, data: { currentCityId: city.id } });
+  return { player: await getPlayerProfileById(tx, params, playerId) };
 }
 
 export function getPlayerProfileByUserId(prisma: PrismaClient, params: GameParameters, userId: string) {

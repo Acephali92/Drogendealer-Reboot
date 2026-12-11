@@ -17,7 +17,7 @@ sondern die **Progression** des Spiels:
 
 Je höher die Stufe, desto **stabiler und lukrativer**. Bei den Betrieben (W2) entsteht zusätzlich die Abwägung
 zwischen **Tempo** und **Risiko**: Je mehr man im Verhältnis zum echten Umsatz wäscht, desto auffälliger wird es.
-Alle Methoden sind rein spielmechanische Abstraktionen mit fiktiven Namen (ADR-013), keine Anleitung zu realer
+Alle Methoden sind rein spielmechanische Abstraktionen mit fiktiven Namen (ADR-023, ADR-025), keine Anleitung zu realer
 Geldwäsche.
 
 ## 2. Zustandsvariablen
@@ -188,7 +188,8 @@ Ausweg für Spieler, die nach einer Beschlagnahme nichts mehr haben. Verfügbar,
 - höchstens `loan_shark.max_vehicles` = 1 Fahrzeug (alle anderen verkauft),
 - keine Waffe (alle verkauft),
 - Schwarz- + Weißgeld < `loan_shark.max_assets` = 200 €,
-- kein offener Kredithai-Kredit.
+- kein offener Kredithai-Kredit,
+- der Spieler ist in einer Stadt, nicht auf Reise (auch nicht während einer offenen Kontrolle; User-Entscheidung T-201).
 
 Auszahlung: 2 000 € als **Schwarzgeld** (also wieder beschlagnahmbar), so viel wie das Startkapital, damit nach einem
 frühen Totalverlust ein voller Neustart möglich ist (P-14, B-13, User-Entscheidung 2026-12-04). Kalibriert per
@@ -227,7 +228,7 @@ Der Spieler stellt pro Betrieb einen Betrag pro Tick ein; die UI zeigt Gebühr u
 
 ## 7. Beispielrechnungen
 
-**EX-ML-01 – Spielhalle in Pleitenberg, Finanzen L5, Heat 20**
+**EX-ML-01 – Spielhalle in Berlin, Finanzen L5, Heat 20**
 
 - Legaler Umsatz $R =$ **6 000 ct/Tick**; Kapazität $x_{max} = 3 \cdot 6000 =$ **18 000 ct/Tick**
 - Gebühr $f = 0{,}10 \cdot (1 - 0{,}10) =$ **0,09**

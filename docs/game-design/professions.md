@@ -68,9 +68,9 @@ Freischaltungen kombinieren Level **und** Kapital (Kaufpreis) – Kapital allein
 | Freischaltung | Bedingung Level | Weitere Bedingung | Schlüssel |
 |---|---|---|---|
 | LKW mit Schmuggelversteck | Schmuggel ≥ 5 | Kaufpreis 90 000 € | `unlocks.lkw.level` |
-| Rattermaschine (`mp`) | Gewalt ≥ 5 | 15 000 € | `unlocks.mp.level` |
-| Dauerfeuer 3000 (`sturmgewehr`) | Gewalt ≥ 10 | 40 000 € | `unlocks.sturmgewehr.level` |
-| Crew „Herr Meier vom Inkasso“ (`profi`) | Gewalt ≥ 8 | 5 000 € je Person | `unlocks.profi.level` |
+| Maschinenpistole (`mp`) | Gewalt ≥ 5 | 15 000 € | `unlocks.mp.level` |
+| Sturmgewehr (`sturmgewehr`) | Gewalt ≥ 10 | 40 000 € | `unlocks.sturmgewehr.level` |
+| Crew „Profi“ (`profi`) | Gewalt ≥ 8 | 5 000 € je Person | `unlocks.profi.level` |
 | Plantage | Produktion ≥ 1 | 120 000 € Weißgeld | `unlocks.plantage.level` |
 | Labor | Produktion ≥ 3 | 250 000 € Weißgeld | `unlocks.labor.level` |
 | Spielhalle | Finanzen ≥ 3 | 300 000 € Weißgeld | `unlocks.spielhalle.level` |
@@ -81,7 +81,7 @@ Freischaltungen kombinieren Level **und** Kapital (Kaufpreis) – Kapital allein
 | Clan gründen | Summe aller Level ≥ 15 | 50 000 € Weißgeld | `unlocks.clan_gruendung.level_sum` |
 | Weltraum | Schmuggel ≥ 10 | Nettovermögen ≥ 5 Mio. €, Raumhafen | `unlocks.weltraum.networth` |
 
-Alles andere (Kleinwagen, Transporter, Waschsalon, Bar, Taschenkanone …) ist nur eine Kapitalfrage.
+Alles andere (Kleinwagen, Transporter, Waschsalon, Bar, Pistole …) ist nur eine Kapitalfrage.
 
 ## 4. Formeln
 
@@ -99,7 +99,7 @@ Implementierung ganzzahlig: $L = \min(L_{max}, \operatorname{isqrt}(\lfloor XP /
 | Feld | Formel (abgerundet) | Auslöser |
 |---|---|---|
 | Handel | $\lfloor V_{€} \cdot 0{,}01 \rfloor$ | jede Order, $V$ = Volumen |
-| Schmuggel | $\lfloor d \cdot 0{,}1 + hv \rfloor$ | Ankunft mit illegaler Ladung (nicht bei Beschlagnahme) |
+| Schmuggel | $\lfloor d \cdot 0{,}1 + hv \rfloor$ | Ankunft nach einer Reise, die mit Ware begonnen hat; $hv$ = Ladungsheat bei Abfahrt (F-TRV-05). Keine XP bei Beschlagnahme. Verdirbt die Ladung unterwegs, gibt es trotzdem XP. |
 | Gewalt | 50 (Sieg) / 10 (Niederlage) | jeder Kampf |
 | Produktion | $\lfloor Q \cdot 0{,}1 \rfloor$ | Einsammeln der Produktion |
 | Finanzen | $\lfloor x_{€} \cdot 0{,}01 \rfloor$ | jede Waschgutschrift |
@@ -144,7 +144,7 @@ Level werden bei jeder Nutzung aus XP berechnet (keine Speicherung, keine Inkons
 | **10 000** | 10 |
 | **40 000** | 20 |
 
-**EX-PRF-02 – XP aus der Schneegestöber-Route (EX-TRD-01, EX-TRV-02)**
+**EX-PRF-02 – XP aus der Kokain-Route (EX-TRD-01, EX-TRV-02)**
 
 - Handel: Einkaufsvolumen 11 263,03 € → $\lfloor 112{,}63 \rfloor =$ **112** XP (der Verkauf bringt weitere XP)
 - Schmuggel: $\lfloor 820 \cdot 0{,}1 + 24 \rfloor =$ **106** XP

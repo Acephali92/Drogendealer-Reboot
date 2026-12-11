@@ -28,6 +28,10 @@ import {
   TICKS_PER_DAY,
   TICKS_PER_HOUR,
   TRAIN,
+  TRADE,
+  TRAVEL,
+  CONTROL_DEMO_BOOST,
+  CONTROL_DEMO_DECIDE_MS,
   TRAVEL_TIME_SCALE,
   VEHICLE_RESALE_RATE,
   VEHICLES,
@@ -38,13 +42,14 @@ export class MockApiError extends Error {
     public status: number,
     public code: string,
     message: string,
+    public details?: Record<string, unknown>,
   ) {
     super(message);
   }
 }
 
-const fail = (status: number, code: string, message: string): never => {
-  throw new MockApiError(status, code, message);
+const fail = (status: number, code: string, message: string, details?: Record<string, unknown>): never => {
+  throw new MockApiError(status, code, message, details);
 };
 
 /* ------------------------------------------------------------------ Zustand */
@@ -80,7 +85,32 @@ interface PlayerRow {
   inventory: Record<string, { q: number; avgBuy: number }>;
   vehicles: { id: string; typeId: string; condition: number; isActive: boolean; purchasedAt: number }[];
   equipment: { id: string; typeId: string; equipped: boolean; acquiredAt: number }[];
-  travel: { id: string; from: string; to: string; vehicleId: string | null; dep: number; arr: number } | null;
+  travel: {
+    id: string;
+    from: string;
+    to: string;
+    vehicleId: string | null;
+    mode: C.TravelModeDto;
+    distanceKm: number;
+    cost: number;
+    dep: number;
+    arr: number;
+    /** geplanter Kontrollzeitpunkt (geheim bis erreicht) */
+    controlAt: number | null;
+    control: {
+      at: number;
+      decideUntil: number;
+      outcome: C.ControlOutcomeDto | null;
+      resolvedAt: number | null;
+      cargoBaseValue: number;
+      carriedCash: number;
+      bribeCost: number;
+      bribeChance: number;
+      /** für die Ankunfts-Meldung (TD-027) */
+      bribePaid?: string | null;
+      confiscated?: { cash: string; goods: Record<string, number> } | null;
+    } | null;
+  } | null;
   notifications: C.NotificationDto[];
   transactions: C.MoneyTransactionDto[];
   /** Finanzen-XP (F-PRF-02) */
@@ -121,7 +151,7 @@ interface UserRow {
 }
 
 export interface MockState {
-  version: 4;
+  version: 5;
   /** Start der Demo-Welt (Spieltag 0) */
   startedAt?: number;
   rng: number;
@@ -218,11 +248,6 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 /** Vorläufige Mock-Levelkurve (Backend liefert null, bis Agent 2 sie definiert). */
 const xpForNext = (level: number) => 100 * level * level;
 
-/** Mock-Spread um den Richtpreis, bis T-103 echte Orderpreise liefert. */
-const SPREAD = 0.04;
-export const mockBuyPrice = (mid: number) => Math.round(mid * (1 + SPREAD));
-export const mockSellPrice = (mid: number) => Math.floor(mid * (1 - SPREAD));
-
 /** Gleichgewichtspreis aus Angebots-/Nachfragemultiplikatoren und aktivem Ereignis. */
 function targetMid(cId: string, coId: string, event: string | null = null) {
   const city = citySeed.get(cId)!;
@@ -237,7 +262,7 @@ function targetMid(cId: string, coId: string, event: string | null = null) {
 
 export function createState(now: number = Date.now(), seed = 1337): MockState {
   const s: MockState = {
-    version: 4,
+    version: 5,
     startedAt: now,
     rng: seed,
     lastTick: now,
@@ -365,9 +390,20 @@ function notify(
   body: string | null = null,
   data: Record<string, unknown> | null = null,
   at = Date.now(),
+  /** feste ID (z. B. travel-control-<travelId>, TD-027); doppelte werden nicht erneut angelegt */
+  id?: string,
 ) {
   if (p.isBot) return;
-  p.notifications.unshift({ id: nextId(s, 'nt'), type, title, body, data, readAt: null, createdAt: iso(at) });
+  if (id && p.notifications.some((n) => n.id === id)) return;
+  p.notifications.unshift({
+    id: id ?? nextId(s, 'nt'),
+    type,
+    title,
+    body,
+    data,
+    readAt: null,
+    createdAt: iso(at),
+  });
   p.notifications.length = Math.min(p.notifications.length, 100);
 }
 
@@ -447,19 +483,32 @@ export function advance(s: MockState, now: number = Date.now()) {
   if (now - s.lastTick > MOCK_TICK_MS * 60) s.lastTick = now;
 
   for (const p of Object.values(s.players)) {
-    if (p.travel && p.travel.arr <= now) {
+    if (p.travel) progressTravel(s, p, now);
+    if (p.travel && p.travel.arr <= now && !(p.travel.control && !p.travel.control.outcome)) {
       const to = cityRef(p.travel.to);
       p.currentCityId = to.id;
       p.status = 'IDLE';
       p.statusUntil = null;
+      const c = p.travel.control;
       notify(
         s,
         p,
         'TRAVEL_ARRIVED',
         `Angekommen in ${to.name}`,
-        'Der Markt wartet. Schau dir die Preise an.',
-        { link: '/handel' },
+        c?.outcome && c.outcome !== 'NOTHING_FOUND' && c.outcome !== 'BRIBED'
+          ? 'Ware und Bargeld sind weg. Der Markt wartet trotzdem.'
+          : 'Der Markt wartet. Schau dir die Preise an.',
+        {
+          link: '/reisen',
+          travelId: p.travel.id,
+          toCitySlug: to.slug,
+          arrivedTick: mockTick(p.travel.arr),
+          outcome: c?.outcome ?? null,
+          bribePaid: c?.bribePaid ?? null,
+          confiscated: c?.confiscated ?? null,
+        },
         p.travel.arr,
+        `travel-arrival-${p.travel.id}`,
       );
       pushTicker(s, 'PLAYER_ARRIVED', `${p.name.toUpperCase()} erreicht die Stadt ${to.name}.`, p.travel.arr);
       p.travel = null;
@@ -529,17 +578,38 @@ export const inventoryDto = (p: PlayerRow): C.InventoryDto => ({
 });
 
 function travelDto(p: PlayerRow): C.TravelDto | null {
-  if (!p.travel) return null;
-  const v = p.travel.vehicleId ? p.vehicles.find((x) => x.id === p.travel!.vehicleId) : undefined;
+  const tr = p.travel;
+  if (!tr) return null;
+  const v = tr.vehicleId ? p.vehicles.find((x) => x.id === tr.vehicleId) : undefined;
   const vt = v ? vehicleTypes.find((t) => t.id === v.typeId) : undefined;
+  const c = tr.control;
   return {
-    id: p.travel.id,
+    id: tr.id,
     status: 'IN_PROGRESS',
-    departedAt: iso(p.travel.dep),
-    arrivesAt: iso(p.travel.arr),
-    fromCity: cityRef(p.travel.from),
-    toCity: cityRef(p.travel.to),
+    mode: tr.mode,
+    distanceKm: tr.distanceKm,
+    cost: String(tr.cost),
+    departTick: mockTick(tr.dep),
+    arriveTick: mockTick(tr.arr),
+    departedAt: iso(tr.dep),
+    arrivesAt: iso(tr.arr),
+    waitingForControl: !!c && !c.outcome,
+    fromCity: cityRef(tr.from),
+    toCity: cityRef(tr.to),
     vehicle: v && vt ? { id: v.id, vehicleType: { slug: vt.slug, name: vt.name } } : null,
+    control: c
+      ? {
+          tick: mockTick(c.at),
+          decideUntilTick: mockTick(c.decideUntil),
+          decideUntil: iso(c.decideUntil),
+          outcome: c.outcome,
+          cargoBaseValue: String(c.cargoBaseValue),
+          carriedCash: String(c.carriedCash),
+          bribeCost: String(c.bribeCost),
+          bribeChance: Math.round(c.bribeChance * 10_000) / 10_000,
+          bribePossible: !c.outcome && p.cash >= c.bribeCost,
+        }
+      : null,
   };
 }
 
@@ -774,30 +844,79 @@ const findCity = (slug: string) =>
 const travelSeconds = (d: number, speed: number) =>
   Math.max(15, Math.round((Math.ceil((d / speed) * TICKS_PER_HOUR) * SECONDS_PER_TICK) / TRAVEL_TIME_SCALE));
 
-/** (draft, T-119) Reiseoptionen: Bahn (F-TRV-03) und aktives Fahrzeug (F-TRV-02). */
-function travelOptions(p: PlayerRow | null, from: string, to: string): C.TravelOptionDto[] {
-  const d = distanceKm(from, to);
-  const options: C.TravelOptionDto[] = [
-    {
-      mode: 'train',
-      durationSeconds: travelSeconds(d, TRAIN.speedKmh),
-      cost: String(Math.ceil(d * TRAIN.centsPerKm)),
-    },
-  ];
-  const v = p?.vehicles.find((x) => x.isActive);
-  const seed = v ? vehSeed.get(v.typeId) : undefined;
-  if (v && seed) {
-    options.push({
-      mode: 'vehicle',
-      vehicleId: v.id,
-      durationSeconds: travelSeconds(d, seed.speedKmh),
-      cost: String(Math.ceil(((d * seed.consumption) / 100) * citySeed.get(from)!.fuelPrice)),
-    });
+/** F-TRV-05: Basiswert und Ladungsheat */
+function cargoValue(p: PlayerRow) {
+  let value = 0;
+  let hv = 0;
+  for (const [id, r] of Object.entries(p.inventory)) {
+    const seed = comSeed.get(id);
+    if (!seed || r.q <= 0) continue;
+    value += r.q * seed.basePrice;
+    hv += (r.q * seed.basePrice * seed.heat) / 100_000;
   }
-  return options;
+  return { value, hv };
 }
 
-export function cityDetail(_s: MockState, p: PlayerRow | null, slug: string) {
+/** F-TRV-04: Kontrollwahrscheinlichkeit je Segment (vereinfacht, Demo-verstärkt). */
+function controlChance(p: PlayerRow, from: string, to: string, hide: number) {
+  const d = distanceKm(from, to);
+  const segments = Math.max(1, Math.ceil(d / TRAVEL.segmentKm));
+  const police = (citySeed.get(from)!.police + citySeed.get(to)!.police) / 2;
+  const heat = p.heat[from] ?? 0;
+  const { hv } = cargoValue(p);
+  const g = 1 + hv / (hv + TRAVEL.cargoHeatHalf);
+  const perSegment = Math.min(
+    TRAVEL.controlSegmentMax,
+    TRAVEL.controlBase * CONTROL_DEMO_BOOST * (0.5 + police) * (1 + heat / 100) * g * (1 - hide),
+  );
+  return { segments, perSegment, trip: 1 - Math.pow(1 - perSegment, segments), police };
+}
+
+/** GET /travel/quote?to=<slug> */
+export function travelQuote(_s: MockState, p: PlayerRow, toSlug: string): C.TravelQuoteDto {
+  if (!p.currentCityId) fail(409, 'NOT_IN_CITY', 'Du bist in keiner Stadt.');
+  const to = findCity(toSlug);
+  const from = p.currentCityId!;
+  const d = distanceKm(from, to.id);
+  if (to.id === from || d <= 0) fail(404, 'NO_ROUTE', 'Keine Verbindung.');
+  const funds = p.cash + p.bank;
+  const used = usedOf(p);
+  const round4 = (x: number) => Math.round(x * 10_000) / 10_000;
+  const option = (mode: C.TravelModeDto): C.TravelQuoteOptionDto | null => {
+    const v = mode === 'VEHICLE' ? p.vehicles.find((x) => x.isActive) : undefined;
+    if (mode === 'VEHICLE' && !v) return null;
+    const vseed = v ? vehSeed.get(v.typeId)! : null;
+    const speed = vseed?.speedKmh ?? TRAIN.speedKmh;
+    const ticks = Math.ceil((d / speed) * TICKS_PER_HOUR);
+    const cost = vseed
+      ? Math.ceil(((d * vseed.consumption) / 100) * citySeed.get(from)!.fuelPrice)
+      : Math.ceil(d * TRAIN.centsPerKm);
+    const capacity = mode === 'TRAIN' ? START.backpackCapacity : capacityOf(p);
+    const cc = controlChance(p, from, to.id, vseed?.hide ?? 0);
+    const vt = v ? vehicleTypes.find((t) => t.id === v.typeId)! : null;
+    return {
+      mode,
+      vehicle: v && vt ? { id: v.id, vehicleType: { slug: vt.slug, name: vt.name } } : null,
+      ticks,
+      durationSeconds: travelSeconds(d, speed),
+      cost: String(cost),
+      affordable: cost <= funds,
+      capacity,
+      used,
+      fits: used <= capacity,
+      control: { segments: cc.segments, perSegment: round4(cc.perSegment), trip: round4(cc.trip) },
+    };
+  };
+  return {
+    from: cityRef(from),
+    to: cityRef(to.id),
+    distanceKm: d,
+    nextTickAt: iso((mockTick() + 1) * MOCK_TICK_MS),
+    options: [option('TRAIN'), option('VEHICLE')].filter((o): o is C.TravelQuoteOptionDto => o !== null),
+  };
+}
+
+export function cityDetail(_s: MockState, _p: PlayerRow | null, slug: string) {
   const c = findCity(slug);
   return {
     city: {
@@ -808,7 +927,6 @@ export function cityDetail(_s: MockState, p: PlayerRow | null, slug: string) {
           toCityId: o.id,
           toCity: cityRef(o.id),
           distanceKm: distanceKm(c.id, o.id),
-          travelOptions: travelOptions(p, c.id, o.id),
         }))
         .sort((a, b) => a.distanceKm - b.distanceKm),
     },
@@ -852,10 +970,13 @@ export function overview(s: MockState): C.OverviewDto {
 
 /* ------------------------------------------------- Schreibende Aktionen (draft) */
 
-export function setStartCity(s: MockState, p: PlayerRow, id?: string): { player: C.PlayerDto } {
+/** T-125 (TD-027): Body { citySlug }, nur einmal, nur Erdstädte. */
+export function setStartCity(s: MockState, p: PlayerRow, slug?: string): { player: C.PlayerDto } {
+  if (typeof slug !== 'string' || !slug) fail(400, 'VALIDATION_ERROR', 'citySlug fehlt.');
   if (p.currentCityId || p.status === 'TRAVELING')
     fail(409, 'START_CITY_ALREADY_SET', 'Startstadt bereits gewählt.');
-  const c = cities.find((x) => x.id === id) ?? fail(404, 'CITY_NOT_FOUND', 'Stadt nicht gefunden.');
+  const c = cities.find((x) => x.slug === slug) ?? fail(404, 'CITY_NOT_FOUND', 'Stadt nicht gefunden.');
+  if (c.realm !== 'earth') fail(400, 'INVALID_START_CITY', 'Starten geht nur auf der Erde.');
   p.currentCityId = c.id;
   pushTicker(
     s,
@@ -866,53 +987,172 @@ export function setStartCity(s: MockState, p: PlayerRow, id?: string): { player:
   return { player: playerDto(s, p) };
 }
 
+/* ------------------------------------------------------------ Handel (F-TRD) */
+
+/** F-TRD-03: Spread mit Handelsfähigkeit (Mock: Handel-Level 0 → Grundspread). */
+const tradeSpread = () => TRADE.spreadBase;
+
+/**
+ * ∫ P(σ) dσ von a bis b mit P(σ) = K·σ^(−ε), K so gewählt, dass P(S) = Richtpreis (F-ECO-06/F-TRD-01).
+ * Ohne Clamp – genügt für die Demo.
+ */
+function priceIntegral(mid: number, S: number, a: number, b: number) {
+  const e = TRADE.elasticity;
+  const K = mid * Math.pow(S, e);
+  if (Math.abs(1 - e) < 1e-9) return K * (Math.log(b) - Math.log(a));
+  return (K / (1 - e)) * (Math.pow(b, 1 - e) - Math.pow(a, 1 - e));
+}
+
+/** F-TRD-01: Kaufkosten C(q) = ⌈(1 + s/2) ∫_{S−q}^{S} P⌉ */
+const buyCost = (mid: number, S: number, q: number) =>
+  Math.ceil((1 + tradeSpread() / 2) * priceIntegral(mid, S, Math.max(1, S - q), S));
+/** F-TRD-02: Verkaufserlös R(q) = ⌊(1 − s/2) ∫_{S}^{S+q} P⌋ */
+const sellRevenue = (mid: number, S: number, q: number) =>
+  Math.floor((1 - tradeSpread() / 2) * priceIntegral(mid, S, S, S + q));
+
+const loanShare = (p: PlayerRow, revenue: number) =>
+  p.loan && p.loan.outstanding > 0
+    ? Math.min(p.loan.outstanding, Math.ceil(LOAN_SHARK.repaymentRate * revenue))
+    : 0;
+
+/** Größte Kaufmenge und ihre Begrenzung (Bestand 90 %, Laderaum, Bargeld + Bank). */
+function buyLimit(p: PlayerRow, row: MarketRow, volume: number): { max: number; by: C.TradeLimitDto } {
+  const byStock = Math.floor(row.stock * TRADE.maxTradeShare);
+  const byCapacity = Math.floor(Math.max(0, capacityOf(p) - usedOf(p)) / volume);
+  const funds = p.cash + p.bank;
+  let lo = 0;
+  let hi = Math.min(byStock, byCapacity);
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (buyCost(row.mid, row.stock, mid) <= funds) lo = mid;
+    else hi = mid - 1;
+  }
+  const byCash = lo < Math.min(byStock, byCapacity) ? lo : Number.POSITIVE_INFINITY;
+  const max = Math.min(byStock, byCapacity, byCash);
+  const by: C.TradeLimitDto = max === byCash ? 'CASH' : max === byCapacity ? 'CAPACITY' : 'STOCK';
+  return { max, by };
+}
+
+function tradeContext(
+  s: MockState,
+  p: PlayerRow,
+  cityId: string | undefined,
+  commodityId: string | undefined,
+) {
+  if (p.status === 'TRAVELING') fail(409, 'PLAYER_BUSY', 'Du bist gerade unterwegs.');
+  if (p.status !== 'IDLE') fail(409, 'PLAYER_BUSY', 'Du kannst gerade nicht handeln.');
+  if (!p.currentCityId || cityId !== p.currentCityId)
+    fail(409, 'NOT_IN_CITY', 'Du bist nicht in dieser Stadt.');
+  const com =
+    commodities.find((c) => c.id === commodityId) ??
+    fail(404, 'MARKET_NOT_FOUND', 'Ware hier nicht im Handel.');
+  const row = s.markets[p.currentCityId!]![com.id]!;
+  return { com, row, seed: comSeed.get(com.id)! };
+}
+
+/** GET /cities/:slug/market/quote – rechnet exakt wie die Order. */
+export function quote(
+  s: MockState,
+  p: PlayerRow,
+  slug: string,
+  q: { commodityId?: string; side?: string; quantity?: number },
+): C.QuoteDto {
+  const city = findCity(slug);
+  const { com, row, seed } = tradeContext(s, p, city.id, q.commodityId);
+  const side: 'BUY' | 'SELL' =
+    q.side === 'SELL' ? 'SELL' : q.side === 'BUY' ? 'BUY' : fail(400, 'VALIDATION_ERROR', 'side fehlt.');
+  const qty = q.quantity && q.quantity > 0 ? Math.floor(q.quantity) : null;
+  const base = { side, quantity: qty, spread: tradeSpread(), stock: Math.round(row.stock * 100) / 100 };
+  if (side === 'BUY') {
+    const { max, by } = buyLimit(p, row, seed.volume);
+    const total =
+      qty !== null && qty <= Math.floor(row.stock * TRADE.maxTradeShare)
+        ? buyCost(row.mid, row.stock, qty)
+        : null;
+    const affordable = total !== null && total <= p.cash + p.bank;
+    return {
+      ...base,
+      total: total === null ? null : String(total),
+      payment: affordable
+        ? { cash: String(Math.min(p.cash, total!)), bank: String(Math.max(0, total! - p.cash)) }
+        : null,
+      loanRepayment: null,
+      unitPrice: total !== null && qty ? String(Math.round(total / qty)) : null,
+      maxQuantity: max,
+      limitedBy: by,
+    };
+  }
+  const owned = p.inventory[com.id]?.q ?? 0;
+  const total = qty !== null ? sellRevenue(row.mid, row.stock, qty) : null;
+  return {
+    ...base,
+    total: total === null ? null : String(total),
+    payment: null,
+    loanRepayment: total === null ? null : String(loanShare(p, total)),
+    unitPrice: total !== null && qty ? String(Math.round(total / qty)) : null,
+    maxQuantity: owned,
+    limitedBy: 'OWNED',
+  };
+}
+
 export function trade(
   s: MockState,
   p: PlayerRow,
-  body: { cityId?: string; commodityId?: string; side?: 'BUY' | 'SELL'; quantity?: number },
+  body: {
+    cityId?: string;
+    commodityId?: string;
+    side?: 'BUY' | 'SELL';
+    quantity?: number;
+    expectedTotal?: string;
+  },
   now = Date.now(),
 ): C.TradeResultDto {
-  requireIdleInCity(p);
   const qty = Math.trunc(Number(body.quantity));
   if (!(qty > 0)) fail(400, 'VALIDATION_ERROR', 'Menge muss größer als 0 sein.');
-  if (body.cityId !== p.currentCityId) fail(409, 'NOT_IN_CITY', 'Du bist nicht in dieser Stadt.');
-  const com =
-    commodities.find((c) => c.id === body.commodityId) ??
-    fail(404, 'COMMODITY_NOT_FOUND', 'Ware nicht gefunden.');
-  const seed = comSeed.get(com.id)!;
-  const row = s.markets[p.currentCityId!]![com.id]!;
+  const { com, row, seed } = tradeContext(s, p, body.cityId, body.commodityId);
   const inv = (p.inventory[com.id] ??= { q: 0, avgBuy: 0 });
   const cityKey = p.currentCityId!;
-  let unit: number;
+  const expected = body.expectedTotal !== undefined ? Number(body.expectedTotal) : null;
+  let total: number;
+  let loanRepayment = 0;
   if (body.side === 'BUY') {
-    unit = mockBuyPrice(row.mid);
-    if (qty > Math.floor(row.stock)) fail(409, 'INSUFFICIENT_STOCK', 'So viel ist nicht verfügbar.');
-    if (unit * qty > p.cash) fail(409, 'INSUFFICIENT_FUNDS', 'Nicht genug Bargeld.');
+    const maxOrder = Math.floor(row.stock * TRADE.maxTradeShare);
+    if (qty > maxOrder) fail(422, 'ORDER_TOO_LARGE', 'Mehr als 90 % des Bestands.', { maxOrder });
     if (usedOf(p) + qty * seed.volume > capacityOf(p))
-      fail(409, 'INSUFFICIENT_CAPACITY', 'Nicht genug Laderaum.');
-    inv.avgBuy = (inv.avgBuy * inv.q + unit * qty) / (inv.q + qty);
+      fail(422, 'INSUFFICIENT_CAPACITY', 'Nicht genug Laderaum.');
+    total = buyCost(row.mid, row.stock, qty);
+    if (expected !== null && total > expected * (1 + TRADE.slippageTolerance))
+      fail(409, 'PRICE_CHANGED', 'Der Preis hat sich geändert.', { total: String(total) });
+    if (total > p.cash + p.bank) fail(422, 'INSUFFICIENT_FUNDS', 'Bargeld plus Bank reichen nicht.');
+    const fromCash = Math.min(p.cash, total);
+    if (fromCash > 0) book(s, p, 'CASH', -fromCash, 'TRADE_BUY', now);
+    if (total > fromCash) book(s, p, 'BANK', -(total - fromCash), 'TRADE_BUY', now);
+    inv.avgBuy = (inv.avgBuy * inv.q + total) / (inv.q + qty);
     inv.q += qty;
-    row.stock -= qty;
-    row.mid = Math.round(row.mid * (1 + Math.min(0.08, qty / Math.max(1, row.stock) / 4)));
-    book(s, p, 'CASH', -unit * qty, 'TRADE_BUY', now);
+    row.stock = Math.max(1, row.stock - qty);
+    row.mid = Math.round(row.mid * Math.pow((row.stock + qty) / row.stock, TRADE.elasticity));
   } else if (body.side === 'SELL') {
-    unit = mockSellPrice(row.mid);
-    if (qty > inv.q) fail(409, 'INSUFFICIENT_STOCK', 'So viel hast du nicht dabei.');
-    const profit = (unit - inv.avgBuy) * qty;
+    if (qty > inv.q) fail(422, 'INSUFFICIENT_STOCK', 'So viel hast du nicht dabei.', { owned: inv.q });
+    total = sellRevenue(row.mid, row.stock, qty);
+    if (expected !== null && total < expected * (1 - TRADE.slippageTolerance))
+      fail(409, 'PRICE_CHANGED', 'Der Preis hat sich geändert.', { total: String(total) });
+    const profit = total - inv.avgBuy * qty;
     inv.q -= qty;
     if (inv.q === 0) inv.avgBuy = 0;
+    row.mid = Math.round(row.mid * Math.pow(row.stock / (row.stock + qty), TRADE.elasticity));
     row.stock += qty;
-    row.mid = Math.round(row.mid * (1 - Math.min(0.08, qty / Math.max(1, row.stock) / 4)));
-    book(s, p, 'CASH', unit * qty, 'TRADE_SELL', now);
-    repayLoan(s, p, unit * qty, now);
+    book(s, p, 'CASH', total, 'TRADE_SELL', now);
+    loanRepayment = loanShare(p, total);
+    repayLoan(s, p, total, now);
     if (profit > 0) p.reputation += Math.max(1, Math.round(profit / 10_000));
   } else {
     return fail(400, 'VALIDATION_ERROR', 'Ungültige Handelsseite.');
   }
-  // Heat pro Stadt: 0,5 je 1.000 € Handelsvolumen × Heat-Faktor der Ware (heat.trade_heat_per_keur)
-  p.heat[cityKey] = clamp((p.heat[cityKey] ?? 0) + ((unit * qty) / 100_000) * 0.5 * seed.heat, 0, 100);
-  gainXp(p, Math.min(250, 1 + Math.floor((unit * qty) / 20_000)), s);
+  // F-TRD-05: Heat pro Stadt
+  p.heat[cityKey] = clamp((p.heat[cityKey] ?? 0) + (total / 100_000) * 0.5 * seed.heat, 0, 100);
+  gainXp(p, Math.min(250, 1 + Math.floor(total / 20_000)), s);
   return {
+    loanRepayment: String(loanRepayment),
     player: playerDto(s, p),
     inventory: inventoryDto(p),
     transaction: {
@@ -921,8 +1161,8 @@ export function trade(
       commodityId: com.id,
       side: body.side,
       quantity: qty,
-      unitPrice: String(unit),
-      total: String(unit * qty),
+      unitPrice: String(Math.round(total / qty)),
+      total: String(total),
       createdAt: iso(now),
     },
   };
@@ -1015,39 +1255,169 @@ export function buyEquipment(s: MockState, p: PlayerRow, typeId?: string, now = 
   return { equipment: equipmentOf(p).find((x) => x.id === e.id)!, player: playerDto(s, p) };
 }
 
+/** POST /travel { toCitySlug, mode } – bezahlt erst Bargeld, dann Bank. */
 export function startTravel(
   s: MockState,
   p: PlayerRow,
-  body: { toCityId?: string; mode?: 'train' | 'vehicle' },
+  body: { toCitySlug?: string; mode?: C.TravelModeDto },
   now = Date.now(),
 ): { travel: C.TravelDto } {
-  requireIdleInCity(p);
-  const to =
-    cities.find((c) => c.id === body.toCityId) ?? fail(404, 'CITY_NOT_FOUND', 'Ziel nicht gefunden.');
-  if (to.id === p.currentCityId) fail(400, 'VALIDATION_ERROR', 'Du bist schon hier.');
-  const mode = body.mode ?? (p.vehicles.some((v) => v.isActive) ? 'vehicle' : 'train');
+  if (p.status !== 'IDLE') fail(409, 'PLAYER_BUSY', 'Du bist gerade unterwegs oder beschäftigt.');
+  if (!p.currentCityId) fail(409, 'NOT_IN_CITY', 'Du bist in keiner Stadt.');
+  const mode =
+    body.mode === 'VEHICLE'
+      ? 'VEHICLE'
+      : body.mode === 'TRAIN'
+        ? 'TRAIN'
+        : fail(400, 'VALIDATION_ERROR', 'mode fehlt.');
+  const q = travelQuote(s, p, body.toCitySlug ?? '');
   const option =
-    travelOptions(p, p.currentCityId!, to.id).find((o) => o.mode === mode) ??
-    fail(409, 'TRAVEL_MODE_UNAVAILABLE', 'Dafür brauchst du ein aktives Fahrzeug.');
-  // F-TRV-03: Mit der Bahn steht nur der Rucksack zur Verfügung.
-  if (mode === 'train' && usedOf(p) > START.backpackCapacity)
-    fail(409, 'CARGO_TOO_LARGE_FOR_TRAIN', 'Deine Ladung passt nicht in den Rucksack.');
+    q.options.find((o) => o.mode === mode) ?? fail(409, 'NO_ACTIVE_VEHICLE', 'Kein aktives Fahrzeug.');
+  if (!option.fits)
+    fail(422, 'CARGO_TOO_LARGE', 'Ladung passt nicht.', { capacity: option.capacity, used: option.used });
   const cost = Number(option.cost);
-  if (cost > p.cash) fail(409, 'INSUFFICIENT_FUNDS', 'Nicht genug Bargeld für die Reise.');
-  book(s, p, 'CASH', -cost, mode === 'train' ? 'TRAVEL_TICKET' : 'TRAVEL_FUEL', now);
+  if (cost > p.cash + p.bank) fail(422, 'INSUFFICIENT_FUNDS', 'Bargeld plus Bank reichen nicht.');
+  const reason = mode === 'TRAIN' ? 'TRAVEL_TICKET' : 'TRAVEL_FUEL';
+  const fromCash = Math.min(p.cash, cost);
+  if (fromCash > 0) book(s, p, 'CASH', -fromCash, reason, now);
+  if (cost > fromCash) book(s, p, 'BANK', -(cost - fromCash), reason, now);
   const arr = now + option.durationSeconds * 1000;
+  // F-TRV-04: höchstens eine Kontrolle, nur mit Ladung
+  let controlAt: number | null = null;
+  if (cargoValue(p).value > 0) {
+    for (let j = 1; j <= option.control.segments; j++) {
+      if (rand(s) < option.control.perSegment) {
+        controlAt = now + Math.ceil(((arr - now) * j) / option.control.segments) - 1;
+        break;
+      }
+    }
+  }
   p.travel = {
     id: nextId(s, 'trv'),
     from: p.currentCityId!,
-    to: to.id,
-    vehicleId: mode === 'vehicle' ? (option.vehicleId ?? null) : null,
+    to: q.to.id,
+    vehicleId: option.vehicle?.id ?? null,
+    mode,
+    distanceKm: q.distanceKm,
+    cost,
     dep: now,
     arr,
+    controlAt,
+    control: null,
   };
   p.status = 'TRAVELING';
   p.statusUntil = arr;
   p.currentCityId = null;
   return { travel: travelDto(p)! };
+}
+
+/** Öffnet eine fällige Kontrolle und löst ein abgelaufenes Entscheidungsfenster als TIMED_OUT auf. */
+function progressTravel(s: MockState, p: PlayerRow, now: number) {
+  const tr = p.travel!;
+  if (tr.controlAt !== null && !tr.control && now >= tr.controlAt) {
+    const { value } = cargoValue(p);
+    const police = (citySeed.get(tr.from)!.police + citySeed.get(tr.to)!.police) / 2;
+    tr.control = {
+      at: tr.controlAt,
+      decideUntil: tr.controlAt + CONTROL_DEMO_DECIDE_MS,
+      outcome: null,
+      resolvedAt: null,
+      cargoBaseValue: value,
+      carriedCash: p.cash,
+      bribeCost: Math.ceil(TRAVEL.bribeCostRate * value * (1 + police)),
+      bribeChance: clamp(
+        TRAVEL.bribeBaseSuccess - TRAVEL.bribePolicePenalty * police,
+        TRAVEL.bribeSuccessMin,
+        TRAVEL.bribeSuccessMax,
+      ),
+    };
+    if (value <= 0) {
+      tr.control.outcome = 'NOTHING_FOUND';
+      tr.control.resolvedAt = tr.controlAt;
+    } else {
+      notify(
+        s,
+        p,
+        'TRAVEL_CONTROL',
+        'Polizeikontrolle!',
+        'Bestechen oder kooperieren? Entscheide schnell.',
+        {
+          link: '/reisen',
+          travelId: tr.id,
+          toCitySlug: cityRef(tr.to).slug,
+          controlTick: mockTick(tr.control.at),
+          decideUntilTick: mockTick(tr.control.decideUntil),
+        },
+        tr.controlAt,
+        `travel-control-${tr.id}`,
+      );
+    }
+  }
+  if (tr.control && !tr.control.outcome && now >= tr.control.decideUntil) {
+    resolveControl(s, p, 'COOPERATE', tr.control.decideUntil, true);
+  }
+}
+
+function confiscate(s: MockState, p: PlayerRow, now: number) {
+  const goods: Record<string, number> = {};
+  for (const [id, r] of Object.entries(p.inventory)) if (r.q > 0) goods[comSeed.get(id)!.slug] = r.q;
+  p.inventory = {};
+  const cash = p.cash;
+  if (cash > 0) book(s, p, 'CASH', -cash, 'CONFISCATION', now);
+  const tr = p.travel!;
+  p.heat[tr.to] = clamp((p.heat[tr.to] ?? 0) + TRAVEL.heatOnBust, 0, 100);
+  return { cash: String(cash), goods };
+}
+
+/** F-TRV-06: Bestechen oder Kooperieren. */
+function resolveControl(
+  s: MockState,
+  p: PlayerRow,
+  decision: 'BRIBE' | 'COOPERATE',
+  now: number,
+  timedOut = false,
+) {
+  const c = p.travel!.control!;
+  let bribePaid: number | null = null;
+  let confiscated: ReturnType<typeof confiscate> | null = null;
+  if (decision === 'BRIBE') {
+    if (p.cash < c.bribeCost) fail(409, 'BRIBE_NOT_POSSIBLE', 'Nicht genug Bargeld für die Bestechung.');
+    book(s, p, 'CASH', -c.bribeCost, 'BRIBE', now);
+    bribePaid = c.bribeCost;
+    if (rand(s) < c.bribeChance) c.outcome = 'BRIBED';
+    else {
+      c.outcome = 'BRIBE_FAILED';
+      confiscated = confiscate(s, p, now);
+    }
+  } else {
+    c.outcome = timedOut ? 'TIMED_OUT' : 'COOPERATED';
+    confiscated = confiscate(s, p, now);
+  }
+  c.resolvedAt = now;
+  c.bribePaid = String(bribePaid ?? 0);
+  c.confiscated = confiscated;
+  return { outcome: c.outcome!, bribePaid: String(bribePaid ?? 0), confiscated };
+}
+
+/** POST /travel/control { decision } */
+export function travelControl(
+  s: MockState,
+  p: PlayerRow,
+  body: { decision?: string },
+  now = Date.now(),
+): C.ControlResultDto {
+  if (p.travel) progressTravel(s, p, now);
+  const c = p.travel?.control;
+  if (!c || c.outcome) fail(409, 'NO_OPEN_CONTROL', 'Keine offene Kontrolle.');
+  const decision =
+    body.decision === 'BRIBE'
+      ? 'BRIBE'
+      : body.decision === 'COOPERATE'
+        ? 'COOPERATE'
+        : fail(400, 'VALIDATION_ERROR', 'decision fehlt.');
+  const control = resolveControl(s, p, decision, now);
+  advance(s, now);
+  return { control, travel: travelDto(p) };
 }
 
 export const currentTravel = (_s: MockState, p: PlayerRow) => ({ travel: travelDto(p) });
@@ -1397,6 +1767,7 @@ export function loanSharkDto(p: PlayerRow): C.LoanSharkDto {
       ok: assets < LOAN_SHARK.maxAssets,
     },
     noOpenLoan: { ok: !p.loan },
+    inCity: { ok: !p.travel },
   };
   return {
     name: LOAN_SHARK.name,
@@ -1410,8 +1781,9 @@ export function loanSharkDto(p: PlayerRow): C.LoanSharkDto {
 }
 
 export function takeLoan(s: MockState, p: PlayerRow, now = Date.now()) {
+  if (p.travel) fail(409, 'PLAYER_BUSY', 'Der Kredithai leiht nur in der Stadt.');
   if (p.loan) fail(409, 'LOAN_ALREADY_OPEN', 'Du hast schon einen offenen Kredit.');
-  if (!loanSharkDto(p).eligible) fail(409, 'LOAN_NOT_ELIGIBLE', 'Onkel Klaus leiht dir nichts.');
+  if (!loanSharkDto(p).eligible) fail(409, 'LOAN_NOT_ELIGIBLE', `${LOAN_SHARK.name} leiht dir nichts.`);
   const repayTotal = Math.round(LOAN_SHARK.amount * LOAN_SHARK.repayFactor);
   p.loan = { principal: LOAN_SHARK.amount, repayTotal, outstanding: repayTotal, openedTick: mockTick(now) };
   book(s, p, 'CASH', LOAN_SHARK.amount, 'EMERGENCY_LOAN', now);
@@ -1431,7 +1803,7 @@ function repayLoan(s: MockState, p: PlayerRow, revenue: number, now: number) {
       p,
       'LOAN_REPAID',
       'Kredit abbezahlt',
-      'Onkel Klaus ist zufrieden. Vorerst.',
+      `${LOAN_SHARK.name} ist zufrieden. Vorerst.`,
       { link: '/geldwaesche' },
       now,
     );

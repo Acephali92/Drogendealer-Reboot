@@ -47,12 +47,6 @@ export const toCityDetail = (c: C.CityDto & { connections: C.ConnectionDto[] }):
     toCityId: x.toCityId,
     toCity: x.toCity,
     distanceKm: x.distanceKm,
-    travelOptions: (x.travelOptions ?? []).map((o) => ({
-      mode: o.mode,
-      vehicleId: o.vehicleId ?? null,
-      durationSeconds: o.durationSeconds,
-      cost: o.cost,
-    })),
   })),
 });
 
@@ -106,6 +100,11 @@ export const toTravel = (t: C.TravelDto | null): UI.Travel | null =>
   t && {
     id: t.id,
     status: t.status,
+    mode: t.mode,
+    distanceKm: t.distanceKm,
+    cost: t.cost,
+    waitingForControl: t.waitingForControl,
+    control: t.control,
     departedAt: t.departedAt,
     arrivesAt: t.arrivesAt,
     fromCity: t.fromCity,
@@ -187,7 +186,9 @@ export function toNotification(n: C.NotificationDto): UI.GameNotification {
   const link =
     typeof n.data?.link === 'string' && n.data.link.startsWith('/')
       ? n.data.link
-      : (DEFAULT_LINK[kind] ?? null);
+      : /CONTROL/i.test(n.type)
+        ? '/reisen'
+        : (DEFAULT_LINK[kind] ?? null);
   return { id: n.id, kind, title: n.title, body: n.body, link, readAt: n.readAt, createdAt: n.createdAt };
 }
 

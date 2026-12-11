@@ -54,7 +54,8 @@ describe('the real parameters.toml', () => {
     expect(p.city.berlin?.fuel_price).toBe(185n);
     expect(typeof p.meta.tick_minutes).toBe('number');
     expect(p.economy.min_stock).toBe(1);
-    expect(p.city.berlin?.name).toBe('Pleitenberg'); // display name, the key stays technical (ADR-013)
+    // Display name: a non-empty string, its value is game content (ADR-025); the key stays technical.
+    expect(p.city.berlin?.name).toEqual(expect.stringMatching(/\S/));
   });
 
   it('is deeply frozen after loading', () => {

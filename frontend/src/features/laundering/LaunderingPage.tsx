@@ -229,6 +229,7 @@ function LoanSharkPanel({ shark, disabled }: { shark: LoanShark; disabled: boole
               })}
             />
             <Condition ok={c.noOpenLoan.ok} label={t('laundering.condNoLoan')} />
+            {c.inCity && <Condition ok={c.inCity.ok} label={t('laundering.condInCity')} />}
           </ul>
           {!shark.eligible && <p className="text-xs text-ink-faint">{t('laundering.loanNotEligible')}</p>}
           <Button

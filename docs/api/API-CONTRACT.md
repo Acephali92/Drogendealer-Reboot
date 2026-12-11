@@ -74,6 +74,17 @@ Grundsatz: Katalogwerte (Waren, Orte, Fahrzeuge, Ausrüstung) kommen ausschließ
 - `status`: `IDLE | TRAVELING | IN_COMBAT | HOSPITAL | JAIL` (gelöschte Spieler: `DELETED`, nie über die API sichtbar).
 - `experienceForNextLevel` bleibt `null`, bis die Levelkurve feststeht.
 
+### POST `/players/me/start-city` (T-125)
+
+Body `{ "citySlug": "berlin" }`, Header `Idempotency-Key` empfohlen. Antwort `200 { player }` (wie `GET /players/me`, mit `currentCity`).
+
+- Ein neues Konto hat keine Stadt (`currentCity: null`). Der Spieler wählt **einmal** eine Stadt der Erde (User-Entscheidung 2026-12-11).
+- Fehler:
+  - `409 START_CITY_ALREADY_SET`: Der Spieler war schon platziert (hat eine Stadt, ist unterwegs oder ist schon gereist).
+  - `404 CITY_NOT_FOUND`: unbekannter Ort.
+  - `400 INVALID_START_CITY`: Ort im Weltraum.
+  - `400 VALIDATION_ERROR`: ungültiger Body.
+
 ### GET `/players/me/transactions?limit&offset`
 
 `{ items: [{ id, account, amount, balanceAfter, reason, refId, createdAt }], total, limit, offset }`.
@@ -163,6 +174,12 @@ Was dabei passiert (ADR-017, Details in `docs/database/DATA_MODEL.md` §5):
 - **GET `/notifications?unreadOnly=true|false&limit&offset`**: Antwort `{ items: [{ id, type, title, body, data, readAt, createdAt }], total, unreadCount, limit, offset }`.
 - **POST `/notifications/:id/read`**: Antwort `{ notification }`. Mehrfaches Aufrufen schadet nicht. Bei fremden IDs kommt `404 NOTIFICATION_NOT_FOUND`.
 - **POST `/notifications/read-all`**: Antwort `{ updated }`.
+- **Typen** (TD-027), jeweils mit `data.link = "/reisen"`:
+  - `TRAVEL_CONTROL`, sobald eine Kontrolle erreicht ist. `data`: `{ travelId, toCitySlug, controlTick, decideUntilTick }`.
+  - `TRAVEL_ARRIVED` bei der Ankunft. `data`: `{ travelId, toCitySlug, arrivedTick, outcome, bribePaid, confiscated }`.
+    - `outcome` ist `null` ohne Kontrolle, sonst wie `control.outcome`.
+    - `bribePaid` ist ein Cent-String.
+    - `confiscated` ist `{ cash, goods }` oder `null`.
 - **GET `/ticker?limit`**: Antwort `{ events: [{ id, type, message, data, createdAt }] }`. Standard sind 50 Einträge, höchstens 100. Die neuesten kommen zuerst.
 
 ## Handel (T-106)
@@ -299,11 +316,14 @@ Antwort `200`:
     "vehicles": { "current": 1, "max": 1, "ok": true },
     "weapons": { "current": 0, "max": 0, "ok": true },
     "assets": { "current": "25000", "maxExclusive": "20000", "ok": false },
-    "noOpenLoan": { "ok": true }
+    "noOpenLoan": { "ok": true },
+    "inCity": { "ok": true }
   },
   "openLoan": null
 }
 ```
+
+`inCity` (additiv, T-201): Der Kredithai leiht nur in einer Stadt, nicht auf Reise und nicht während einer offenen Kontrolle. `eligible` ist nur `true`, wenn alle Bedingungen `ok` sind.
 
 `openLoan` ist `{ principal, repayTotal, outstanding, openedTick }`, solange ein Kredit offen ist. Getilgt wird automatisch: Jeder Verkaufserlös geht zu ⌈repaymentRate · Erlös⌉ an den Kredithai, bis der Rest 0 ist. Das kommt mit den Handels-Endpunkten (T-106).
 
@@ -315,6 +335,7 @@ Fehler:
 
 - `409 LOAN_NOT_ELIGIBLE`: Bedingungen nicht erfüllt, siehe `conditions`.
 - `409 LOAN_ALREADY_OPEN`: Es gibt schon einen offenen Kredit.
+- `409 PLAYER_BUSY`: Der Spieler ist auf Reise, auch bei offener Kontrolle (User-Entscheidung T-201, `money-laundering.md`).
 
 ## Reisen (T-202, travel.md)
 
@@ -417,7 +438,6 @@ Body `{ "decision": "BRIBE" | "COOPERATE" }`, optional Header `Idempotency-Key`.
 
 Diese Endpunkte warten auf die Regeln des Game Designers. Das Frontend simuliert sie bis dahin (Entwurf: `docs/frontend/API-CONTRACT.md`).
 
-- `POST /players/me/start-city`
 - `POST /vehicles`, `/vehicles/:id/activate`, `/vehicles/:id/sell`
 - `POST /equipment`
 - `POST /clans`, `/clans/:id/invites`, `/clans/:id/leave`

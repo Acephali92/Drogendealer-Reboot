@@ -27,8 +27,9 @@ export const authApi = {
 export const playerApi = {
   me: async () => A.toPlayer((await get<{ player: C.PlayerDto }>('/players/me')).player),
   /** (draft) */
-  setStartCity: async (cityId: string) =>
-    A.toPlayer((await post<{ player: C.PlayerDto }>('/players/me/start-city', { cityId })).player),
+  /** T-125: einmalig, nur Erdstädte (400 INVALID_START_CITY für Weltraumorte). */
+  setStartCity: async (citySlug: string) =>
+    A.toPlayer((await post<{ player: C.PlayerDto }>('/players/me/start-city', { citySlug })).player),
   transactions: async () =>
     (await get<{ items: C.MoneyTransactionDto[] } & C.Page>('/players/me/transactions?limit=50')).items.map(
       A.toTransaction,
@@ -55,10 +56,26 @@ export const worldApi = {
 };
 
 export const tradeApi = {
-  /** (draft) */
-  trade: async (b: { cityId: string; commodityId: string; side: TradeSide; quantity: number }) => {
+  /** Exakte Vorschau (gleiche Funktionen wie die Order). Ohne quantity nur das Maximum. */
+  quote: (slug: string, commodityId: string, side: TradeSide, quantity?: number) => {
+    const q = new URLSearchParams({ commodityId, side });
+    if (quantity && quantity > 0) q.set('quantity', String(quantity));
+    return get<C.QuoteDto>(`/cities/${encodeURIComponent(slug)}/market/quote?${q.toString()}`);
+  },
+  /** expectedTotal aus der Vorschau: Weicht der Preis > 2 % ab, kommt 409 PRICE_CHANGED (details.total). */
+  trade: async (b: {
+    cityId: string;
+    commodityId: string;
+    side: TradeSide;
+    quantity: number;
+    expectedTotal?: string;
+  }) => {
     const r = await post<C.TradeResultDto>('/trade', b);
-    return { player: A.toPlayer(r.player), inventory: A.toInventory(r.inventory) };
+    return {
+      player: A.toPlayer(r.player),
+      inventory: A.toInventory(r.inventory),
+      loanRepayment: r.loanRepayment ?? '0',
+    };
   },
   inventory: async () => A.toInventory(await get<C.InventoryDto>('/inventory')),
 };
@@ -95,10 +112,16 @@ export const equipmentApi = {
 };
 
 export const travelApi = {
-  /** (draft, T-119) */
-  start: async (toCityId: string, mode: TravelMode) =>
-    A.toTravel((await post<{ travel: C.TravelDto }>('/travel', { toCityId, mode })).travel)!,
+  /** Vorschau je Verkehrsmittel zum Ziel (Dauer, Kosten, Laderaum, Kontrollrisiko) */
+  quote: (toSlug: string) => get<C.TravelQuoteDto>(`/travel/quote?to=${encodeURIComponent(toSlug)}`),
+  start: async (toCitySlug: string, mode: TravelMode) =>
+    A.toTravel((await post<{ travel: C.TravelDto }>('/travel', { toCitySlug, mode })).travel)!,
   current: async () => A.toTravel((await get<{ travel: C.TravelDto | null }>('/travel/current')).travel),
+  /** Polizeikontrolle: Bestechen oder Kooperieren (F-TRV-06) */
+  control: async (decision: 'BRIBE' | 'COOPERATE') => {
+    const r = await post<C.ControlResultDto>('/travel/control', { decision });
+    return { control: r.control, travel: A.toTravel(r.travel) };
+  },
 };
 
 export const clanApi = {

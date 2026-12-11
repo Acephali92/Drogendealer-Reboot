@@ -50,15 +50,15 @@ Kämpfe werden **sofort aufgelöst** (eine Aktion, ein Ergebnis); es gibt keine 
 
 | Waffe | Stärke | Preis | | Rüstung | Stärke | Preis |
 |---|---:|---:|---|---|---:|---:|
-| Buttermesser deluxe (`messer`) | 5 | 500 € | | Rockerjacke vom Flohmarkt (`lederjacke`) | 5 | 300 € |
-| Taschenkanone (`pistole`) | 20 | 3 000 € | | Kugelweste (gebraucht) (`weste`) | 15 | 2 500 € |
-| Rattermaschine (`mp`, Gewalt L5) | 45 | 15 000 € | | Panzerplatten-Kombi (`plattenweste`) | 35 | 12 000 € |
-| Dauerfeuer 3000 (`sturmgewehr`, Gewalt L10) | 80 | 40 000 € | | | | |
+| Messer (`messer`) | 5 | 500 € | | Lederjacke (`lederjacke`) | 5 | 300 € |
+| Pistole (`pistole`) | 20 | 3 000 € | | Schutzweste (`weste`) | 15 | 2 500 € |
+| Maschinenpistole (`mp`, Gewalt L5) | 45 | 15 000 € | | Plattenweste (`plattenweste`) | 35 | 12 000 € |
+| Sturmgewehr (`sturmgewehr`, Gewalt L10) | 80 | 40 000 € | | | | |
 
 | Crew | Stärke je Person | Anheuern | Unterhalt pro Tick (pro Tag) |
 |---|---:|---:|---:|
-| Schrankwand (`schlaeger`) | 8 | 1 000 € | 150 ct (216 €) |
-| Herr Meier vom Inkasso (`profi`, Gewalt L8) | 20 | 5 000 € | 400 ct (576 €) |
+| Schläger (`schlaeger`) | 8 | 1 000 € | 150 ct (216 €) |
+| Profi (`profi`, Gewalt L8) | 20 | 5 000 € | 400 ct (576 €) |
 
 Schlüssel z. B. `weapons.pistole.strength`, `armor.weste.strength`, `crew.schlaeger.upkeep`.
 Waffen lassen sich für `combat.weapon_resale_rate` = 50 % des Kaufpreises zurückverkaufen (abgerundet, Schwarzgeld);
@@ -181,8 +181,8 @@ function attack(att, def):
 
 | | Angreifer | Verteidiger |
 |---|---|---|
-| Ausrüstung | Taschenkanone (20), Kugelweste (15) | Buttermesser deluxe (5), Rockerjacke (5) |
-| Crew | 3 × Schrankwand (24) | 2 × Schrankwand (16) |
+| Ausrüstung | Pistole (20), Schutzweste (15) | Messer (5), Lederjacke (5) |
+| Crew | 3 × Schläger (24) | 2 × Schläger (16) |
 | Rohkraft | $10 + 20 + 0{,}5 \cdot 15 + 24 = 61{,}5$ | $10 + 0{,}5 \cdot 5 + 5 + 16 = 33{,}5$ |
 | Gewalt-Level | 6 → × 1,18 | 3 → × 1,09 |
 | HP / Moral | 100 / 1,20 | 80 / 1,12 |
@@ -193,9 +193,9 @@ function attack(att, def):
 - Falls der Angreifer gewinnt:
   - $f_w = 0{,}4 \cdot 49{,}076 / 136{,}16 =$ **0,1442** → $\operatorname{round}(3 \cdot 0{,}1442) =$ **0** Crew verloren
   - $f_l = 0{,}8 \cdot 87{,}084 / 136{,}16 =$ **0,5117** → $\operatorname{round}(2 \cdot 0{,}5117) =$ **1** Crew verloren
-  - Beute bei 5 000 € Bargeld und 40 Schneegestöber (erster Überfall des Tages, $k = 0$):
-    Opfer verliert $\min(125\,000;\; 175\,000) =$ **125 000 ct** und **10** Schneegestöber,
-    der Angreifer erhält nach Hehlerabschlag **106 250 ct** und **8** Schneegestöber
+  - Beute bei 5 000 € Bargeld und 40 Kokain (erster Überfall des Tages, $k = 0$):
+    Opfer verliert $\min(125\,000;\; 175\,000) =$ **125 000 ct** und **10** Kokain,
+    der Angreifer erhält nach Hehlerabschlag **106 250 ct** und **8** Kokain
   - HP Verteidiger: 80 − 30 = **50**
 
 **EX-CMB-02 – Zulässigkeit** (Angreifer-Nettovermögen 100 000 €, sofern nicht anders angegeben)

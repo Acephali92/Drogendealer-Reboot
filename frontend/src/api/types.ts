@@ -3,7 +3,16 @@
  * `api/adapters.ts` übersetzt die Rohformate des Backend-Vertrags (`api/contract.ts`)
  * hierher – ändert sich der Vertrag, ändert sich nur der Adapter.
  */
-import type { AccountDto, ClanRoleDto, PlayerStatusDto, Realm, TransactionReasonDto } from './contract';
+import type {
+  AccountDto,
+  ClanRoleDto,
+  ControlOutcomeDto,
+  PlayerStatusDto,
+  Realm,
+  TransactionReasonDto,
+  TravelControlDto,
+  TravelModeDto,
+} from './contract';
 
 /** Geldbetrag in ganzzahligen Cent als String (ADR-019, BigInt-sicher). */
 export type Money = string;
@@ -76,21 +85,10 @@ export interface City {
   spaceport: boolean;
 }
 
-export type TravelMode = 'train' | 'vehicle';
-
-export interface TravelOption {
-  mode: TravelMode;
-  vehicleId: string | null;
-  durationSeconds: number;
-  cost: Money;
-}
-
 export interface CityConnection {
   toCityId: string;
   toCity: CityRef;
   distanceKm: number;
-  /** Leer, bis das Backend die Reiseregeln umsetzt (T-119) */
-  travelOptions: TravelOption[];
 }
 
 export interface CityDetail extends City {
@@ -195,8 +193,20 @@ export interface PlayerEquipment {
   acquiredAt: ISODate;
 }
 
+export type TravelMode = TravelModeDto;
+export type TravelControl = TravelControlDto;
+export type ControlOutcome = ControlOutcomeDto;
+export type {
+  TravelQuoteDto as TravelQuote,
+  TravelQuoteOptionDto as TravelQuoteOption,
+  ControlResultDto as ControlResult,
+} from './contract';
+
 export interface Travel {
   id: string;
+  mode: TravelMode;
+  distanceKm: number;
+  cost: Money;
   fromCityId: string;
   toCityId: string;
   fromCity: CityRef;
@@ -205,6 +215,9 @@ export interface Travel {
   departedAt: ISODate;
   arrivesAt: ISODate;
   status: 'IN_PROGRESS' | 'ARRIVED' | 'CANCELLED';
+  /** Offene Polizeikontrolle: Ankunft wartet auf die Entscheidung */
+  waitingForControl: boolean;
+  control: TravelControl | null;
 }
 
 export interface ClanSummary {
@@ -302,7 +315,12 @@ export interface TickerEvent {
 }
 
 export interface ApiErrorBody {
-  error: { code: string; message: string; details?: { path: string; message: string }[] };
+  /** details: Validierungsliste (400) oder fachliche Zusatzinfos als Objekt (z. B. PRICE_CHANGED) */
+  error: {
+    code: string;
+    message: string;
+    details?: { path: string; message: string }[] | Record<string, unknown>;
+  };
 }
 
 /* Geldwäsche und Kredithai (T-121, ADR-023): UI-Modelle entsprechen dem Vertrag 1:1. */
@@ -314,3 +332,6 @@ export type {
   LoanDto as Loan,
   LoanSharkDto as LoanShark,
 } from './contract';
+
+/* Handel (T-106): Vorschau entspricht dem Vertrag 1:1 */
+export type { QuoteDto as Quote, TradeLimitDto as TradeLimit } from './contract';

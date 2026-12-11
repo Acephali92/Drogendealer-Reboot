@@ -7,6 +7,7 @@ import {
   controlTick as controlTickOf,
   distanceKm,
   firstControlSegment,
+  spoiledQuantity,
   tickStartMs,
   tripCost,
   uniform,
@@ -51,7 +52,7 @@ const api = (method: 'GET' | 'POST' | 'DELETE', url: string, token: string, payl
 const FROM = 'berlin';
 const TO = 'hamburg';
 
-/** A player in Pleitenberg (berlin) with `kokain` units of Schneegestöber and optionally a small car. */
+/** A player in berlin with `kokain` units and optionally a small car. */
 async function setup(opts: { kokain?: number; vehicle?: boolean; heat?: number } = {}) {
   const u = await createUser(app);
   const from = await createCity(app, FROM);
@@ -93,6 +94,15 @@ async function heatOf(playerId: string, cityId: string): Promise<number> {
   const [row] = await app.prisma.$queryRaw<{ heat: number }[]>`
     SELECT "heat" FROM "PlayerCityHeat" WHERE "playerId" = ${playerId} AND "cityId" = ${cityId}`;
   return row?.heat ?? 0;
+}
+
+/** The travel notifications of a player (T-303), oldest first. */
+async function notices(playerId: string) {
+  return app.prisma.notification.findMany({
+    where: { playerId, type: { in: ['TRAVEL_CONTROL', 'TRAVEL_ARRIVED'] } },
+    orderBy: { createdAt: 'asc' },
+    select: { id: true, type: true, data: true, readAt: true },
+  });
 }
 
 async function expectJournalsConsistent(playerId: string) {
@@ -343,6 +353,23 @@ describe('arrival (tick job and lazy resolution)', () => {
       expect(await app.prisma.inventoryLot.aggregate({ _sum: { quantity: true } })).toMatchObject({
         _sum: { quantity: 50 },
       });
+      // One arrival notice without a control result (T-303).
+      expect(await notices(u.playerId)).toEqual([
+        {
+          id: `travel-arrival-${trip.id}`,
+          type: 'TRAVEL_ARRIVED',
+          readAt: null,
+          data: {
+            link: '/reisen',
+            travelId: trip.id,
+            toCitySlug: TO,
+            arrivedTick: arriveTick,
+            outcome: null,
+            bribePaid: '0',
+            confiscated: null,
+          },
+        },
+      ]);
     });
   }
 
@@ -369,7 +396,21 @@ describe('police control (F-TRV-04/06)', () => {
 
     await advanceTo(tK - 1, 'job');
     expect((await api('GET', '/travel/current', u.token)).json().travel.control).toBeNull(); // still secret
+    expect(await notices(u.playerId)).toEqual([]);
     await advanceTo(tK, 'job');
+    const controlNotice = {
+      id: `travel-control-${trip.id}`,
+      type: 'TRAVEL_CONTROL',
+      readAt: null,
+      data: {
+        link: '/reisen',
+        travelId: trip.id,
+        toCitySlug: TO,
+        controlTick: tK,
+        decideUntilTick: deadline,
+      },
+    };
+    expect(await notices(u.playerId)).toEqual([controlNotice]);
     const cashNow = (await playerOf(u.playerId)).cash;
     const b = bust(p, cargo, trip.control.policeAvg, 0, cashNow);
     const open = (await api('GET', '/travel/current', u.token)).json().travel;
@@ -389,6 +430,7 @@ describe('police control (F-TRV-04/06)', () => {
 
     await advanceTo(deadline - 1, 'job');
     expect((await travelRow(trip.id)).controlOutcome).toBeNull();
+    expect(await notices(u.playerId)).toEqual([controlNotice]); // once, not every tick
     await advanceTo(deadline, 'job');
     const row = await travelRow(trip.id);
     expect(row).toMatchObject({ controlOutcome: 'TIMED_OUT', controlResolvedTick: deadline });
@@ -415,6 +457,16 @@ describe('police control (F-TRV-04/06)', () => {
     await advanceTo(Math.max(trip.tick + trip.ticks, deadline), 'job');
     expect(await travelRow(trip.id)).toMatchObject({ status: 'ARRIVED' });
     expect(await app.prisma.playerProfession.count()).toBe(0);
+    // The arrival notice carries the result, read from the journals (refId = control event).
+    const [, arrived] = await notices(u.playerId);
+    expect(arrived).toMatchObject({
+      type: 'TRAVEL_ARRIVED',
+      data: {
+        outcome: 'TIMED_OUT',
+        bribePaid: '0',
+        confiscated: { cash: cashNow.toString(), goods: { kokain: 200 } },
+      },
+    });
     await expectJournalsConsistent(u.playerId);
   });
 
@@ -430,6 +482,9 @@ describe('police control (F-TRV-04/06)', () => {
       const trip = await departPlanned(u.playerId, 'VEHICLE', cargo, { segment: 1, bribe: result, cash });
       const tK = controlTickOf(trip.tick, trip.ticks, 1, trip.control.n);
       await advanceTo(tK, 'lazy');
+      // Lazy: the next request of the player creates the notice before the route reads it.
+      const bell = (await api('GET', '/notifications', u.token)).json();
+      expect(bell.items.map((n: { type: string }) => n.type)).toEqual(['TRAVEL_CONTROL']);
 
       const res = await app.inject({
         method: 'POST',
@@ -478,6 +533,18 @@ describe('police control (F-TRV-04/06)', () => {
       await api('GET', '/players/me', u.token);
       expect((await travelRow(trip.id)).status).toBe('ARRIVED');
       expect(await app.prisma.playerProfession.count()).toBe(result === 'success' ? 1 : 0);
+      expect((await notices(u.playerId)).map((n) => [n.type, n.data])).toEqual([
+        ['TRAVEL_CONTROL', expect.objectContaining({ controlTick: tK })],
+        [
+          'TRAVEL_ARRIVED',
+          expect.objectContaining({
+            outcome: result === 'success' ? 'BRIBED' : 'BRIBE_FAILED',
+            bribePaid: cost.toString(),
+            confiscated:
+              result === 'success' ? null : { cash: (carried - cost).toString(), goods: { kokain: 200 } },
+          }),
+        ],
+      ]);
       await expectJournalsConsistent(u.playerId);
     });
   }
@@ -533,6 +600,74 @@ describe('police control (F-TRV-04/06)', () => {
     expect(p.travel.control_decision_timeout_ticks).toBeGreaterThan(1);
   });
 
+  for (const how of ['decision', 'timeout'] as const) {
+    it(`finds nothing when all cargo spoiled by the control tick; cash stays untouched (${how})`, async () => {
+      const p = app.gameParams;
+      const { u, from, to } = await setup();
+      const pilze = await createCommodity(app, 'pilze');
+      // One unit spoils after a single tick: ⌊1 · (1 − r)^dt⌋ = 0 for dt ≥ 1 (F-TRD-04).
+      expect(spoiledQuantity(p, 1, 'pilze', 1)).toBe(0);
+      await addLot(app, u.playerId, pilze.id, 1, 1_000n);
+      const t = terms('TRAIN', { pilze: 1 });
+      await setMoney(app, u.playerId, { cash: t.cost + 5_000n, bank: 0n });
+      const trip = await departPlanned(u.playerId, 'TRAIN', { pilze: 1 }, { segment: 1 });
+      const tK = controlTickOf(trip.tick, trip.ticks, 1, trip.control.n);
+      const deadline = tK + p.travel.control_decision_timeout_ticks;
+      const before = await playerOf(u.playerId);
+      expect(before.cash).toBe(5_000n);
+
+      if (how === 'decision') {
+        await advanceTo(tK, 'lazy');
+        const res = await api('POST', '/travel/control', u.token, { decision: 'COOPERATE' });
+        expect(res.statusCode).toBe(200);
+        expect(res.json().control).toMatchObject({ outcome: 'NOTHING_FOUND', confiscated: null });
+      } else {
+        await advanceTo(deadline, 'job');
+      }
+      const row = await travelRow(trip.id);
+      expect(row).toMatchObject({
+        controlOutcome: 'NOTHING_FOUND',
+        controlResolvedTick: how === 'decision' ? tK : deadline,
+      });
+      expect(await playerOf(u.playerId)).toMatchObject({ cash: before.cash, bank: before.bank });
+      expect(await heatOf(u.playerId, to.id)).toBe(0);
+      expect(await heatOf(u.playerId, from.id)).toBe(0);
+      const event = await app.prisma.gameEvent.findUniqueOrThrow({ where: { id: row.controlEventId! } });
+      expect(event).toMatchObject({ type: 'POLICE_CONTROL', occurred: true });
+      expect(event.detail).toMatchObject({ travelId: trip.id, segment: 1, nothingFound: true });
+
+      await advanceTo(Math.max(trip.tick + trip.ticks, row.controlResolvedTick!), 'job');
+      expect(await playerOf(u.playerId)).toMatchObject({ status: 'IDLE', currentCityId: to.id });
+      await expectJournalsConsistent(u.playerId);
+    });
+  }
+
+  it('still controls normally when the cargo was there at the control tick and spoils before the decision', async () => {
+    const p = app.gameParams;
+    const { u } = await setup();
+    const pilze = await createCommodity(app, 'pilze');
+    // Two units: the last dt with one unit left is `last`; one tick later nothing is left.
+    let last = 0;
+    while (spoiledQuantity(p, 2, 'pilze', last + 1) >= 1) last++;
+    expect(spoiledQuantity(p, 2, 'pilze', last)).toBe(1);
+    const t = terms('TRAIN', { pilze: 1 });
+    const segmentTicks = controlTickOf(0, t.ticks, 1, t.control.n); // t_K − t_dep for segment 1
+    const departTick = last; // so that the lot can be dated back to tick t_K − last ≥ 0
+    await advanceTo(departTick, 'lazy');
+    const tK = departTick + segmentTicks;
+    await addLot(app, u.playerId, pilze.id, 2, 1_000n, tK - last);
+    expect(spoiledQuantity(p, 2, 'pilze', departTick - (tK - last))).toBe(1); // one unit at departure
+    await setMoney(app, u.playerId, { cash: t.cost + 5_000n, bank: 0n });
+    const trip = await departPlanned(u.playerId, 'TRAIN', { pilze: 1 }, { segment: 1 });
+    expect(controlTickOf(trip.tick, trip.ticks, 1, trip.control.n)).toBe(tK);
+
+    await advanceTo(tK + 1, 'lazy'); // the unit is gone now, but it was there at t_K
+    const res = await api('POST', '/travel/control', u.token, { decision: 'COOPERATE' });
+    expect(res.json().control).toMatchObject({ outcome: 'COOPERATED', confiscated: { cash: '5000' } });
+    expect((await playerOf(u.playerId)).cash).toBe(0n);
+    await expectJournalsConsistent(u.playerId);
+  });
+
   it('gives the same result with the tick job and with lazy resolution', async () => {
     const cargo = { kokain: 200 };
     const run = async (how: 'job' | 'lazy') => {
@@ -561,11 +696,14 @@ describe('police control (F-TRV-04/06)', () => {
         },
         money,
         moves,
+        // Only the arrival notice: the control notice exists only if the control was seen while open.
+        arrival: (await notices(u.playerId)).find((n) => n.type === 'TRAVEL_ARRIVED')?.data,
       };
     };
     const byJob = await run('job');
     const lazy = await run('lazy');
     expect(byJob.row.outcome).toBe('TIMED_OUT');
+    expect(byJob.arrival).toMatchObject({ outcome: 'TIMED_OUT' });
     expect(lazy).toEqual(byJob);
   });
 });
