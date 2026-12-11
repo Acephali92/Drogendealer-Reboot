@@ -179,6 +179,7 @@ Formal, mit Kandidatenmenge $\mathcal{K}$ und Stimmen $v(c)$:
 | Mitglieder ausschließen (`KICK`) | gesperrt |
 | Auflösung durch den Paten | entfällt (kein Pate) |
 | Einzahlungen, Steuern, Schutzgeld, laufende Kriege, Kämpfe | laufen weiter |
+| Kriegsende nach Ablauf (F-CLN-06) inkl. Reparation (Ein- und Ausgang) | wird automatisch abgerechnet |
 | Neue Mitglieder aufnehmen | erlaubt; sie sind in dieser Wahl nicht wahlberechtigt |
 
 **Mitgliedschaft während der Wahl:** Gezählt werden nur Stimmen von Wahlberechtigten, die **bei Wahlende** noch
