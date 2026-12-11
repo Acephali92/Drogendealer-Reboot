@@ -99,7 +99,7 @@ Implementierung ganzzahlig: $L = \min(L_{max}, \operatorname{isqrt}(\lfloor XP /
 | Feld | Formel (abgerundet) | Auslöser |
 |---|---|---|
 | Handel | $\lfloor V_{€} \cdot 0{,}01 \rfloor$ | jede Order, $V$ = Volumen |
-| Schmuggel | $\lfloor d \cdot 0{,}1 + hv \rfloor$ | Ankunft mit illegaler Ladung (nicht bei Beschlagnahme) |
+| Schmuggel | $\lfloor d \cdot 0{,}1 + hv \rfloor$ | Ankunft nach einer Reise, die mit Ware begonnen hat; $hv$ = Ladungsheat bei Abfahrt (F-TRV-05). Keine XP bei Beschlagnahme. Verdirbt die Ladung unterwegs, gibt es trotzdem XP. |
 | Gewalt | 50 (Sieg) / 10 (Niederlage) | jeder Kampf |
 | Produktion | $\lfloor Q \cdot 0{,}1 \rfloor$ | Einsammeln der Produktion |
 | Finanzen | $\lfloor x_{€} \cdot 0{,}01 \rfloor$ | jede Waschgutschrift |
