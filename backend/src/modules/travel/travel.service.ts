@@ -291,8 +291,9 @@ async function resolveControl(
   const f = await travelFloats(tx, t.id);
   const roll = uniform(world.seed, t.departTick, tripEntity(t.id), segment);
   const detail = { travelId: t.id, segment, controlTick: t.controlTick!, timedOut };
-  if (Object.keys((await carried(tx, params, t.playerId, await contextTick(tx))).cargo).length === 0) {
-    // All cargo spoiled on the way: nothing illegal is found, so the control has no consequence (F-TRV-05).
+  if (Object.keys((await carried(tx, params, t.playerId, t.controlTick!)).cargo).length === 0) {
+    // All cargo spoiled by the control tick t_K (travel.md F-TRV-06, not the decision tick): nothing is
+    // found, so the control has no consequence and carried cash stays untouched.
     const event = await recordGameEvent(tx, {
       type: 'POLICE_CONTROL',
       playerId: t.playerId,
