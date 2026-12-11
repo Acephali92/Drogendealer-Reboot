@@ -507,6 +507,7 @@
     "condWeapons": "Höchstens {{max}} Waffe(n) – du hast {{current}}",
     "condAssets": "Bargeld + Bank unter {{max}} – du hast {{current}}",
     "condNoLoan": "Kein offener Kredit",
+    "condInCity": "Du bist in einer Stadt (nicht auf Reise)",
     "condOk": "erfüllt",
     "condMissing": "nicht erfüllt",
     "loanNotEligible": "Onkel Klaus leiht nur Leuten, die wirklich pleite sind.",

@@ -424,6 +424,8 @@ export interface LoanSharkDto {
     weapons: { current: number; max: number; ok: boolean };
     assets: { current: Cents; maxExclusive: Cents; ok: boolean };
     noOpenLoan: { ok: boolean };
+    /** Additiv (T-201): nur in einer Stadt, nicht auf Reise oder während einer Kontrolle. */
+    inCity?: { ok: boolean };
   };
   openLoan: LoanDto | null;
 }

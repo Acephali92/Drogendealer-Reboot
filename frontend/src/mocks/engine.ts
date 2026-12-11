@@ -1752,6 +1752,7 @@ export function loanSharkDto(p: PlayerRow): C.LoanSharkDto {
       ok: assets < LOAN_SHARK.maxAssets,
     },
     noOpenLoan: { ok: !p.loan },
+    inCity: { ok: !p.travel },
   };
   return {
     name: LOAN_SHARK.name,
@@ -1765,6 +1766,7 @@ export function loanSharkDto(p: PlayerRow): C.LoanSharkDto {
 }
 
 export function takeLoan(s: MockState, p: PlayerRow, now = Date.now()) {
+  if (p.travel) fail(409, 'PLAYER_BUSY', 'Der Kredithai leiht nur in der Stadt.');
   if (p.loan) fail(409, 'LOAN_ALREADY_OPEN', 'Du hast schon einen offenen Kredit.');
   if (!loanSharkDto(p).eligible) fail(409, 'LOAN_NOT_ELIGIBLE', 'Onkel Klaus leiht dir nichts.');
   const repayTotal = Math.round(LOAN_SHARK.amount * LOAN_SHARK.repayFactor);
