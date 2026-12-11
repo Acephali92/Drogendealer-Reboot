@@ -65,9 +65,9 @@
 
 | ID | Titel | Zuständig | Status | Abhängig von |
 |----|-------|-----------|--------|--------------|
-| T-301 | Login/Registrierung, Token-Refresh im Client | A4 | todo | T-004, T-107 |
-| T-302 | Markt- und Handelsseite | A4 | done ([#72](https://github.com/Acephali92/Drogendealer-Reboot/pull/72): Handelsdialog mit exakter Vorschau, Max-Begrenzung, Bargeld/Bank-Aufteilung, Kredithai-Anteil; 57 Tests); Ende-zu-Ende-Test gegen das echte Backend steht noch aus | T-106 |
-| T-303 | Reise- und Statusanzeige mit Countdown | A4 | todo | T-202 |
+| T-301 | Login/Registrierung, Token-Refresh im Client | A4 | in progress: Anbindung ans echte Backend (`VITE_USE_MOCKS=off`) mit Ende-zu-Ende-Test, vom User freigegeben 2026-12-11; Backend-Unterstützung A3 | T-004, T-107 |
+| T-302 | Markt- und Handelsseite | A4 | done ([#72](https://github.com/Acephali92/Drogendealer-Reboot/pull/72)); Ende-zu-Ende-Test gegen das echte Backend läuft mit T-301/T-303 | T-106 |
+| T-303 | Reise- und Statusanzeige mit Countdown | A4 | in progress: Anbindung ans echte Backend (`VITE_USE_MOCKS=off`) mit Ende-zu-Ende-Test, vom User freigegeben 2026-12-11; Backend-Unterstützung A3 | T-202 |
 | T-304 | Rangliste (Vermögen) – Endpunkt + Seite | A3 + A4 | todo | T-106 |
 | T-305 | Altersbestätigung bei Registrierung (Pflichtfeld, Zeitpunkt speichern) + `age-de.xml` (ADR-013) | A3 ✅ Backend (lokal) · A4 UI + age-de.xml offen | review | T-004 |
 | T-306 | Konto löschen und Datenexport durch den Spieler (ADR-015) | A3 Backend (lokal) · A4 UI offen | changes requested: Löschung per Cascade entfernt Journalzeilen (verstößt gegen ADR-010), siehe ADR-017 | T-004 |
