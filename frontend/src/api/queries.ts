@@ -87,7 +87,8 @@ export const useEquipmentTypes = () =>
 export const useEquipment = () => useQuery({ queryKey: qk.equipment, queryFn: equipmentApi.mine });
 
 export function useTravel(enabled = true) {
-  return useQuery({ queryKey: qk.travel, queryFn: travelApi.current, enabled, refetchInterval: POLL.player });
+  // Während der Reise häufiger, damit eine Polizeikontrolle schnell erscheint
+  return useQuery({ queryKey: qk.travel, queryFn: travelApi.current, enabled, refetchInterval: 5_000 });
 }
 
 export const useClans = () => useQuery({ queryKey: qk.clans, queryFn: clanApi.list });
@@ -138,8 +139,8 @@ export function useTrade() {
 export function useStartTravel() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ toCityId, mode }: { toCityId: string; mode: TravelMode }) =>
-      travelApi.start(toCityId, mode),
+    mutationFn: ({ toCitySlug, mode }: { toCitySlug: string; mode: TravelMode }) =>
+      travelApi.start(toCitySlug, mode),
     onSuccess: (t) => {
       qc.setQueryData(qk.travel, t);
       void qc.invalidateQueries({ queryKey: qk.me });
@@ -297,5 +298,30 @@ export function useQuote(p: { slug?: string; commodityId?: string; side: TradeSi
     placeholderData: keepPreviousData,
     staleTime: 2_000,
     retry: false,
+  });
+}
+
+/* ------------------------------------------------------------- Reisen (T-202) */
+
+export const useTravelQuote = (toSlug: string | undefined) =>
+  useQuery({
+    queryKey: ['travel-quote', toSlug],
+    queryFn: () => travelApi.quote(toSlug!),
+    enabled: !!toSlug,
+    staleTime: 5_000,
+    retry: false,
+  });
+
+export function useTravelControl() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: travelApi.control,
+    onSuccess: (r) => {
+      qc.setQueryData(qk.travel, r.travel);
+      void qc.invalidateQueries({ queryKey: qk.me });
+      void qc.invalidateQueries({ queryKey: qk.inventory });
+      void qc.invalidateQueries({ queryKey: qk.transactions });
+      void qc.invalidateQueries({ queryKey: qk.notifications });
+    },
   });
 }

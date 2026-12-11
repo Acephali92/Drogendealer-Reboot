@@ -30,12 +30,10 @@ Antworten sind verpackt wie im Vertrag (`{ player }`, `{ travel }` …). `Player
 | Methode | Pfad                         | Body                                                     | Antwort                                                                                 |
 | ------- | ---------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | POST    | `/players/me/start-city`     | `{ cityId }`                                             | `{ player }`, nur solange `currentCity == null`, sonst `409 START_CITY_ALREADY_SET`      |
-| POST    | `/trade`                     | `{ cityId, commodityId, side: "BUY"\|"SELL", quantity }` | `{ player, inventory, transaction }`; bucht auf `CASH` (`TRADE_BUY`/`TRADE_SELL`)       |
 | POST    | `/vehicles`                  | `{ vehicleTypeId }`                                      | `201 { vehicle, player }`                                                               |
 | POST    | `/vehicles/:id/activate`     | –                                                        | `{ vehicles }`                                                                          |
 | POST    | `/vehicles/:id/sell`         | –                                                        | `{ player }`                                                                            |
 | POST    | `/equipment`                 | `{ equipmentTypeId }`                                    | `201 { equipment, player }`                                                             |
-| POST    | `/travel`                    | `{ toCityId, mode: "train"\|"vehicle" }`                 | `201 { travel }`; bucht `TRAVEL_TICKET` bzw. `TRAVEL_FUEL`                              |
 | POST    | `/clans`                     | `{ name, tag, description? }`                            | `201 { clan }`; Gründungskosten vom Bankkonto (`clans.founding_cost`, Weißgeld)         |
 | POST    | `/clans/:id/invites`         | `{ playerName }`                                         | `201 { invite }` (einladen dürfen GODFATHER, CONSIGLIERE, CAPO)                          |
 | POST    | `/clans/:id/leave`           | –                                                        | `204`                                                                                   |
@@ -44,28 +42,27 @@ Antworten sind verpackt wie im Vertrag (`{ player }`, `{ travel }` …). `Player
 
 `transaction` = `{ id, cityId, commodityId, side, quantity, unitPrice, total, createdAt }` (Geld in Cent).
 
-### Reiseoptionen (T-119, Vorschlag Agent 3)
+### Reisen und Polizeikontrolle (T-202 / T-303)
 
-`GET /cities/:slug` → `connections[].travelOptions: [{ mode: "train"|"vehicle", vehicleId?, durationSeconds, cost }]`
+Umgesetzt laut `docs/api/API-CONTRACT.md`; das UI nutzt:
 
-- `train`: immer verfügbar, Dauer nach F-TRV-01 mit `travel.train_speed`, Kosten F-TRV-03. Nur möglich, wenn die
-  Ladung in den Rucksack passt; sonst `409 CARGO_TOO_LARGE_FOR_TRAIN`.
-- `vehicle`: nur mit aktivem Fahrzeug, Dauer F-TRV-01 mit `speed`, Kosten F-TRV-02 (Spritpreis der Startstadt).
-- `durationSeconds` = Ticks · 600. Das UI zeigt beide Optionen zur Wahl, die günstigste als „ab …“.
+- `GET /travel/quote?to=<slug>` → Optionen `TRAIN` / `VEHICLE` mit Dauer, Kosten, Laderaum (`capacity`, `used`,
+  `fits`), `affordable` und Kontrollrisiko (`control.trip`). Der Reisedialog lädt die Vorschau erst beim Öffnen.
+- `POST /travel { toCitySlug, mode }` startet die Reise.
+- Steht `travel.waitingForControl` mit offener `control`, zeigt das UI überall, wo der Reisefortschritt erscheint,
+  die Entscheidung *Bestechen* / *Kooperieren* (`POST /travel/control { decision }`) samt Countdown bis
+  `decideUntil`; die Topbar zeigt „Kontrolle!“.
 
-### Handelspreise (T-103)
+Wünsche an das Backend (an Agent 3 geschickt):
 
-Bis T-103 zeigt das UI den **Richtpreis** (`referencePrice`) und rechnet Schätzungen damit. Für eine verlässliche
-Vorschau vor dem Kauf wünscht sich das Frontend:
-
-`GET /cities/:slug/market/quote?commodityId&side&quantity` → `{ unitPrice, total, maxQuantity, limitedBy }`
-
-`limitedBy`: `CASH | CAPACITY | STOCK | OWNED`. Damit kann der Mengen-Regler „Max“ exakt anzeigen.
+- Sammel-Vorschau für alle Verbindungen einer Stadt, damit die Karten der Reiseseite Preise ohne N Anfragen zeigen.
+- Benachrichtigung `TRAVEL_CONTROL` beim Öffnen einer Kontrolle (das UI verlinkt `*CONTROL*` auf `/reisen`).
+- Ergebnis der Kontrolle in der Ankunfts-Benachrichtigung.
 
 ### Fehlercodes, die das UI gezielt übersetzt
 
 `INSUFFICIENT_FUNDS`, `INSUFFICIENT_STOCK`, `INSUFFICIENT_CAPACITY`, `NOT_IN_CITY`, `PLAYER_BUSY`,
-`CARGO_TOO_LARGE_FOR_TRAIN`, `TRAVEL_MODE_UNAVAILABLE`, `START_CITY_ALREADY_SET`, `ALREADY_IN_CLAN`, `NOT_IN_CLAN`,
+`NO_ROUTE`, `NO_ACTIVE_VEHICLE`, `CARGO_TOO_LARGE`, `NO_OPEN_CONTROL`, `BRIBE_NOT_POSSIBLE`, `PRICE_CHANGED`, `START_CITY_ALREADY_SET`, `ALREADY_IN_CLAN`, `NOT_IN_CLAN`,
 `FORBIDDEN`, `INVALID_PASSWORD`, `RATE_LIMITED`, sowie generisch `*_NOT_FOUND` und `*_TAKEN`
 (Texte: `frontend/src/i18n/de.json` → `errors`).
 

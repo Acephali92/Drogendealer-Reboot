@@ -124,19 +124,10 @@ export interface CityDto {
   fuelPrice: Cents;
   spaceport: boolean;
 }
-/** (draft, T-119) Reiseoption je Verkehrsmittel – Vorschlag Agent 3 */
-export interface TravelOptionDto {
-  mode: 'train' | 'vehicle';
-  vehicleId?: string;
-  durationSeconds: number;
-  cost: Cents;
-}
 export interface ConnectionDto {
   toCityId: string;
   toCity: CityRefDto;
   distanceKm: number;
-  /** (draft, T-119) */
-  travelOptions?: TravelOptionDto[];
 }
 export interface CommodityDto {
   id: string;
@@ -218,14 +209,68 @@ export interface EquipmentDto {
   acquiredAt: ISO;
   equipmentType: EquipmentTypeDto;
 }
+/* Reisen (T-202, travel.md F-TRV-01…06) */
+export type TravelModeDto = 'TRAIN' | 'VEHICLE';
+export interface TravelQuoteOptionDto {
+  mode: TravelModeDto;
+  vehicle: { id: string; vehicleType: { slug: string; name: string } } | null;
+  ticks: number;
+  durationSeconds: number;
+  /** Bahnticket bzw. Treibstoff (Cent) */
+  cost: Cents;
+  /** Bargeld + Bank reichen */
+  affordable: boolean;
+  /** Laderaum (VE); mit der Bahn nur der Rucksack */
+  capacity: number;
+  used: number;
+  fits: boolean;
+  /** Kontrollwahrscheinlichkeit je Segment und für die ganze Reise (F-TRV-04) */
+  control: { segments: number; perSegment: number; trip: number };
+}
+export interface TravelQuoteDto {
+  from: CityRefDto;
+  to: CityRefDto;
+  distanceKm: number;
+  nextTickAt: ISO;
+  options: TravelQuoteOptionDto[];
+}
+export type ControlOutcomeDto = 'BRIBED' | 'BRIBE_FAILED' | 'COOPERATED' | 'TIMED_OUT' | 'NOTHING_FOUND';
+export interface TravelControlDto {
+  tick: number;
+  decideUntilTick: number;
+  decideUntil: ISO;
+  /** null = offen, Spieler muss entscheiden */
+  outcome: ControlOutcomeDto | null;
+  cargoBaseValue: Cents;
+  carriedCash: Cents;
+  bribeCost: Cents;
+  bribeChance: number;
+  bribePossible: boolean;
+}
 export interface TravelDto {
   id: string;
   status: 'IN_PROGRESS' | 'ARRIVED' | 'CANCELLED';
+  mode: TravelModeDto;
+  distanceKm: number;
+  cost: Cents;
+  departTick: number;
+  arriveTick: number;
   departedAt: ISO;
+  /** Geplante Ankunft; bei offener Kontrolle wartet die Ankunft auf die Entscheidung */
   arrivesAt: ISO;
+  waitingForControl: boolean;
   fromCity: CityRefDto;
   toCity: CityRefDto;
   vehicle: { id: string; vehicleType: { slug: string; name: string } } | null;
+  control: TravelControlDto | null;
+}
+export interface ControlResultDto {
+  control: {
+    outcome: ControlOutcomeDto;
+    bribePaid: Cents | null;
+    confiscated: { cash: Cents; goods: { commodity: string; quantity: number }[] | number } | null;
+  };
+  travel: TravelDto | null;
 }
 
 /* Clans & Soziales */
@@ -379,6 +424,8 @@ export interface LoanSharkDto {
     weapons: { current: number; max: number; ok: boolean };
     assets: { current: Cents; maxExclusive: Cents; ok: boolean };
     noOpenLoan: { ok: boolean };
+    /** Additiv (T-201): nur in einer Stadt, nicht auf Reise oder während einer Kontrolle. */
+    inCity?: { ok: boolean };
   };
   openLoan: LoanDto | null;
 }

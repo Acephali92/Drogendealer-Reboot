@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router-dom';
-import { Bell, Flame, HeartPulse, Landmark, MapPin, Package, Route, Wallet } from 'lucide-react';
+import { Bell, Flame, HeartPulse, Landmark, MapPin, Package, Route, Siren, Wallet } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNotifications } from '@/api/queries';
 import { useGame, useArrivalRefresh } from '@/features/game/useGame';
@@ -32,18 +32,29 @@ export function TopBar() {
         {/* Standort / Reise */}
         <div className="min-w-0 flex-1 lg:flex-none">
           {traveling && travel ? (
-            <Link
-              to="/reisen"
-              className="flex min-w-0 items-center gap-2 rounded-lg bg-info/10 px-2.5 py-1.5 text-sm text-info ring-1 ring-info/30"
-            >
-              <Route className="h-4 w-4 shrink-0" aria-hidden />
-              <span className="truncate">{destination?.name ?? '…'}</span>
-              <Countdown
-                to={travel.arrivesAt}
-                onDone={() => onArrive(destination?.name)}
-                className="num font-semibold"
-              />
-            </Link>
+            travel.waitingForControl && travel.control && !travel.control.outcome ? (
+              <Link
+                to="/reisen"
+                className="flex min-w-0 items-center gap-2 rounded-lg bg-danger/15 px-2.5 py-1.5 text-sm font-semibold text-danger ring-1 ring-danger/40"
+              >
+                <Siren className="h-4 w-4 shrink-0 animate-pulse-dot" aria-hidden />
+                <span className="truncate">{t('travel.controlBadge')}</span>
+                <Countdown to={travel.control.decideUntil} className="num" />
+              </Link>
+            ) : (
+              <Link
+                to="/reisen"
+                className="flex min-w-0 items-center gap-2 rounded-lg bg-info/10 px-2.5 py-1.5 text-sm text-info ring-1 ring-info/30"
+              >
+                <Route className="h-4 w-4 shrink-0" aria-hidden />
+                <span className="truncate">{destination?.name ?? '…'}</span>
+                <Countdown
+                  to={travel.arrivesAt}
+                  onDone={() => onArrive(destination?.name)}
+                  className="num font-semibold"
+                />
+              </Link>
+            )
           ) : (
             <Link
               to="/stadt"

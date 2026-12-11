@@ -1,37 +1,120 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUpDown, Car, Clock, Coins, Search, Shield, TrainFront } from 'lucide-react';
+import { ArrowUpDown, Car, Package, Search, Shield, ShieldAlert, TrainFront } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { CityConnection, TravelOption } from '@/api/types';
-import { useCity, useStartTravel, useVehicles } from '@/api/queries';
+import type { CityConnection, TravelQuoteOption } from '@/api/types';
+import { useCity, useStartTravel, useTravelQuote } from '@/api/queries';
 import { useGame } from '@/features/game/useGame';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { CityArt } from '@/components/ui/CityArt';
 import { Button } from '@/components/ui/Button';
-import { Money } from '@/components/ui/Money';
 import { Modal } from '@/components/ui/Modal';
 import { Tabs } from '@/components/ui/Tabs';
 import { ErrorState, Skeleton } from '@/components/ui/Feedback';
-import { formatMoney, formatNumber, formatPercent, formatVolume, toCents } from '@/lib/money';
+import { formatMoney, formatNumber, formatPercent, formatVolume } from '@/lib/money';
 import { formatDuration } from '@/lib/time';
 import { errorMessage } from '@/lib/errors';
 import { toast } from '@/stores/toast';
 import { cn } from '@/lib/cn';
 import { TravelProgress } from './TravelProgress';
 
-/** Günstigste Option (für „ab …“ auf der Karte). */
-const cheapest = (opts: TravelOption[]) =>
-  opts.reduce<TravelOption | null>((a, o) => (!a || toCents(o.cost) < toCents(a.cost) ? o : a), null);
-const fastest = (opts: TravelOption[]) =>
-  opts.reduce<TravelOption | null>((a, o) => (!a || o.durationSeconds < a.durationSeconds ? o : a), null);
+/** Kontrollrisiko als Ampel (F-TRV-04). */
+const riskTone = (p: number) => (p >= 0.3 ? 'text-danger' : p >= 0.1 ? 'text-warn' : 'text-neon');
+
+function OptionButton({ o, disabled, onGo }: { o: TravelQuoteOption; disabled: boolean; onGo: () => void }) {
+  const { t } = useTranslation();
+  const blocked = !o.affordable || !o.fits;
+  return (
+    <button
+      disabled={blocked || disabled}
+      onClick={onGo}
+      className="flex w-full items-start gap-3 rounded-xl bg-surface-2 p-3 text-left ring-1 ring-line/10 transition hover:ring-brass/50 disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brass/10 text-brass">
+        {o.mode === 'TRAIN' ? <TrainFront className="h-5 w-5" /> : <Car className="h-5 w-5" />}
+      </span>
+      <span className="min-w-0 flex-1 space-y-0.5">
+        <span className="block font-semibold text-ink">
+          {o.mode === 'TRAIN'
+            ? t('travel.modeTrain')
+            : (o.vehicle?.vehicleType.name ?? t('travel.modeVehicle'))}
+        </span>
+        <span className="block text-xs text-ink-muted">
+          {formatDuration(o.durationSeconds)} · {formatMoney(o.cost)}
+        </span>
+        <span className="flex flex-wrap gap-x-3 text-xs">
+          <span className={cn('inline-flex items-center gap-1', o.fits ? 'text-ink-faint' : 'text-danger')}>
+            <Package className="h-3 w-3" aria-hidden />
+            {formatVolume(o.used)} / {formatVolume(o.capacity)}
+          </span>
+          <span className={cn('inline-flex items-center gap-1', riskTone(o.control.trip))}>
+            <ShieldAlert className="h-3 w-3" aria-hidden />
+            {t('travel.controlRisk', { pct: formatPercent(o.control.trip) })}
+          </span>
+        </span>
+        {!o.fits && <span className="block text-xs text-danger">{t('travel.cargoTooLarge')}</span>}
+        {o.fits && !o.affordable && (
+          <span className="block text-xs text-danger">{t('travel.noFuelMoney')}</span>
+        )}
+      </span>
+    </button>
+  );
+}
+
+function TravelDialog({ target, onClose }: { target: CityConnection | null; onClose: () => void }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const quote = useTravelQuote(target?.toCity.slug);
+  const start = useStartTravel();
+  const go = (o: TravelQuoteOption) =>
+    target &&
+    start.mutate(
+      { toCitySlug: target.toCity.slug, mode: o.mode },
+      {
+        onSuccess: () => {
+          toast.info(t('travel.started', { city: target.toCity.name }));
+          onClose();
+          navigate('/');
+        },
+        onError: (e) => toast.error(errorMessage(e)),
+      },
+    );
+  return (
+    <Modal
+      open={!!target}
+      onClose={onClose}
+      title={t('travel.confirmTitle', { city: target?.toCity.name ?? '' })}
+      size="sm"
+      footer={
+        <Button variant="ghost" onClick={onClose}>
+          {t('app.cancel')}
+        </Button>
+      }
+    >
+      {target && (
+        <div className="space-y-3">
+          <p className="text-sm text-ink-muted">
+            {t('travel.chooseMode')}{' '}
+            <span className="text-ink-faint">({formatNumber(target.distanceKm)} km)</span>
+          </p>
+          {quote.isPending && <Skeleton className="h-20" />}
+          {quote.isError && <ErrorState error={quote.error} onRetry={() => quote.refetch()} />}
+          {quote.data?.options.map((o) => (
+            <OptionButton key={o.mode} o={o} disabled={start.isPending} onGo={() => go(o)} />
+          ))}
+          {quote.data && quote.data.options.some((o) => o.control.trip > 0) && (
+            <p className="text-xs text-ink-faint">{t('travel.controlHint')}</p>
+          )}
+        </div>
+      )}
+    </Modal>
+  );
+}
 
 export function TravelPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const { player, city, traveling, travel, destination, cityById, cargo } = useGame();
+  const { player, city, traveling, travel, destination, cityById } = useGame();
   const detail = useCity(city?.slug);
-  const vehicles = useVehicles();
-  const start = useStartTravel();
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<'distance' | 'name'>('distance');
   const [target, setTarget] = useState<CityConnection | null>(null);
@@ -52,26 +135,6 @@ export function TravelPage() {
     );
   }
   if (!player || !city) return null;
-  const vehicle = vehicles.data?.find((v) => v.isActive);
-  /** Rucksack = Gesamtkapazität ohne aktives Fahrzeug (F-TRV-03: Bahn nur mit Rucksack). */
-  const backpack = cargo ? cargo.capacity - (vehicle?.vehicleType.capacity ?? 0) : null;
-  const trainBlocked = cargo !== null && backpack !== null && cargo.used > backpack;
-  const optionBlocked = (o: TravelOption) =>
-    toCents(o.cost) > toCents(player.cash) || (o.mode === 'train' && trainBlocked);
-
-  const go = (o: TravelOption) =>
-    target &&
-    start.mutate(
-      { toCityId: target.toCityId, mode: o.mode },
-      {
-        onSuccess: () => {
-          toast.info(t('travel.started', { city: target.toCity.name }));
-          setTarget(null);
-          navigate('/');
-        },
-        onError: (e) => toast.error(errorMessage(e)),
-      },
-    );
 
   return (
     <div>
@@ -100,126 +163,44 @@ export function TravelPage() {
       {detail.isError && <ErrorState error={detail.error} onRetry={() => detail.refetch()} />}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {detail.isPending && Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-36" />)}
-        {list.map(({ c, city: dest }, i) => {
-          const low = cheapest(c.travelOptions);
-          const fast = fastest(c.travelOptions);
-          const noneAffordable = c.travelOptions.length > 0 && c.travelOptions.every(optionBlocked);
-          return (
-            <button
-              key={c.toCityId}
-              onClick={() => setTarget(c)}
-              style={{ animationDelay: `${i * 25}ms` }}
-              className={cn(
-                'panel group relative animate-fade-up overflow-hidden text-left transition hover:-translate-y-0.5 hover:shadow-glow',
-                noneAffordable && 'opacity-60',
-              )}
-            >
-              <div className="relative h-20 overflow-hidden">
-                <CityArt
-                  slug={dest!.slug}
-                  className="absolute inset-0 transition duration-500 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-surface to-transparent" />
-                <span className="absolute bottom-2 left-4 font-display text-lg font-bold text-ink">
-                  {dest!.name}
-                </span>
-                <span className="absolute right-3 top-2 flex items-center gap-1 rounded bg-black/50 px-1.5 py-0.5 text-[11px] text-ink-muted backdrop-blur">
-                  <Shield className="h-3 w-3" aria-hidden /> {formatPercent(dest!.police)}
-                </span>
+        {list.map(({ c, city: dest }, i) => (
+          <button
+            key={c.toCityId}
+            onClick={() => setTarget(c)}
+            style={{ animationDelay: `${i * 25}ms` }}
+            className="panel group relative animate-fade-up overflow-hidden text-left transition hover:-translate-y-0.5 hover:shadow-glow"
+          >
+            <div className="relative h-20 overflow-hidden">
+              <CityArt
+                slug={dest!.slug}
+                className="absolute inset-0 transition duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-surface to-transparent" />
+              <span className="absolute bottom-2 left-4 font-display text-lg font-bold text-ink">
+                {dest!.name}
+              </span>
+            </div>
+            <dl className="grid grid-cols-2 gap-2 px-4 pb-4 pt-2 text-xs">
+              <div>
+                <dt className="label flex items-center gap-1">
+                  <ArrowUpDown className="h-3 w-3 rotate-90" aria-hidden />
+                  {t('travel.distance')}
+                </dt>
+                <dd className="num mt-0.5 text-sm text-ink">{formatNumber(c.distanceKm)} km</dd>
               </div>
-              <dl className="grid grid-cols-3 gap-2 px-4 pb-4 pt-2 text-xs">
-                <div>
-                  <dt className="label flex items-center gap-1">
-                    <ArrowUpDown className="h-3 w-3 rotate-90" aria-hidden />
-                    {t('travel.distance')}
-                  </dt>
-                  <dd className="num mt-0.5 text-sm text-ink">{formatNumber(c.distanceKm)} km</dd>
-                </div>
-                <div>
-                  <dt className="label flex items-center gap-1">
-                    <Clock className="h-3 w-3" aria-hidden />
-                    {t('travel.duration')}
-                  </dt>
-                  <dd className="num mt-0.5 text-sm text-ink">
-                    {fast ? formatDuration(fast.durationSeconds) : '—'}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="label flex items-center gap-1">
-                    <Coins className="h-3 w-3" aria-hidden />
-                    {t('travel.cost')}
-                  </dt>
-                  <dd className="mt-0.5 text-sm text-ink">
-                    {low ? (
-                      <>
-                        <span className="text-ink-faint">{t('travel.from')} </span>
-                        <Money value={low.cost} />
-                      </>
-                    ) : (
-                      '—'
-                    )}
-                  </dd>
-                </div>
-              </dl>
-              {noneAffordable && (
-                <p className="border-t border-danger/20 bg-danger/5 px-4 py-2 text-xs text-danger">
-                  {t('travel.noFuelMoney')}
-                </p>
-              )}
-            </button>
-          );
-        })}
+              <div>
+                <dt className="label flex items-center gap-1">
+                  <Shield className="h-3 w-3" aria-hidden />
+                  {t('stats.police')}
+                </dt>
+                <dd className="num mt-0.5 text-sm text-ink">{formatPercent(dest!.police)}</dd>
+              </div>
+            </dl>
+          </button>
+        ))}
       </div>
 
-      <Modal
-        open={!!target}
-        onClose={() => setTarget(null)}
-        title={t('travel.confirmTitle', { city: target?.toCity.name ?? '' })}
-        size="sm"
-        footer={
-          <Button variant="ghost" onClick={() => setTarget(null)}>
-            {t('app.cancel')}
-          </Button>
-        }
-      >
-        {target && (
-          <div className="space-y-3">
-            <p className="text-sm text-ink-muted">
-              {target.travelOptions.length ? t('travel.chooseMode') : t('travel.noOptions')}
-            </p>
-            {target.travelOptions.map((o) => {
-              const blocked = optionBlocked(o);
-              const tooFull = o.mode === 'train' && trainBlocked;
-              return (
-                <button
-                  key={o.mode}
-                  disabled={blocked || start.isPending}
-                  onClick={() => go(o)}
-                  className="flex w-full items-center gap-3 rounded-xl bg-surface-2 p-3 text-left ring-1 ring-line/10 transition hover:ring-brass/50 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brass/10 text-brass">
-                    {o.mode === 'train' ? <TrainFront className="h-5 w-5" /> : <Car className="h-5 w-5" />}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold text-ink">
-                      {o.mode === 'train'
-                        ? t('travel.modeTrain')
-                        : (vehicle?.vehicleType.name ?? t('travel.modeVehicle'))}
-                    </span>
-                    <span className="block text-xs text-ink-muted">
-                      {formatDuration(o.durationSeconds)} · {formatMoney(o.cost)}
-                      {o.mode === 'train' && backpack !== null && (
-                        <> · {t('travel.trainHint', { cap: formatVolume(backpack) })}</>
-                      )}
-                    </span>
-                    {tooFull && <span className="block text-xs text-danger">{t('travel.trainTooFull')}</span>}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </Modal>
+      <TravelDialog target={target} onClose={() => setTarget(null)} />
     </div>
   );
 }

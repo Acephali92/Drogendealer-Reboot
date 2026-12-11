@@ -111,10 +111,16 @@ export const equipmentApi = {
 };
 
 export const travelApi = {
-  /** (draft, T-119) */
-  start: async (toCityId: string, mode: TravelMode) =>
-    A.toTravel((await post<{ travel: C.TravelDto }>('/travel', { toCityId, mode })).travel)!,
+  /** Vorschau je Verkehrsmittel zum Ziel (Dauer, Kosten, Laderaum, Kontrollrisiko) */
+  quote: (toSlug: string) => get<C.TravelQuoteDto>(`/travel/quote?to=${encodeURIComponent(toSlug)}`),
+  start: async (toCitySlug: string, mode: TravelMode) =>
+    A.toTravel((await post<{ travel: C.TravelDto }>('/travel', { toCitySlug, mode })).travel)!,
   current: async () => A.toTravel((await get<{ travel: C.TravelDto | null }>('/travel/current')).travel),
+  /** Polizeikontrolle: Bestechen oder Kooperieren (F-TRV-06) */
+  control: async (decision: 'BRIBE' | 'COOPERATE') => {
+    const r = await post<C.ControlResultDto>('/travel/control', { decision });
+    return { control: r.control, travel: A.toTravel(r.travel) };
+  },
 };
 
 export const clanApi = {

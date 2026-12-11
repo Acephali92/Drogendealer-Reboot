@@ -188,6 +188,14 @@ const gameHandlers: HttpHandler[] = [
     P('/travel/current'),
     run((c) => E.currentTravel(c.s, me(c))),
   ),
+  http.get(
+    P('/travel/quote'),
+    run((c) => E.travelQuote(c.s, me(c), c.url.searchParams.get('to') ?? '')),
+  ),
+  http.post(
+    P('/travel/control'),
+    run(async (c) => E.travelControl(c.s, me(c), await json(c.request))),
+  ),
   /* (draft) */
   http.post(
     P('/trade'),
@@ -218,11 +226,7 @@ const gameHandlers: HttpHandler[] = [
   ),
   http.post(
     P('/travel'),
-    run(
-      async (c) =>
-        E.startTravel(c.s, me(c), await json<{ toCityId?: string; mode?: 'train' | 'vehicle' }>(c.request)),
-      201,
-    ),
+    run(async (c) => E.startTravel(c.s, me(c), await json(c.request)), 201),
   ),
 
   /* Geldwäsche & Kredithai (T-121) */
