@@ -36,7 +36,7 @@ import { AppError } from '../../lib/errors.js';
 import { exactFloat } from '../../lib/float.js';
 import { serialize } from '../../lib/serialize.js';
 import { citySummaryView, vehicleTypeView } from '../catalog/catalog.js';
-import { contextTick, setJournalContext } from '../journal/context.js';
+import { setJournalContext } from '../journal/context.js';
 import { recordGameEvent, resolvePoliceControl } from '../laundering/control.service.js';
 import { addProfessionXp, professionXp } from '../laundering/professions.service.js';
 import { payCashFirst } from '../money/ledger.js';
