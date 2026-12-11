@@ -339,5 +339,28 @@
   - Handel, Wäsche und Abfahrt sehen nach Ablauf einer Reise sofort den neuen Zustand, auch wenn der Tick-Job hinterherhinkt.
   - Raumfahrt (`space_distances`, F-SPC) ist nicht enthalten: Ziele im Weltraum liefern `NO_ROUTE`.
   - Der Versteckbonus der Autowerkstatt (`businesses.autowerkstatt.hide_bonus`) ist 0, bis es Betriebe gibt.
-  - Benachrichtigungen bei einer Kontrolle folgen mit T-203/T-303.
+  - Benachrichtigungen bei Kontrolle und Ankunft: siehe TD-027.
   - Kredithai während einer Reise oder offenen Kontrolle: vom User entschieden (T-201, PR #73). Er ist nicht möglich: `takeLoan` liefert `PLAYER_BUSY`, `GET /loan-shark` zeigt `conditions.inCity`. Die Bestechung geht nur aus dem mitgeführten Bargeld.
+
+## TD-027 – Startstadt und Reise-Benachrichtigungen (T-125, T-303)
+
+- **Kontext:** Für den Ende-zu-Ende-Test im Browser (T-301 bis T-303) fehlen zwei Dinge. Ein neues Konto hat keine Stadt und kann deshalb weder handeln noch reisen. Außerdem soll der Spieler eine offene Kontrolle und das Ergebnis einer Reise auch über die Glocke sehen (Wunsch von Agent 4).
+- **User-Entscheidungen (2026-12-11):**
+  1. Der Spieler wählt die Startstadt **frei unter den Städten der Erde** (`[city.*]`), **einmal**.
+  2. Benachrichtigungen gibt es **bei Erreichen einer Kontrolle** und **bei der Ankunft**.
+  3. Eine Sammel-Vorschau aller Ziele (`GET /travel/quotes`) gibt es vorerst nicht.
+- **Entscheidung:**
+  - **Startstadt:** `POST /players/me/start-city { citySlug }` mit Idempotenz.
+    - Erlaubt nur, solange der Spieler nie platziert war: `IDLE`, keine Stadt, noch keine Reise. Sonst `409 START_CITY_ALREADY_SET`.
+    - Der Reise-Check ist nötig, weil auch ein reisender Spieler keine aktuelle Stadt hat.
+    - Fehler: `404 CITY_NOT_FOUND`; `400 INVALID_START_CITY` für Orte im Weltraum.
+    - Die Startstadt wird nicht journalisiert (Zustand, keine Buchung).
+  - **Benachrichtigungen** (`travel-notices.ts`):
+    - `TRAVEL_CONTROL` entsteht, sobald die Kontrolle erreicht und noch offen ist.
+    - `TRAVEL_ARRIVED` entsteht bei der Ankunft, mit `outcome`, `bribePaid` und `confiscated`.
+    - Beide haben **feste IDs** (`travel-control-<reise>`, `travel-arrival-<reise>`) und werden mit `createMany(skipDuplicates)` angelegt. So entsteht jede genau einmal, egal ob Tick-Job oder Lazy-Auflösung sie schreibt.
+    - Das Ergebnis bei Ankunft wird aus den Journalen gelesen (Buchungen `BRIBE`/`CONFISCATION` und Warenbewegungen `CONFISCATION` mit `refId` = Kontrollereignis). Eine zweite Kopie gibt es nicht.
+    - Die Lazy-Auflösung (`dueTravels`) prüft zusätzlich erreichte, offene Kontrollen ohne Benachrichtigung. Bei offener Kontrolle kostet das eine zusätzliche kleine Abfrage.
+- **Konsequenzen:**
+  - Benachrichtigungen sind Zustand, kein Journal: Sie können gelesen und mit dem Konto gelöscht werden (Cascade).
+  - Eine Kontrolle, die zwischen zwei Anfragen ganz abläuft, ohne dass ein Tick-Job lief, erzeugt keine `TRAVEL_CONTROL`-Meldung. Das Ergebnis steht dann in der Ankunftsmeldung.
