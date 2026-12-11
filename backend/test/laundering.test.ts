@@ -389,6 +389,40 @@ describe('loan shark (F-ML-10)', () => {
     await expectMoneyJournalConsistent(u.playerId);
   });
 
+  it('lends only in a city: not on the road or during an open control (T-201)', async () => {
+    const u = await createUser(app);
+    await setCash(u.playerId, 0n); // otherwise eligible
+    const from = await createCity(app, 'berlin');
+    const to = await createCity(app, 'muenchen');
+    await app.prisma.player.update({
+      where: { id: u.playerId },
+      data: { currentCityId: null, status: 'TRAVELING' },
+    });
+    await addTravel(app, { playerId: u.playerId, fromCityId: from.id, toCityId: to.id });
+
+    const status = (await api('GET', '/loan-shark', u.token)).json();
+    expect(status.eligible).toBe(false);
+    expect(status.conditions).toMatchObject({ inCity: { ok: false }, assets: { ok: true } });
+    const busy = await api('POST', '/loan-shark', u.token);
+    expect(busy.statusCode).toBe(409);
+    expect(busy.json().error.code).toBe('PLAYER_BUSY');
+    expect(await app.prisma.loanSharkLoan.count({ where: { playerId: u.playerId } })).toBe(0);
+    expect(
+      await app.prisma.moneyTransaction.count({ where: { playerId: u.playerId, reason: 'EMERGENCY_LOAN' } }),
+    ).toBe(0);
+
+    await app.prisma.player.update({
+      where: { id: u.playerId },
+      data: { currentCityId: to.id, status: 'IDLE' },
+    });
+    expect((await api('GET', '/loan-shark', u.token)).json()).toMatchObject({
+      eligible: true,
+      conditions: { inCity: { ok: true } },
+    });
+    expect((await api('POST', '/loan-shark', u.token)).statusCode).toBe(201);
+    await expectMoneyJournalConsistent(u.playerId);
+  });
+
   it('repays from sale revenue until the loan is closed (L-2), and forfeits it on account deletion', async () => {
     const p = app.gameParams;
     const total = loanSharkRepayTotal(p);

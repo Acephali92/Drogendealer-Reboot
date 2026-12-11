@@ -299,11 +299,14 @@ Antwort `200`:
     "vehicles": { "current": 1, "max": 1, "ok": true },
     "weapons": { "current": 0, "max": 0, "ok": true },
     "assets": { "current": "25000", "maxExclusive": "20000", "ok": false },
-    "noOpenLoan": { "ok": true }
+    "noOpenLoan": { "ok": true },
+    "inCity": { "ok": true }
   },
   "openLoan": null
 }
 ```
+
+`inCity` (additiv, T-201): Der Kredithai leiht nur in einer Stadt, nicht auf Reise und nicht während einer offenen Kontrolle. `eligible` ist nur `true`, wenn alle Bedingungen `ok` sind.
 
 `openLoan` ist `{ principal, repayTotal, outstanding, openedTick }`, solange ein Kredit offen ist. Getilgt wird automatisch: Jeder Verkaufserlös geht zu ⌈repaymentRate · Erlös⌉ an den Kredithai, bis der Rest 0 ist. Das kommt mit den Handels-Endpunkten (T-106).
 
@@ -315,6 +318,7 @@ Fehler:
 
 - `409 LOAN_NOT_ELIGIBLE`: Bedingungen nicht erfüllt, siehe `conditions`.
 - `409 LOAN_ALREADY_OPEN`: Es gibt schon einen offenen Kredit.
+- `409 PLAYER_BUSY`: Der Spieler ist auf Reise, auch bei offener Kontrolle (User-Entscheidung T-201, `money-laundering.md`).
 
 ## Reisen (T-202, travel.md)
 
