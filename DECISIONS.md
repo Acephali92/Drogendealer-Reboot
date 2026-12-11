@@ -19,7 +19,7 @@ Status-Werte: `Vorgeschlagen` · `Akzeptiert` · `Abgelehnt` · `Ersetzt durch A
 | ADR-010 | Ein Datenmodell (Prisma), Journale für Nachvollziehbarkeit | Akzeptiert | 2026-11-08 |
 | ADR-011 | API-Vertrag: Eigentum Backend, MSW-Mocks im Frontend | Akzeptiert | 2026-11-08 |
 | ADR-012 | Balancing-Simulation in TypeScript auf Basis der Backend-Regelfunktionen | Akzeptiert | 2026-11-08 |
-| ADR-013 | Satirisches Setting, Zielgruppe ab 18, Jugendschutzmaßnahmen | Akzeptiert | 2026-11-08 |
+| ADR-013 | Satirisches Setting, Zielgruppe ab 18, Jugendschutzmaßnahmen | Teilweise ersetzt durch ADR-025 (Namen/Setting); Jugendschutz gilt weiter | 2026-11-08 |
 | ADR-014 | Hosting auf eigenem VPS in Deutschland mit Docker Compose | Akzeptiert | 2026-11-08 |
 | ADR-015 | Betrieb als Privatperson, nicht kommerziell; Datenschutz durch Datensparsamkeit | Akzeptiert | 2026-11-08 |
 | ADR-016 | Dauerhafte Welt ohne Resets, kleine Spielerzahl zum Start | Akzeptiert | 2026-11-08 |
@@ -31,6 +31,7 @@ Status-Werte: `Vorgeschlagen` · `Akzeptiert` · `Abgelehnt` · `Ersetzt durch A
 | ADR-022 | Team aus fünf Agenten; Spielregeln geteilt nach Systemen | Akzeptiert | 2026-11-09 |
 | ADR-023 | Polizeikontrolle beschlagnahmt alles Mitgeführte; Geldwäsche als Progressionssystem | Akzeptiert | 2026-11-12 |
 | ADR-024 | Parameteränderungen samt Schema in einem PR; CI nur einmal pro Änderung | Akzeptiert | 2026-11-17 |
+| ADR-025 | Echte Namen, echte Städte und Events, reale Daten als Info | Akzeptiert | 2026-12-11 |
 
 ---
 
@@ -113,7 +114,7 @@ Status-Werte: `Vorgeschlagen` · `Akzeptiert` · `Abgelehnt` · `Ersetzt durch A
 - **Konsequenzen:** Agent 3 muss die Regelfunktionen in einem eigenen Bereich ohne Prisma/Fastify-Abhängigkeit halten (ARCHITECTURE.md §3). Änderungen an deren Signaturen brauchen Abstimmung mit Agent 6. `sim/` hängt vom Backend-Code ab, nicht umgekehrt.
 
 ## ADR-013 – Satirisches Setting, Zielgruppe ab 18, Jugendschutzmaßnahmen
-- **Status:** Akzeptiert · **Datum:** 2026-11-08 · **Entschieden von:** Product Owner (Q2, Q6)
+- **Status:** Teilweise ersetzt durch ADR-025 (Punkt 1, satirische/fiktive Namen). Punkte 2 und 3 (ab 18, Jugendschutzmaßnahmen) gelten unverändert · **Datum:** 2026-11-08 · **Entschieden von:** Product Owner (Q2, Q6)
 - **Kontext:** Drogenhandel und Kampf sind jugendschutzrelevant (JMStV). Setting und Ton bestimmen Texte, Namen, Grafik und Ereignisse.
 - **Entscheidung:**
   1. **Ton:** satirisch-überzeichnet, schwarzer Humor. Fiktive Städte, fiktive Figuren, überzeichnete Waren- und Ereignisnamen. Keine realen Personen oder Marken, keine Anleitungen und keine realistischen Details zu Herstellung oder Konsum, keine Verherrlichung.
@@ -243,6 +244,19 @@ Status-Werte: `Vorgeschlagen` · `Akzeptiert` · `Abgelehnt` · `Ersetzt durch A
   3. **Merge-Bedingung:** Backend-, Sim- und Game-Design-CI des PRs sind grün. Agent 3 bekommt den PR vorab zur Durchsicht des Schema-Teils, Agent 1 merged.
   4. **CI:** `push` löst Workflows nur noch auf `main` aus; Arbeits-Branches werden über den `pull_request`-Lauf geprüft, der das zusammengeführte Ergebnis mit `main` testet. Alle Workflows haben ein Zeitlimit und brechen veraltete Läufe desselben Branches ab.
 - **Konsequenzen:** Etwa halb so viele CI-Läufe; keine Reihenfolge-Abhängigkeit mehr zwischen Game Design und Backend bei neuen Parametern. Wer CI auf einem Arbeits-Branch ohne PR braucht, öffnet einen Entwurfs-PR (Draft). Empfohlen, vom Product Owner einzurichten: Branch-Schutz für `main` mit Pflicht-Checks, damit ein roter PR nicht gemergt werden kann.
+
+## ADR-025 – Echte Namen, echte Städte und Events, reale Daten als Info
+- **Status:** Akzeptiert · **Datum:** 2026-12-11 · **Entschieden von:** Product Owner (gegenüber Agent 1)
+- **Kontext:** Bisher waren Städte, Waren, Waffen und Fahrzeuge satirisch-fiktiv benannt (ADR-013). Der Product Owner möchte die echten Städtenamen, reale Daten und Fakten im Spiel (z. B. der Europäischen Drogenagentur und den Big-Mac-Index) sowie echte Großevents wie Oktoberfest, Karneval oder Fashion Week.
+- **Entscheidung:**
+  1. **Echte Namen für alles:** Städte, Drogen, Waffen, Rüstung, Crew und Fahrzeuge tragen reale Bezeichnungen. Die technischen Schlüssel bleiben unverändert (ADR-021). Ausgeschlossen bleiben **Markennamen und Logos** (z. B. „Kleinwagen“ statt eines Automodells, Waffentypen statt Herstellernamen) und **reale Personen**.
+  2. **Jugendschutz bleibt (ADR-013, Punkte 2 und 3):** ab 18, Altersbestätigung, `age-de.xml`; keine Anleitungen und keine realistischen Details zu Herstellung oder Konsum, keine Verherrlichung, keine realistischen Konsumdarstellungen in Bildern.
+  3. **Reale Daten nur als Info:** Daten wie Drogenpreise und -verbreitung der Europäischen Drogenagentur (EUDA, früher EMCDDA) und der Big-Mac-Index werden im Spiel **mit Quellenangabe angezeigt**, beeinflussen die Spielmechanik aber **nicht**.
+  4. **Daten als Stand im Repo:** Ein Skript lädt die Daten herunter und legt sie versioniert unter `data/real-world/` ab, je Datensatz mit Quelle, Abrufdatum und Lizenz. Zur Laufzeit wird **keine externe API** abgefragt; das Spiel bleibt reproduzierbar und unabhängig von fremden Diensten.
+  5. **Echte Großevents mit Spielwirkung:** Ein Event-Kalender mit echten Terminen (z. B. Oktoberfest München, Karneval Köln, Fashion Week Mailand) wirkt über das vorhandene Ereignissystem auf Nachfrage und ggf. Polizeipräsenz der Stadt. Die Termine stehen als Daten im Repo (keine Live-API); die Wirkung legen Agent 5 (Nachfrage, ADR-022) und Agent 2 (Polizei) per Parameter fest, Agent 5 prüft per Simulation.
+  6. **Neue europäische Städte:** Agent 2 schlägt eine Liste mit bekannten Events und guter Datenlage vor (z. B. Mailand, Paris, Wien, Barcelona, Prag); der Product Owner bestätigt sie. Übersee (z. B. Rio) ist ausdrücklich **nicht** Teil dieser Entscheidung.
+  7. **Lizenzen vor Aufnahme prüfen:** Jeder externe Datensatz kommt nur mit geklärter Nutzungserlaubnis und Quellenangabe ins Repo; Agent 1 prüft das im Review. Wo die Lizenz nicht passt, wird der Datensatz weggelassen oder durch eine eigene Zusammenfassung mit Quelle ersetzt.
+- **Konsequenzen:** `name`-Felder in `parameters.toml` werden ersetzt (die Schlüssel waren schon real). Texte im Frontend, die satirische Namen enthalten, werden angepasst. Neue Städte brauchen Entfernungen, Märkte, Polizei und Balancing. Neue Ordner `data/real-world/` (Agent 5, Datenrecherche) und Event-Kalender (Agent 2/5). Backend liefert Fakten und aktive Events über die API (Agent 3), Frontend zeigt sie mit Quelle an (Agent 4). Die Bildregeln bleiben: keine Logos, keine realistischen Konsumdarstellungen.
 
 ---
 

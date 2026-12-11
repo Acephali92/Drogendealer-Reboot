@@ -1,6 +1,6 @@
 # Drogendealer-Reboot
 
-Satirisches Echtzeit-Mehrspieler-Browsergame mit dauerhafter Welt: Handel, Reisen, Geldwäsche, Kampf und Clans. Für Erwachsene (ab 18).
+Echtzeit-Mehrspieler-Browsergame mit dauerhafter Welt in echten europäischen Städten: Handel, Reisen, Geldwäsche, Kampf und Clans. Für Erwachsene (ab 18).
 
 **Status (Meilenstein M1/M2 – Wirtschaftskern und Reisen):**
 - Die **Spieloberfläche** ist komplett durchspielbar, inklusive Geldwäsche und Kredithai, vorerst mit simulierten Spieldaten.
@@ -80,7 +80,7 @@ Alle folgenden Befehle starten im Projektordner.
 **Worauf du achten kannst:**
 - Oben siehst du **Bargeld** (Schwarzgeld, wird bei Polizeikontrollen beschlagnahmt) und **Bankkonto** (gewaschen, sicher) getrennt.
 - Der Laderaum wird in **Volumeneinheiten** angezeigt, bei Reisen wählst du zwischen **Bahn** und **eigenem Fahrzeug**.
-- Städte, Waren, Waffen und Fahrzeuge tragen die **satirischen Namen** aus den Spielregeln. Bilder zeigt das Spiel, sobald welche hochgeladen sind (siehe [Bilder einstellen](#bilder-einstellen)), sonst Platzhalter.
+- Städte, Waren, Waffen und Fahrzeuge tragen noch die **satirischen Namen**; sie werden auf echte Namen umgestellt (ADR-025, T-126). Bilder zeigt das Spiel, sobald welche hochgeladen sind (siehe [Bilder einstellen](#bilder-einstellen)), sonst Platzhalter.
 
 **Gut zu wissen:** Alle Daten werden nur im Browser simuliert. Nach dem Neuladen der Seite ist alles weg. Reisezeiten sind im Test stark verkürzt. Polizeikontrollen und Kurse sind simuliert und folgen noch nicht exakt den Spielregeln. Die echten Regeln laufen im Backend (Test C).
 

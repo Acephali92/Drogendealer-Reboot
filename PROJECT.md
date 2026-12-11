@@ -6,7 +6,7 @@
 
 ## 1. Vision
 
-Ein **satirisch-überzeichnetes Echtzeit-Mehrspieler-Browsergame mit persistenter Welt** für Erwachsene (ab 18). Spieler handeln mit Waren zwischen
+Ein **Echtzeit-Mehrspieler-Browsergame mit persistenter Welt in echten europäischen Städten** für Erwachsene (ab 18), mit realen Fakten und Großevents (ADR-025). Spieler handeln mit Waren zwischen
 Städten, reisen mit Fahrzeugen, kämpfen gegeneinander, schließen sich zu Clans zusammen und
 konkurrieren in Ranglisten. Märkte reagieren serverseitig in festen Zeitschritten (Ticks) auf
 Angebot, Nachfrage und Ereignisse. Jede wirtschaftliche Veränderung ist nachvollziehbar.
@@ -99,7 +99,7 @@ Agent 1 implementiert **keine größeren Features** selbstständig, ohne die zus
 | # | Frage | Auswirkung | Status |
 |---|-------|-----------|--------|
 | Q1 | Spielkonzept | alles | ✅ geklärt: Echtzeit-Mehrspieler-Browsergame (ADR-006) |
-| Q2 | Setting & Tonalität | Content, UI-Stil | ✅ satirisch-überzeichnet, fiktive Städte (ADR-013) |
+| Q2 | Setting & Tonalität | Content, UI-Stil | ✅ ursprünglich satirisch-fiktiv (ADR-013); seit 2026-12-11 echte Namen, Städte und Events, reale Daten als Info (ADR-025) |
 | Q3 | Zeitmodell | Backend, Game Design | ✅ geklärt: Echtzeit-Ticks (Länge per Parameter) |
 | Q4 | Umfang Städte/Waren im MVP | Content | delegiert an Agent 2 |
 | Q5 | Weitere Agenten-Rollen | Task-Zuweisung | ✅ geklärt: Agenten 2–6 |
