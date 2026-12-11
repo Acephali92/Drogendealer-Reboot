@@ -2,10 +2,10 @@
 
 Echtzeit-Mehrspieler-Browsergame mit dauerhafter Welt in echten europäischen Städten: Handel, Reisen, Geldwäsche, Kampf und Clans. Für Erwachsene (ab 18).
 
-**Status (Meilenstein M1/M2 – Wirtschaftskern und Reisen):**
-- Die **Spieloberfläche** ist komplett durchspielbar, inklusive Geldwäsche und Kredithai, vorerst mit simulierten Spieldaten.
-- Das **Backend** kann inzwischen fast alles, was das Spiel ausmacht: Konten mit 2.000 € Startkapital, Märkte mit Preisen, die sich alle 10 Minuten bewegen, Kaufen und Verkaufen, Reisen mit Polizeikontrollen, Geldwäsche und Kredithai. Jede Geldbewegung steht nachvollziehbar im Kontobuch.
-- **Noch offen:** Ein neues Konto bekommt im echten Backend noch **keine Startstadt**. Deshalb kannst du mit einem echten Konto bisher nur Geld waschen, aber noch nicht handeln oder reisen. Die Oberfläche wird gerade ans echte Backend angeschlossen (T-301 bis T-303).
+**Status (Meilenstein M3 – erstes echtes Spiel):**
+- **Das Spiel ist mit dem echten Server spielbar:** Konto anlegen, Startstadt wählen, Waren kaufen und verkaufen, reisen mit Polizeikontrolle (bestechen oder kooperieren), Geld waschen, Kredithai, Kontobuch. Die Märkte bewegen sich alle 10 Minuten, Reisen dauern echte Zeit (z. B. Berlin–München mit der Bahn etwa 5 Stunden).
+- **In Arbeit:** echte Namen statt der satirischen (z. B. Berlin statt „Pleitenberg“), acht neue Städte (Mailand, Paris, Wien, Barcelona, Antwerpen, Prag, Lissabon, Kopenhagen), echte Großevents und reale Fakten (ADR-025).
+- **Noch nicht spielbar:** Kampf, Clans, Immobilien und Ranglisten mit echten Daten.
 
 ---
 
@@ -13,8 +13,8 @@ Echtzeit-Mehrspieler-Browsergame mit dauerhafter Welt in echten europäischen St
 
 | Test | Was du siehst | Dauer | Voraussetzungen |
 |------|---------------|-------|-----------------|
-| **A – Spieloberfläche** (empfohlen) | Das ganze Spiel im Browser, alle Daten simuliert: Registrieren, Startstadt, Handel, Reisen (Bahn oder Fahrzeug), Geldwäsche und Kredithai, Inventar, Clans, Ranglisten | ca. 3 Minuten | Node.js |
-| **B – Spieloberfläche mit echtem Konto** | Wie A, aber Registrierung und Login laufen über den echten Server und die echte Datenbank | ca. 10 Minuten | Node.js, Docker |
+| **A – Spieloberfläche** (schnell) | Das ganze Spiel im Browser, alle Daten simuliert und Reisen im Zeitraffer: Registrieren, Startstadt, Handel, Reisen, Geldwäsche, Kredithai, Inventar, Clans, Ranglisten | ca. 3 Minuten | Node.js |
+| **B – Echtes Spiel** (empfohlen) | Das Spiel im Browser gegen den echten Server: echte Preise, echte Reisezeiten, echte Polizeikontrollen, alles in der Datenbank gespeichert | ca. 10 Minuten Einrichtung, dann beliebig lange | Node.js, Docker |
 | **C – Backend allein** | Der echte Server ohne Oberfläche: Konto anlegen, echte Marktpreise abrufen, Geld waschen und das Kontobuch ansehen | ca. 10 Minuten | Node.js, Docker |
 | **D – Automatische Tests** | Alle Prüfungen, die GitHub bei jeder Änderung ausführt | ca. 5 Minuten | Node.js, Docker, Python 3 |
 
@@ -86,9 +86,9 @@ Alle folgenden Befehle starten im Projektordner.
 
 ---
 
-## B – Spieloberfläche mit echtem Konto testen
+## B – Echtes Spiel gegen den Server
 
-Hier laufen Registrierung und Login über den echten Server. Die Spielaktionen sind weiterhin simuliert, weil das Backend sie noch nicht kann.
+Hier läuft alles über den echten Server und die echte Datenbank: Preise, Reisen, Kontrollen und Geldwäsche nach den echten Spielregeln. Dein Spielstand bleibt erhalten, auch wenn du den Browser schließt.
 
 1. Den **Server starten**: Schritte 1 bis 7 aus [Test C](#c--backend-allein-testen) ausführen und das Terminal offen lassen.
 
@@ -104,27 +104,35 @@ Hier laufen Registrierung und Login über den echten Server. Die Spielaktionen s
    npm install
    ```
 
-4. Die Oberfläche im kombinierten Modus starten. Unter macOS und Linux:
+4. Die Oberfläche **mit dem echten Server** starten. Unter macOS und Linux:
 
    ```bash
-   VITE_USE_MOCKS=hybrid npm run dev
+   VITE_USE_MOCKS=off npm run dev
    ```
 
    Unter Windows (PowerShell) stattdessen:
 
    ```bash
-   $env:VITE_USE_MOCKS="hybrid"; npm run dev
+   $env:VITE_USE_MOCKS="off"; npm run dev
    ```
 
-5. Im Browser **<http://localhost:5173>** öffnen, ein Konto anlegen und eine Startstadt wählen wie in Test A.
+5. Im Browser **<http://localhost:5173>** öffnen und spielen:
+   1. Konto anlegen (Altersbestätigung anhaken, Passwort ab 8 Zeichen).
+   2. **Startstadt** wählen. Das geht nur einmal.
+   3. Unter **Handel** Ware kaufen. Die Vorschau zeigt den genauen Preis für deine Menge und wie viel von Bargeld bzw. Bankkonto abgeht.
+   4. Unter **Reisen** ein Ziel wählen, Bahn oder Fahrzeug. Die Vorschau zeigt Dauer, Kosten und Kontrollrisiko. Mit Ware an Bord kann die Polizei kontrollieren: Du entscheidest dann zwischen **Bestechen** und **Kooperieren**. Ohne Entscheidung gilt nach 3 Takten (30 Minuten) „Kooperieren“, und alles Mitgeführte wird beschlagnahmt.
+   5. Unter **Geldwäsche** Bargeld aufs Bankkonto bringen, bevor du es auf einer Reise verlierst.
 
-6. Prüfen, dass das Konto wirklich auf dem Server liegt: Browser schließen, wieder öffnen und dich mit Name und Passwort **anmelden**. Das klappt nur, weil das Konto in der Datenbank gespeichert ist.
-
-7. Beenden: in beiden Terminals **Strg + C**, danach im Projektordner die Datenbank stoppen:
+6. Beenden: in beiden Terminals **Strg + C**, danach im Projektordner die Datenbank stoppen:
 
    ```bash
    docker compose down
    ```
+
+**Gut zu wissen:**
+- **Echte Zeit:** Ein Spieltakt dauert 10 Minuten. Reisen dauern je nach Strecke Stunden; du kannst den Browser schließen und später weiterspielen. Läuft der Server zwischendurch nicht, holt er die verpassten Takte beim nächsten Start nach.
+- **Neu anfangen:** Einfach ein weiteres Konto mit anderem Namen anlegen.
+- Mit `VITE_USE_MOCKS=hybrid` statt `off` laufen nur Registrierung und Login über den Server, das Spiel selbst ist simuliert (wie Test A).
 
 ---
 
@@ -224,7 +232,7 @@ Hier laufen Registrierung und Login über den echten Server. Die Spielaktionen s
     docker compose down
     ```
 
-**Gut zu wissen:** Kaufen (`POST /trade`) und Reisen (`POST /travel`) sind im Backend fertig, antworten bei einem neuen Konto aber mit `NOT_IN_CITY`, weil es noch keine Startstadt-Wahl gibt. Unter Windows (PowerShell) bei Bedarf `curl.exe` statt `curl` schreiben.
+**Gut zu wissen:** Bequemer spielst du über die Oberfläche (Test B). Kaufen (`POST /trade`) und Reisen (`POST /travel`) gehen per API erst nach der Startstadt-Wahl (`POST /api/v1/players/me/start-city`). Unter Windows (PowerShell) bei Bedarf `curl.exe` statt `curl` schreiben.
 
 ---
 
@@ -254,7 +262,7 @@ cd sim && npm test
 python3 docs/game-design/tools/verify.py
 ```
 
-Erwartet werden zurzeit **630** Backend-Tests, **57** Frontend-Tests, **30** Simulationstests und die Meldung `ALLE PRÜFUNGEN BESTANDEN`.
+Erwartet werden zurzeit **635** Backend-Tests, **61** Frontend-Tests, **30** Simulationstests und die Meldung `ALLE PRÜFUNGEN BESTANDEN`.
 
 ---
 
@@ -273,10 +281,11 @@ Bilder für Waren, Fahrzeuge, Waffen und mehr gehören nach [`frontend/public/im
 | `Can't reach database server at localhost:5432` | Docker Desktop starten und `docker compose up -d db` im Projektordner ausführen. |
 | `docker compose` unbekannt | Docker Desktop installieren bzw. aktualisieren. |
 | `Invalid environment configuration: DATABASE_URL …` | `backend/.env` fehlt: Schritt C4 ausführen. |
-| Test B: „Login fehlgeschlagen“ oder Fehler beim Registrieren | Läuft der Server aus Test C noch? Im ersten Terminal muss `npm run dev` im Ordner `backend` laufen. |
+| Test B: „Login fehlgeschlagen“, Fehler beim Registrieren oder leere Seiten | Läuft der Server aus Test C noch? Im ersten Terminal muss `npm run dev` im Ordner `backend` laufen. |
+| Test B: Kaufen oder Waschen geht nicht, Meldung „unterwegs“ | Während einer Reise sind Handel, Geldwäsche und Kredithai gesperrt. Warte die Ankunft ab (Countdown auf der Reiseseite). |
 | Registrieren-Knopf reagiert nicht | Die Altersbestätigung (ab 18) anhaken und ein Passwort mit mindestens 8 Zeichen wählen. |
 | `INVALID_ACCESS_TOKEN` bei curl-Befehlen | Der Token ist abgelaufen (15 Minuten): neu anmelden (Test C, Schritt 9) und den neuen Token einsetzen. |
-| `NOT_IN_CITY` beim Kaufen oder Reisen | Erwartet: Neue Konten haben noch keine Startstadt. Kommt mit der Anbindung der Oberfläche. |
+| `NOT_IN_CITY` beim Kaufen oder Reisen (Test C) | Das Konto hat noch keine Startstadt. In Test B wählst du sie nach der Registrierung; per API mit `POST /api/v1/players/me/start-city` und dem Inhalt `{"citySlug":"berlin"}`. |
 | Fehler nach `git pull` | Im betroffenen Ordner erneut `npm install` ausführen, im Backend zusätzlich `npm run db:deploy`. |
 | Leere Seite im Browser | Seite neu laden (Strg + F5). In den Tests A und B startet beim ersten Aufruf der Simulations-Dienst im Browser. |
 | Port 5432 ist schon belegt (lokales PostgreSQL) | Lokales PostgreSQL beenden oder in `docker-compose.yml` und `backend/.env` einen anderen Port eintragen. |
