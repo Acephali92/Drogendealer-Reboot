@@ -57,7 +57,7 @@
 | ID | Titel | Zuständig | Status | Abhängig von |
 |----|-------|-----------|--------|--------------|
 | T-201 | Reiseregeln und Fahrzeugwerte | A2 | todo | T-003 |
-| T-202 | Reise-Endpunkte + lazy Auflösung + Tick-Auflösung | A3 | in progress: Reiseformeln F-TRV-01…05 und Kontrollplan als Domain-Funktionen in `main` (#65); PO-Entscheidungen: höchstens eine Kontrolle je Reise, offene Kontrolle verzögert die Ankunft, Kosten erst Bargeld dann Bank, Bahn oder Fahrzeug frei wählbar | T-201, T-106 |
+| T-202 | Reise-Endpunkte + lazy Auflösung + Tick-Auflösung | A3 | done ([#65](https://github.com/Acephali92/Drogendealer-Reboot/pull/65) Formeln, [#71](https://github.com/Acephali92/Drogendealer-Reboot/pull/71) Endpunkte: Reisen mit Polizeikontrolle, Bestechung, Beschlagnahme; 629 Tests, Migration ohne Drift) | T-201, T-106 |
 | T-203 | Spielerstatus-Übergänge (IDLE, TRAVELING, …) | A3 (Review A2) | todo | T-202 |
 | T-204 | Fahrzeugkauf | A3 | todo | T-201 |
 
@@ -66,7 +66,7 @@
 | ID | Titel | Zuständig | Status | Abhängig von |
 |----|-------|-----------|--------|--------------|
 | T-301 | Login/Registrierung, Token-Refresh im Client | A4 | todo | T-004, T-107 |
-| T-302 | Markt- und Handelsseite | A4 | todo | T-106 |
+| T-302 | Markt- und Handelsseite | A4 | done ([#72](https://github.com/Acephali92/Drogendealer-Reboot/pull/72): Handelsdialog mit exakter Vorschau, Max-Begrenzung, Bargeld/Bank-Aufteilung, Kredithai-Anteil; 57 Tests); Ende-zu-Ende-Test gegen das echte Backend steht noch aus | T-106 |
 | T-303 | Reise- und Statusanzeige mit Countdown | A4 | todo | T-202 |
 | T-304 | Rangliste (Vermögen) – Endpunkt + Seite | A3 + A4 | todo | T-106 |
 | T-305 | Altersbestätigung bei Registrierung (Pflichtfeld, Zeitpunkt speichern) + `age-de.xml` (ADR-013) | A3 ✅ Backend (lokal) · A4 UI + age-de.xml offen | review | T-004 |
