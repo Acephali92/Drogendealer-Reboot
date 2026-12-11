@@ -68,9 +68,9 @@ Freischaltungen kombinieren Level **und** Kapital (Kaufpreis) – Kapital allein
 | Freischaltung | Bedingung Level | Weitere Bedingung | Schlüssel |
 |---|---|---|---|
 | LKW mit Schmuggelversteck | Schmuggel ≥ 5 | Kaufpreis 90 000 € | `unlocks.lkw.level` |
-| Rattermaschine (`mp`) | Gewalt ≥ 5 | 15 000 € | `unlocks.mp.level` |
-| Dauerfeuer 3000 (`sturmgewehr`) | Gewalt ≥ 10 | 40 000 € | `unlocks.sturmgewehr.level` |
-| Crew „Herr Meier vom Inkasso“ (`profi`) | Gewalt ≥ 8 | 5 000 € je Person | `unlocks.profi.level` |
+| Maschinenpistole (`mp`) | Gewalt ≥ 5 | 15 000 € | `unlocks.mp.level` |
+| Sturmgewehr (`sturmgewehr`) | Gewalt ≥ 10 | 40 000 € | `unlocks.sturmgewehr.level` |
+| Crew „Profi“ (`profi`) | Gewalt ≥ 8 | 5 000 € je Person | `unlocks.profi.level` |
 | Plantage | Produktion ≥ 1 | 120 000 € Weißgeld | `unlocks.plantage.level` |
 | Labor | Produktion ≥ 3 | 250 000 € Weißgeld | `unlocks.labor.level` |
 | Spielhalle | Finanzen ≥ 3 | 300 000 € Weißgeld | `unlocks.spielhalle.level` |
@@ -81,7 +81,7 @@ Freischaltungen kombinieren Level **und** Kapital (Kaufpreis) – Kapital allein
 | Clan gründen | Summe aller Level ≥ 15 | 50 000 € Weißgeld | `unlocks.clan_gruendung.level_sum` |
 | Weltraum | Schmuggel ≥ 10 | Nettovermögen ≥ 5 Mio. €, Raumhafen | `unlocks.weltraum.networth` |
 
-Alles andere (Kleinwagen, Transporter, Waschsalon, Bar, Taschenkanone …) ist nur eine Kapitalfrage.
+Alles andere (Kleinwagen, Transporter, Waschsalon, Bar, Pistole …) ist nur eine Kapitalfrage.
 
 ## 4. Formeln
 
@@ -144,7 +144,7 @@ Level werden bei jeder Nutzung aus XP berechnet (keine Speicherung, keine Inkons
 | **10 000** | 10 |
 | **40 000** | 20 |
 
-**EX-PRF-02 – XP aus der Schneegestöber-Route (EX-TRD-01, EX-TRV-02)**
+**EX-PRF-02 – XP aus der Kokain-Route (EX-TRD-01, EX-TRV-02)**
 
 - Handel: Einkaufsvolumen 11 263,03 € → $\lfloor 112{,}63 \rfloor =$ **112** XP (der Verkauf bringt weitere XP)
 - Schmuggel: $\lfloor 820 \cdot 0{,}1 + 24 \rfloor =$ **106** XP

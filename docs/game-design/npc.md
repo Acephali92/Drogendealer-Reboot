@@ -14,7 +14,7 @@ Anfängerschutz und Cooldowns kaum gültige Ziele. NPCs füllen diese Lücken:
 
 Alle NPC-Raten werden mit der **NPC-Intensität $k \in [0, 1]$** skaliert. $k$ startet bei 1 und sinkt erst, wenn
 genug echte Spieler die Mechanik tragen (Product-Owner-Entscheidung Q12, F-NPC-04). NPCs sind im Spiel als
-satirische Figuren dargestellt (ADR-013), etwa „Onkel Ottos Fahrradkuriere“ oder „Die Rentnergang vom Kiosk“.
+fiktive Figuren dargestellt (ADR-025: keine realen Personen), etwa „Onkel Ottos Fahrradkuriere“ oder „Die Rentnergang vom Kiosk“.
 Die Regeln selbst sind namensneutral.
 
 NPCs agieren nur auf der Erde. Im Weltraum übernehmen Piraten (F-SPC-04) die Rolle der Banden.
@@ -146,7 +146,7 @@ NPC-Schritte laufen in der Tick-Reihenfolge (README §4) so:
 
 ## 7. Beispielrechnungen
 
-**EX-NPC-01 – NPC-Konkurrenz auf der Schneegestöber-Route Containerdam → Protzingen**
+**EX-NPC-01 – NPC-Konkurrenz auf der Kokain-Route Rotterdam → München**
 
 Zu Beginn (Märkte im Gleichgewicht ohne NPCs):
 
@@ -158,10 +158,10 @@ Gleichgewicht nach Einschwingen (alle Routen aller Städte gleichzeitig, kein Sp
 
 | | $k = 0$ | $k = 1$ |
 |---|---:|---:|
-| Bestand Containerdam | **936,0** | **747,3** |
-| Bestand Protzingen | **691,2** | **1 003,2** |
-| Preis Containerdam | **5 059,64 ct** | **5 662,62 ct** |
-| Preis Protzingen | **15 413,63 ct** | **12 794,23 ct** |
+| Bestand Rotterdam | **936,0** | **747,3** |
+| Bestand München | **691,2** | **1 003,2** |
+| Preis Rotterdam | **5 059,64 ct** | **5 662,62 ct** |
+| Preis München | **15 413,63 ct** | **12 794,23 ct** |
 | Preisverhältnis | **3,0464** | **2,2594** |
 
 Die NPCs dämpfen die Marge der besten Route spürbar (+205 % → +126 %), die Route bleibt aber deutlich profitabel
