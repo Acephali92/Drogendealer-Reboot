@@ -55,10 +55,26 @@ export const worldApi = {
 };
 
 export const tradeApi = {
-  /** (draft) */
-  trade: async (b: { cityId: string; commodityId: string; side: TradeSide; quantity: number }) => {
+  /** Exakte Vorschau (gleiche Funktionen wie die Order). Ohne quantity nur das Maximum. */
+  quote: (slug: string, commodityId: string, side: TradeSide, quantity?: number) => {
+    const q = new URLSearchParams({ commodityId, side });
+    if (quantity && quantity > 0) q.set('quantity', String(quantity));
+    return get<C.QuoteDto>(`/cities/${encodeURIComponent(slug)}/market/quote?${q.toString()}`);
+  },
+  /** expectedTotal aus der Vorschau: Weicht der Preis > 2 % ab, kommt 409 PRICE_CHANGED (details.total). */
+  trade: async (b: {
+    cityId: string;
+    commodityId: string;
+    side: TradeSide;
+    quantity: number;
+    expectedTotal?: string;
+  }) => {
     const r = await post<C.TradeResultDto>('/trade', b);
-    return { player: A.toPlayer(r.player), inventory: A.toInventory(r.inventory) };
+    return {
+      player: A.toPlayer(r.player),
+      inventory: A.toInventory(r.inventory),
+      loanRepayment: r.loanRepayment ?? '0',
+    };
   },
   inventory: async () => A.toInventory(await get<C.InventoryDto>('/inventory')),
 };

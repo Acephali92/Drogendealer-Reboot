@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/stores/auth';
 import {
   clanApi,
@@ -118,8 +118,13 @@ export function useNotifications() {
 export function useTrade() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (b: { cityId: string; commodityId: string; side: TradeSide; quantity: number }) =>
-      tradeApi.trade(b),
+    mutationFn: (b: {
+      cityId: string;
+      commodityId: string;
+      side: TradeSide;
+      quantity: number;
+      expectedTotal?: string;
+    }) => tradeApi.trade(b),
     onSuccess: (r) => {
       qc.setQueryData(qk.me, r.player);
       qc.setQueryData(qk.inventory, r.inventory);
@@ -278,5 +283,19 @@ export function useTakeLoan() {
       void qc.invalidateQueries({ queryKey: qk.transactions });
       void qc.invalidateQueries({ queryKey: qk.laundering });
     },
+  });
+}
+
+/* ------------------------------------------------------------ Handel (T-106) */
+
+/** Exakte Handelsvorschau; quantity 0 → nur Maximum. Bleibt beim Tippen auf dem letzten Ergebnis stehen. */
+export function useQuote(p: { slug?: string; commodityId?: string; side: TradeSide; quantity: number }) {
+  return useQuery({
+    queryKey: ['quote', p.slug, p.commodityId, p.side, p.quantity],
+    queryFn: () => tradeApi.quote(p.slug!, p.commodityId!, p.side, p.quantity),
+    enabled: !!p.slug && !!p.commodityId,
+    placeholderData: keepPreviousData,
+    staleTime: 2_000,
+    retry: false,
   });
 }

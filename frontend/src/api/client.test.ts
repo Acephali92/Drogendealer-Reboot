@@ -77,4 +77,14 @@ describe('api client', () => {
       code: 'INSUFFICIENT_FUNDS',
     });
   });
+
+  it('übernimmt fachliche details (z. B. PRICE_CHANGED)', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      json(409, { error: { code: 'PRICE_CHANGED', message: 'x', details: { total: '12345' } } }),
+    );
+    await expect(api('POST', '/trade', { anonymous: true })).rejects.toMatchObject({
+      code: 'PRICE_CHANGED',
+      details: { total: '12345' },
+    });
+  });
 });

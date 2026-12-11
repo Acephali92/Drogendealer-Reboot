@@ -184,10 +184,6 @@
     "bought": "{{qty}} {{name}} gekauft",
     "sold": "{{qty}} {{name}} verkauft",
     "limits": "Begrenzt durch: {{reason}}",
-    "limitCash": "Bargeld",
-    "limitCargo": "Laderaum",
-    "limitSupply": "Bestand",
-    "limitOwned": "Bestand",
     "traveling": "Während der Fahrt ist der Markt geschlossen.",
     "filterAll": "Alle",
     "filterOwned": "Im Besitz",
@@ -200,11 +196,26 @@
     "in": "in",
     "referencePrice": "Richtpreis",
     "stock": "Bestand",
-    "priceNote": "Richtpreis: Den genauen Preis für deine Menge berechnet der Markt beim Handel.",
-    "estimate": "Geschätzt (Richtpreis × Menge)",
+    "priceNote": "Richtpreis zur Orientierung – den exakten Preis für deine Menge zeigt der Handelsdialog.",
     "volume": "Laderaum",
     "perUnitVolume": "{{v}} je Einheit",
-    "available": "Bestand"
+    "available": "Bestand",
+    "cost": "Kosten",
+    "revenue": "Erlös",
+    "unitPrice": "{{price}} je Einheit",
+    "spreadIncluded": "inkl. {{pct}} % Spread",
+    "paymentSplit": "Bezahlt mit {{cash}} Bargeld und {{bank}} vom Bankkonto (Weißgeld).",
+    "loanShare": "Davon an Onkel Klaus (Kredit)",
+    "netCash": "Du bekommst bar",
+    "loanPaid": "{{amount}} gingen direkt an den Kredithai.",
+    "priceChanged": "Der Preis hat sich inzwischen geändert: neu {{total}}. Zum neuen Preis handeln?",
+    "acceptNewPrice": "Zum neuen Preis",
+    "limitBy": {
+      "STOCK": "Marktbestand",
+      "CAPACITY": "Laderaum",
+      "CASH": "Geld",
+      "OWNED": "Bestand"
+    }
   },
   "inventory": {
     "title": "Inventar",
@@ -437,7 +448,10 @@
     "DAILY_CAP_REACHED": "Tageslimit dieser Stufe ausgeschöpft.",
     "LOAN_NOT_ELIGIBLE": "Du erfüllst die Bedingungen für den Notkredit nicht.",
     "LOAN_ALREADY_OPEN": "Du hast schon einen offenen Kredit.",
-    "IDEMPOTENCY_KEY_REUSED": "Diese Aktion wurde schon ausgeführt."
+    "IDEMPOTENCY_KEY_REUSED": "Diese Aktion wurde schon ausgeführt.",
+    "PRICE_CHANGED": "Der Preis hat sich geändert.",
+    "ORDER_TOO_LARGE": "So viel gibt der Markt auf einmal nicht her (max. 90 % des Bestands).",
+    "MARKET_NOT_FOUND": "Diese Ware wird hier nicht gehandelt."
   },
   "laundering": {
     "title": "Geldwäsche",

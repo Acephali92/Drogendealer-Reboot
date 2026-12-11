@@ -191,4 +191,88 @@ describe('Mock-Engine (Vertragsformat)', () => {
     expect(p.transactions[0]!.reason).toBe('LOAN_REPAYMENT');
     expect(Number(E.loanSharkDto(p).openLoan!.outstanding)).toBeLessThan(Number(loan.outstanding));
   });
+
+  it('Vorschau = Order: Kosten, Aufteilung Bargeld/Bank, Grenzen und Preisabweichung (F-TRD-01..03)', () => {
+    const { s, p } = setup();
+    E.setStartCity(s, p, city('berlin').id);
+    const k = com('kokain');
+    const max = E.quote(s, p, 'berlin', { commodityId: k.id, side: 'BUY' });
+    expect(max.total).toBeNull();
+    expect(['CASH', 'CAPACITY', 'STOCK']).toContain(max.limitedBy);
+    expect(max.spread).toBeCloseTo(0.1);
+    // Bargeld knapp, Rest vom Bankkonto
+    p.cash = 1_000;
+    p.bank = 10_000_000;
+    const q = E.quote(s, p, 'berlin', { commodityId: k.id, side: 'BUY', quantity: 5 });
+    expect(q.payment).toEqual({ cash: '1000', bank: String(Number(q.total) - 1000) });
+    const r = E.trade(
+      s,
+      p,
+      { cityId: city('berlin').id, commodityId: k.id, side: 'BUY', quantity: 5, expectedTotal: q.total! },
+      NOW,
+    );
+    expect(r.transaction.total).toBe(q.total);
+    expect(p.cash).toBe(0);
+    expect(
+      p.transactions
+        .slice(0, 2)
+        .map((t) => t.account)
+        .sort(),
+    ).toEqual(['BANK', 'CASH']);
+    // Preis ist durch den Kauf gestiegen → alte Vorschau ist zu billig
+    let err: E.MockApiError | undefined;
+    try {
+      E.trade(
+        s,
+        p,
+        {
+          cityId: city('berlin').id,
+          commodityId: k.id,
+          side: 'BUY',
+          quantity: 5,
+          expectedTotal: String(Math.floor(Number(q.total) * 0.9)),
+        },
+        NOW,
+      );
+    } catch (e) {
+      err = e as E.MockApiError;
+    }
+    expect(err?.code).toBe('PRICE_CHANGED');
+    expect(Number(err?.details?.total)).toBeGreaterThan(0);
+    // 90 %-Grenze
+    try {
+      E.trade(s, p, { cityId: city('berlin').id, commodityId: k.id, side: 'BUY', quantity: 10_000_000 }, NOW);
+    } catch (e) {
+      err = e as E.MockApiError;
+    }
+    expect(err?.code).toBe('ORDER_TOO_LARGE');
+    expect(err?.details?.maxOrder).toBeGreaterThan(0);
+  });
+
+  it('zeigt die Kredithai-Tilgung schon in der Verkaufsvorschau (F-ML-10)', () => {
+    const { s, p } = setup();
+    E.setStartCity(s, p, city('berlin').id);
+    const gras = com('gras');
+    E.trade(s, p, { cityId: city('berlin').id, commodityId: gras.id, side: 'BUY', quantity: 20 }, NOW);
+    p.cash = 0;
+    p.bank = 0;
+    E.takeLoan(s, p, NOW);
+    const q = E.quote(s, p, 'berlin', { commodityId: gras.id, side: 'SELL', quantity: 20 });
+    expect(q.limitedBy).toBe('OWNED');
+    expect(q.maxQuantity).toBe(20);
+    expect(Number(q.loanRepayment)).toBe(Math.ceil(Number(q.total) * 0.5));
+    const r = E.trade(
+      s,
+      p,
+      {
+        cityId: city('berlin').id,
+        commodityId: gras.id,
+        side: 'SELL',
+        quantity: 20,
+        expectedTotal: q.total!,
+      },
+      NOW,
+    );
+    expect(r.loanRepayment).toBe(q.loanRepayment);
+  });
 });

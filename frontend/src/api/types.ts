@@ -302,7 +302,12 @@ export interface TickerEvent {
 }
 
 export interface ApiErrorBody {
-  error: { code: string; message: string; details?: { path: string; message: string }[] };
+  /** details: Validierungsliste (400) oder fachliche Zusatzinfos als Objekt (z. B. PRICE_CHANGED) */
+  error: {
+    code: string;
+    message: string;
+    details?: { path: string; message: string }[] | Record<string, unknown>;
+  };
 }
 
 /* Geldwäsche und Kredithai (T-121, ADR-023): UI-Modelle entsprechen dem Vertrag 1:1. */
@@ -314,3 +319,6 @@ export type {
   LoanDto as Loan,
   LoanSharkDto as LoanShark,
 } from './contract';
+
+/* Handel (T-106): Vorschau entspricht dem Vertrag 1:1 */
+export type { QuoteDto as Quote, TradeLimitDto as TradeLimit } from './contract';

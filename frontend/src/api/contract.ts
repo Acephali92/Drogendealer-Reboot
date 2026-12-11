@@ -285,8 +285,26 @@ export interface TickerEventDto {
   createdAt: ISO;
 }
 
-/* (draft) Schreibende Endpunkte – Antworten */
+/* Handel (T-106) */
+export type TradeLimitDto = 'STOCK' | 'CAPACITY' | 'CASH' | 'OWNED';
+export interface QuoteDto {
+  side: 'BUY' | 'SELL';
+  quantity: number | null;
+  /** Kosten (Kauf) bzw. Erlös (Verkauf) in Cent; null ohne Menge oder bei zu großer Kaufmenge */
+  total: Cents | null;
+  /** Kauf: Aufteilung erst Bargeld, Rest Bankkonto; sonst null */
+  payment: { cash: Cents; bank: Cents } | null;
+  /** Verkauf: Anteil an den Kredithai ("0" ohne Kredit); sonst null */
+  loanRepayment: Cents | null;
+  unitPrice: Cents | null;
+  maxQuantity: number;
+  limitedBy: TradeLimitDto;
+  spread: number;
+  stock: number;
+}
 export interface TradeResultDto {
+  /** Teil des Verkaufserlöses, der an den Kredithai ging */
+  loanRepayment: Cents;
   player: PlayerDto;
   inventory: InventoryDto;
   transaction: {

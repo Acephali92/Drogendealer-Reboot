@@ -215,6 +215,16 @@ export const PROFESSIONS = {
 };
 export const TICKS_PER_DAY = num(table('meta'), 'ticks_per_day', 144);
 
+const tradeT = table('trade');
+const econ = table('economy');
+/** Handel (F-TRD-01..03) */
+export const TRADE = {
+  spreadBase: num(tradeT, 'spread_base', 0.1),
+  maxTradeShare: num(tradeT, 'max_trade_share', 0.9),
+  slippageTolerance: num(tradeT, 'slippage_tolerance', 0.02),
+  elasticity: num(econ, 'elasticity', 0.5),
+};
+
 /* --------------------------------------------------------- Nur Demo */
 
 export const BOT_NAMES = [
