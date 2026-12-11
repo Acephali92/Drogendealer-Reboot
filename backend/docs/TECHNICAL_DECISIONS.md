@@ -273,6 +273,7 @@
     - `LoanSharkLoan` mit Auszahlung `EMERGENCY_LOAN` und Tilgungen `LOAN_REPAYMENT` (refId = Kredit).
     - Invariante L-2; höchstens ein offener Kredit (Teil-Index).
     - `repayLoanFromRevenue()` ist der Baustein für den Verkauf (T-106). Bei Kontolöschung verfällt der Rest.
+    - Nur in einer Stadt: auf Reise und bei offener Kontrolle `PLAYER_BUSY` (User-Entscheidung T-201, siehe TD-026).
   - **Zufallsereignisse:** `GameEvent` speichert jede Zufallsentscheidung mit p und U (CHECK `occurred = U < p`, G-4).
     - `resolvePoliceControl()` / `confiscateCarried()` sind der Baustein für die Reise (T-202): Bestechung aus Bargeld, Beschlagnahme von Bargeld und Ware, Heat.
     - „Papers“ (F-ML-09) ist Tick-Schritt 5 am Tageswechsel.
@@ -339,4 +340,4 @@
   - Raumfahrt (`space_distances`, F-SPC) ist nicht enthalten: Ziele im Weltraum liefern `NO_ROUTE`.
   - Der Versteckbonus der Autowerkstatt (`businesses.autowerkstatt.hide_bonus`) ist 0, bis es Betriebe gibt.
   - Benachrichtigungen bei einer Kontrolle folgen mit T-203/T-303.
-  - Ungeklärt (Frage an Agent 2): Darf ein Spieler während einer offenen Kontrolle den Kredithai nutzen? Heute prüft `takeLoan` den Status nicht.
+  - Kredithai während einer Reise oder offenen Kontrolle: vom User entschieden (T-201, PR #73). Er ist nicht möglich: `takeLoan` liefert `PLAYER_BUSY`, `GET /loan-shark` zeigt `conditions.inCity`. Die Bestechung geht nur aus dem mitgeführten Bargeld.
