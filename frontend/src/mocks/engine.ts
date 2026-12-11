@@ -29,6 +29,9 @@ import {
   TICKS_PER_HOUR,
   TRAIN,
   TRADE,
+  TRAVEL,
+  CONTROL_DEMO_BOOST,
+  CONTROL_DEMO_DECIDE_MS,
   TRAVEL_TIME_SCALE,
   VEHICLE_RESALE_RATE,
   VEHICLES,
@@ -82,7 +85,29 @@ interface PlayerRow {
   inventory: Record<string, { q: number; avgBuy: number }>;
   vehicles: { id: string; typeId: string; condition: number; isActive: boolean; purchasedAt: number }[];
   equipment: { id: string; typeId: string; equipped: boolean; acquiredAt: number }[];
-  travel: { id: string; from: string; to: string; vehicleId: string | null; dep: number; arr: number } | null;
+  travel: {
+    id: string;
+    from: string;
+    to: string;
+    vehicleId: string | null;
+    mode: C.TravelModeDto;
+    distanceKm: number;
+    cost: number;
+    dep: number;
+    arr: number;
+    /** geplanter Kontrollzeitpunkt (geheim bis erreicht) */
+    controlAt: number | null;
+    control: {
+      at: number;
+      decideUntil: number;
+      outcome: C.ControlOutcomeDto | null;
+      resolvedAt: number | null;
+      cargoBaseValue: number;
+      carriedCash: number;
+      bribeCost: number;
+      bribeChance: number;
+    } | null;
+  } | null;
   notifications: C.NotificationDto[];
   transactions: C.MoneyTransactionDto[];
   /** Finanzen-XP (F-PRF-02) */
@@ -123,7 +148,7 @@ interface UserRow {
 }
 
 export interface MockState {
-  version: 4;
+  version: 5;
   /** Start der Demo-Welt (Spieltag 0) */
   startedAt?: number;
   rng: number;
@@ -234,7 +259,7 @@ function targetMid(cId: string, coId: string, event: string | null = null) {
 
 export function createState(now: number = Date.now(), seed = 1337): MockState {
   const s: MockState = {
-    version: 4,
+    version: 5,
     startedAt: now,
     rng: seed,
     lastTick: now,
@@ -444,7 +469,8 @@ export function advance(s: MockState, now: number = Date.now()) {
   if (now - s.lastTick > MOCK_TICK_MS * 60) s.lastTick = now;
 
   for (const p of Object.values(s.players)) {
-    if (p.travel && p.travel.arr <= now) {
+    if (p.travel) progressTravel(s, p, now);
+    if (p.travel && p.travel.arr <= now && !(p.travel.control && !p.travel.control.outcome)) {
       const to = cityRef(p.travel.to);
       p.currentCityId = to.id;
       p.status = 'IDLE';
@@ -526,17 +552,38 @@ export const inventoryDto = (p: PlayerRow): C.InventoryDto => ({
 });
 
 function travelDto(p: PlayerRow): C.TravelDto | null {
-  if (!p.travel) return null;
-  const v = p.travel.vehicleId ? p.vehicles.find((x) => x.id === p.travel!.vehicleId) : undefined;
+  const tr = p.travel;
+  if (!tr) return null;
+  const v = tr.vehicleId ? p.vehicles.find((x) => x.id === tr.vehicleId) : undefined;
   const vt = v ? vehicleTypes.find((t) => t.id === v.typeId) : undefined;
+  const c = tr.control;
   return {
-    id: p.travel.id,
+    id: tr.id,
     status: 'IN_PROGRESS',
-    departedAt: iso(p.travel.dep),
-    arrivesAt: iso(p.travel.arr),
-    fromCity: cityRef(p.travel.from),
-    toCity: cityRef(p.travel.to),
+    mode: tr.mode,
+    distanceKm: tr.distanceKm,
+    cost: String(tr.cost),
+    departTick: mockTick(tr.dep),
+    arriveTick: mockTick(tr.arr),
+    departedAt: iso(tr.dep),
+    arrivesAt: iso(tr.arr),
+    waitingForControl: !!c && !c.outcome,
+    fromCity: cityRef(tr.from),
+    toCity: cityRef(tr.to),
     vehicle: v && vt ? { id: v.id, vehicleType: { slug: vt.slug, name: vt.name } } : null,
+    control: c
+      ? {
+          tick: mockTick(c.at),
+          decideUntilTick: mockTick(c.decideUntil),
+          decideUntil: iso(c.decideUntil),
+          outcome: c.outcome,
+          cargoBaseValue: String(c.cargoBaseValue),
+          carriedCash: String(c.carriedCash),
+          bribeCost: String(c.bribeCost),
+          bribeChance: Math.round(c.bribeChance * 10_000) / 10_000,
+          bribePossible: !c.outcome && p.cash >= c.bribeCost,
+        }
+      : null,
   };
 }
 
@@ -771,30 +818,79 @@ const findCity = (slug: string) =>
 const travelSeconds = (d: number, speed: number) =>
   Math.max(15, Math.round((Math.ceil((d / speed) * TICKS_PER_HOUR) * SECONDS_PER_TICK) / TRAVEL_TIME_SCALE));
 
-/** (draft, T-119) Reiseoptionen: Bahn (F-TRV-03) und aktives Fahrzeug (F-TRV-02). */
-function travelOptions(p: PlayerRow | null, from: string, to: string): C.TravelOptionDto[] {
-  const d = distanceKm(from, to);
-  const options: C.TravelOptionDto[] = [
-    {
-      mode: 'train',
-      durationSeconds: travelSeconds(d, TRAIN.speedKmh),
-      cost: String(Math.ceil(d * TRAIN.centsPerKm)),
-    },
-  ];
-  const v = p?.vehicles.find((x) => x.isActive);
-  const seed = v ? vehSeed.get(v.typeId) : undefined;
-  if (v && seed) {
-    options.push({
-      mode: 'vehicle',
-      vehicleId: v.id,
-      durationSeconds: travelSeconds(d, seed.speedKmh),
-      cost: String(Math.ceil(((d * seed.consumption) / 100) * citySeed.get(from)!.fuelPrice)),
-    });
+/** F-TRV-05: Basiswert und Ladungsheat */
+function cargoValue(p: PlayerRow) {
+  let value = 0;
+  let hv = 0;
+  for (const [id, r] of Object.entries(p.inventory)) {
+    const seed = comSeed.get(id);
+    if (!seed || r.q <= 0) continue;
+    value += r.q * seed.basePrice;
+    hv += (r.q * seed.basePrice * seed.heat) / 100_000;
   }
-  return options;
+  return { value, hv };
 }
 
-export function cityDetail(_s: MockState, p: PlayerRow | null, slug: string) {
+/** F-TRV-04: Kontrollwahrscheinlichkeit je Segment (vereinfacht, Demo-verstärkt). */
+function controlChance(p: PlayerRow, from: string, to: string, hide: number) {
+  const d = distanceKm(from, to);
+  const segments = Math.max(1, Math.ceil(d / TRAVEL.segmentKm));
+  const police = (citySeed.get(from)!.police + citySeed.get(to)!.police) / 2;
+  const heat = p.heat[from] ?? 0;
+  const { hv } = cargoValue(p);
+  const g = 1 + hv / (hv + TRAVEL.cargoHeatHalf);
+  const perSegment = Math.min(
+    TRAVEL.controlSegmentMax,
+    TRAVEL.controlBase * CONTROL_DEMO_BOOST * (0.5 + police) * (1 + heat / 100) * g * (1 - hide),
+  );
+  return { segments, perSegment, trip: 1 - Math.pow(1 - perSegment, segments), police };
+}
+
+/** GET /travel/quote?to=<slug> */
+export function travelQuote(_s: MockState, p: PlayerRow, toSlug: string): C.TravelQuoteDto {
+  if (!p.currentCityId) fail(409, 'NOT_IN_CITY', 'Du bist in keiner Stadt.');
+  const to = findCity(toSlug);
+  const from = p.currentCityId!;
+  const d = distanceKm(from, to.id);
+  if (to.id === from || d <= 0) fail(404, 'NO_ROUTE', 'Keine Verbindung.');
+  const funds = p.cash + p.bank;
+  const used = usedOf(p);
+  const round4 = (x: number) => Math.round(x * 10_000) / 10_000;
+  const option = (mode: C.TravelModeDto): C.TravelQuoteOptionDto | null => {
+    const v = mode === 'VEHICLE' ? p.vehicles.find((x) => x.isActive) : undefined;
+    if (mode === 'VEHICLE' && !v) return null;
+    const vseed = v ? vehSeed.get(v.typeId)! : null;
+    const speed = vseed?.speedKmh ?? TRAIN.speedKmh;
+    const ticks = Math.ceil((d / speed) * TICKS_PER_HOUR);
+    const cost = vseed
+      ? Math.ceil(((d * vseed.consumption) / 100) * citySeed.get(from)!.fuelPrice)
+      : Math.ceil(d * TRAIN.centsPerKm);
+    const capacity = mode === 'TRAIN' ? START.backpackCapacity : capacityOf(p);
+    const cc = controlChance(p, from, to.id, vseed?.hide ?? 0);
+    const vt = v ? vehicleTypes.find((t) => t.id === v.typeId)! : null;
+    return {
+      mode,
+      vehicle: v && vt ? { id: v.id, vehicleType: { slug: vt.slug, name: vt.name } } : null,
+      ticks,
+      durationSeconds: travelSeconds(d, speed),
+      cost: String(cost),
+      affordable: cost <= funds,
+      capacity,
+      used,
+      fits: used <= capacity,
+      control: { segments: cc.segments, perSegment: round4(cc.perSegment), trip: round4(cc.trip) },
+    };
+  };
+  return {
+    from: cityRef(from),
+    to: cityRef(to.id),
+    distanceKm: d,
+    nextTickAt: iso((mockTick() + 1) * MOCK_TICK_MS),
+    options: [option('TRAIN'), option('VEHICLE')].filter((o): o is C.TravelQuoteOptionDto => o !== null),
+  };
+}
+
+export function cityDetail(_s: MockState, _p: PlayerRow | null, slug: string) {
   const c = findCity(slug);
   return {
     city: {
@@ -805,7 +901,6 @@ export function cityDetail(_s: MockState, p: PlayerRow | null, slug: string) {
           toCityId: o.id,
           toCity: cityRef(o.id),
           distanceKm: distanceKm(c.id, o.id),
-          travelOptions: travelOptions(p, c.id, o.id),
         }))
         .sort((a, b) => a.distanceKm - b.distanceKm),
     },
@@ -1131,39 +1226,183 @@ export function buyEquipment(s: MockState, p: PlayerRow, typeId?: string, now = 
   return { equipment: equipmentOf(p).find((x) => x.id === e.id)!, player: playerDto(s, p) };
 }
 
+/** POST /travel { toCitySlug, mode } – bezahlt erst Bargeld, dann Bank. */
 export function startTravel(
   s: MockState,
   p: PlayerRow,
-  body: { toCityId?: string; mode?: 'train' | 'vehicle' },
+  body: { toCitySlug?: string; mode?: C.TravelModeDto },
   now = Date.now(),
 ): { travel: C.TravelDto } {
-  requireIdleInCity(p);
-  const to =
-    cities.find((c) => c.id === body.toCityId) ?? fail(404, 'CITY_NOT_FOUND', 'Ziel nicht gefunden.');
-  if (to.id === p.currentCityId) fail(400, 'VALIDATION_ERROR', 'Du bist schon hier.');
-  const mode = body.mode ?? (p.vehicles.some((v) => v.isActive) ? 'vehicle' : 'train');
+  if (p.status !== 'IDLE') fail(409, 'PLAYER_BUSY', 'Du bist gerade unterwegs oder beschäftigt.');
+  if (!p.currentCityId) fail(409, 'NOT_IN_CITY', 'Du bist in keiner Stadt.');
+  const mode =
+    body.mode === 'VEHICLE'
+      ? 'VEHICLE'
+      : body.mode === 'TRAIN'
+        ? 'TRAIN'
+        : fail(400, 'VALIDATION_ERROR', 'mode fehlt.');
+  const q = travelQuote(s, p, body.toCitySlug ?? '');
   const option =
-    travelOptions(p, p.currentCityId!, to.id).find((o) => o.mode === mode) ??
-    fail(409, 'TRAVEL_MODE_UNAVAILABLE', 'Dafür brauchst du ein aktives Fahrzeug.');
-  // F-TRV-03: Mit der Bahn steht nur der Rucksack zur Verfügung.
-  if (mode === 'train' && usedOf(p) > START.backpackCapacity)
-    fail(409, 'CARGO_TOO_LARGE_FOR_TRAIN', 'Deine Ladung passt nicht in den Rucksack.');
+    q.options.find((o) => o.mode === mode) ?? fail(409, 'NO_ACTIVE_VEHICLE', 'Kein aktives Fahrzeug.');
+  if (!option.fits)
+    fail(422, 'CARGO_TOO_LARGE', 'Ladung passt nicht.', { capacity: option.capacity, used: option.used });
   const cost = Number(option.cost);
-  if (cost > p.cash) fail(409, 'INSUFFICIENT_FUNDS', 'Nicht genug Bargeld für die Reise.');
-  book(s, p, 'CASH', -cost, mode === 'train' ? 'TRAVEL_TICKET' : 'TRAVEL_FUEL', now);
+  if (cost > p.cash + p.bank) fail(422, 'INSUFFICIENT_FUNDS', 'Bargeld plus Bank reichen nicht.');
+  const reason = mode === 'TRAIN' ? 'TRAVEL_TICKET' : 'TRAVEL_FUEL';
+  const fromCash = Math.min(p.cash, cost);
+  if (fromCash > 0) book(s, p, 'CASH', -fromCash, reason, now);
+  if (cost > fromCash) book(s, p, 'BANK', -(cost - fromCash), reason, now);
   const arr = now + option.durationSeconds * 1000;
+  // F-TRV-04: höchstens eine Kontrolle, nur mit Ladung
+  let controlAt: number | null = null;
+  if (cargoValue(p).value > 0) {
+    for (let j = 1; j <= option.control.segments; j++) {
+      if (rand(s) < option.control.perSegment) {
+        controlAt = now + Math.ceil(((arr - now) * j) / option.control.segments) - 1;
+        break;
+      }
+    }
+  }
   p.travel = {
     id: nextId(s, 'trv'),
     from: p.currentCityId!,
-    to: to.id,
-    vehicleId: mode === 'vehicle' ? (option.vehicleId ?? null) : null,
+    to: q.to.id,
+    vehicleId: option.vehicle?.id ?? null,
+    mode,
+    distanceKm: q.distanceKm,
+    cost,
     dep: now,
     arr,
+    controlAt,
+    control: null,
   };
   p.status = 'TRAVELING';
   p.statusUntil = arr;
   p.currentCityId = null;
   return { travel: travelDto(p)! };
+}
+
+/** Öffnet eine fällige Kontrolle und löst ein abgelaufenes Entscheidungsfenster als TIMED_OUT auf. */
+function progressTravel(s: MockState, p: PlayerRow, now: number) {
+  const tr = p.travel!;
+  if (tr.controlAt !== null && !tr.control && now >= tr.controlAt) {
+    const { value } = cargoValue(p);
+    const police = (citySeed.get(tr.from)!.police + citySeed.get(tr.to)!.police) / 2;
+    tr.control = {
+      at: tr.controlAt,
+      decideUntil: tr.controlAt + CONTROL_DEMO_DECIDE_MS,
+      outcome: null,
+      resolvedAt: null,
+      cargoBaseValue: value,
+      carriedCash: p.cash,
+      bribeCost: Math.ceil(TRAVEL.bribeCostRate * value * (1 + police)),
+      bribeChance: clamp(
+        TRAVEL.bribeBaseSuccess - TRAVEL.bribePolicePenalty * police,
+        TRAVEL.bribeSuccessMin,
+        TRAVEL.bribeSuccessMax,
+      ),
+    };
+    if (value <= 0) {
+      tr.control.outcome = 'NOTHING_FOUND';
+      tr.control.resolvedAt = tr.controlAt;
+    } else {
+      notify(
+        s,
+        p,
+        'TRAVEL_CONTROL',
+        'Polizeikontrolle!',
+        'Bestechen oder kooperieren? Entscheide schnell.',
+        {
+          link: '/reisen',
+        },
+        tr.controlAt,
+      );
+    }
+  }
+  if (tr.control && !tr.control.outcome && now >= tr.control.decideUntil) {
+    resolveControl(s, p, 'COOPERATE', tr.control.decideUntil, true);
+  }
+}
+
+function confiscate(s: MockState, p: PlayerRow, now: number) {
+  const goods = Object.entries(p.inventory)
+    .filter(([, r]) => r.q > 0)
+    .map(([id, r]) => ({ commodity: comSeed.get(id)!.slug, quantity: r.q }));
+  p.inventory = {};
+  const cash = p.cash;
+  if (cash > 0) book(s, p, 'CASH', -cash, 'CONFISCATION', now);
+  const tr = p.travel!;
+  p.heat[tr.to] = clamp((p.heat[tr.to] ?? 0) + TRAVEL.heatOnBust, 0, 100);
+  return { cash: String(cash), goods };
+}
+
+/** F-TRV-06: Bestechen oder Kooperieren. */
+function resolveControl(
+  s: MockState,
+  p: PlayerRow,
+  decision: 'BRIBE' | 'COOPERATE',
+  now: number,
+  timedOut = false,
+) {
+  const c = p.travel!.control!;
+  let bribePaid: number | null = null;
+  let confiscated: ReturnType<typeof confiscate> | null = null;
+  if (decision === 'BRIBE') {
+    if (p.cash < c.bribeCost) fail(409, 'BRIBE_NOT_POSSIBLE', 'Nicht genug Bargeld für die Bestechung.');
+    book(s, p, 'CASH', -c.bribeCost, 'BRIBE', now);
+    bribePaid = c.bribeCost;
+    if (rand(s) < c.bribeChance) c.outcome = 'BRIBED';
+    else {
+      c.outcome = 'BRIBE_FAILED';
+      confiscated = confiscate(s, p, now);
+    }
+  } else {
+    c.outcome = timedOut ? 'TIMED_OUT' : 'COOPERATED';
+    confiscated = confiscate(s, p, now);
+  }
+  c.resolvedAt = now;
+  const texts: Record<string, string> = {
+    BRIBED: 'Bestechung gelungen. Die Beamten haben nichts gesehen.',
+    BRIBE_FAILED: 'Bestechung gescheitert. Ware und Bargeld sind weg.',
+    COOPERATED: 'Du hast kooperiert. Ware und Bargeld wurden beschlagnahmt.',
+    TIMED_OUT: 'Zu lange gezögert. Ware und Bargeld wurden beschlagnahmt.',
+  };
+  notify(
+    s,
+    p,
+    'TRAVEL_CONTROL_RESULT',
+    'Kontrolle vorbei',
+    texts[c.outcome!] ?? null,
+    {
+      link: '/konto',
+      outcome: c.outcome,
+      bribePaid: bribePaid === null ? null : String(bribePaid),
+      confiscated,
+    },
+    now,
+  );
+  return { outcome: c.outcome!, bribePaid: bribePaid === null ? null : String(bribePaid), confiscated };
+}
+
+/** POST /travel/control { decision } */
+export function travelControl(
+  s: MockState,
+  p: PlayerRow,
+  body: { decision?: string },
+  now = Date.now(),
+): C.ControlResultDto {
+  if (p.travel) progressTravel(s, p, now);
+  const c = p.travel?.control;
+  if (!c || c.outcome) fail(409, 'NO_OPEN_CONTROL', 'Keine offene Kontrolle.');
+  const decision =
+    body.decision === 'BRIBE'
+      ? 'BRIBE'
+      : body.decision === 'COOPERATE'
+        ? 'COOPERATE'
+        : fail(400, 'VALIDATION_ERROR', 'decision fehlt.');
+  const control = resolveControl(s, p, decision, now);
+  advance(s, now);
+  return { control, travel: travelDto(p) };
 }
 
 export const currentTravel = (_s: MockState, p: PlayerRow) => ({ travel: travelDto(p) });

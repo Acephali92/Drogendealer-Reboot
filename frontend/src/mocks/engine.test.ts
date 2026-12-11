@@ -75,15 +75,19 @@ describe('Mock-Engine (Vertragsformat)', () => {
     ).toThrow(/Laderaum/);
   });
 
-  it('reist mit Countdown und kommt an', () => {
+  it('reist mit Vorschau, Countdown und kommt an (F-TRV-01..03)', () => {
     const { s, p } = setup();
     E.setStartCity(s, p, city('berlin').id);
-    const conn = E.cityDetail(s, p, 'berlin').city.connections.find((c) => c.toCity.slug === 'leipzig')!;
-    expect(conn.travelOptions.map((o) => o.mode)).toEqual(['train']); // ohne Fahrzeug nur Bahn
-    expect(conn.travelOptions[0]!.cost).toBe(String(Math.ceil(conn.distanceKm * 15))); // F-TRV-03
-    const { travel } = E.startTravel(s, p, { toCityId: city('leipzig').id, mode: 'train' }, NOW);
+    const q = E.travelQuote(s, p, 'leipzig');
+    expect(q.options.map((o) => o.mode)).toEqual(['TRAIN']); // ohne Fahrzeug nur Bahn
+    expect(q.options[0]!.cost).toBe(String(Math.ceil(q.distanceKm * 15))); // F-TRV-03
+    expect(q.options[0]).toMatchObject({ capacity: 60, used: 0, fits: true, affordable: true });
+    expect(() => E.travelQuote(s, p, 'berlin')).toThrow(/Verbindung/); // dieselbe Stadt
+    const { travel } = E.startTravel(s, p, { toCitySlug: 'leipzig', mode: 'TRAIN' }, NOW);
+    expect(travel).toMatchObject({ mode: 'TRAIN', waitingForControl: false, control: null });
     expect(travel.toCity.name).toBe('Plattenhausen');
     expect(p.status).toBe('TRAVELING');
+    expect(() => E.startTravel(s, p, { toCitySlug: 'berlin', mode: 'TRAIN' }, NOW)).toThrow(/unterwegs/);
     E.advance(s, Date.parse(travel.arrivesAt) + 1);
     expect(p.status).toBe('IDLE');
     expect(E.playerDto(s, p).currentCity?.slug).toBe('leipzig');
@@ -91,12 +95,62 @@ describe('Mock-Engine (Vertragsformat)', () => {
     expect(p.transactions[0]!.reason).toBe('TRAVEL_TICKET');
   });
 
-  it('verlangt für die Fahrzeugoption ein aktives Fahrzeug', () => {
+  it('verlangt für die Fahrzeugoption ein aktives Fahrzeug und Platz im Rucksack', () => {
     const { s, p } = setup();
     E.setStartCity(s, p, city('berlin').id);
-    expect(() => E.startTravel(s, p, { toCityId: city('leipzig').id, mode: 'vehicle' }, NOW)).toThrow(
-      /aktives Fahrzeug/,
+    expect(() => E.startTravel(s, p, { toCitySlug: 'leipzig', mode: 'VEHICLE' }, NOW)).toThrow(/Fahrzeug/);
+  });
+
+  it('Polizeikontrolle: Ankunft wartet, Bestechen oder Beschlagnahme (F-TRV-04..06)', () => {
+    const { s, p } = setup();
+    E.setStartCity(s, p, city('berlin').id);
+    E.trade(
+      s,
+      p,
+      { cityId: city('berlin').id, commodityId: com('kokain').id, side: 'BUY', quantity: 10 },
+      NOW,
     );
+    p.cash = 5_000_000; // genug für die Bestechung
+    const { travel } = E.startTravel(s, p, { toCitySlug: 'hamburg', mode: 'TRAIN' }, NOW);
+    // Kontrolle erzwingen: mitten in der Reise
+    const tr = (
+      s.players[p.id] as unknown as { travel: { controlAt: number | null; dep: number; arr: number } }
+    ).travel;
+    tr.controlAt = tr.dep + Math.floor((tr.arr - tr.dep) / 2);
+    expect(() => E.travelControl(s, p, { decision: 'COOPERATE' }, NOW)).toThrow(/Keine offene Kontrolle/);
+    E.advance(s, tr.controlAt + 1);
+    const open = E.currentTravel(s, p).travel!;
+    expect(open.waitingForControl).toBe(true);
+    expect(open.control).toMatchObject({ outcome: null, bribePossible: true });
+    expect(Number(open.control!.cargoBaseValue)).toBe(10 * 8000);
+    expect(p.notifications[0]!.type).toBe('TRAVEL_CONTROL');
+    // Ankunft wartet auf die Entscheidung
+    E.advance(s, Date.parse(travel.arrivesAt) + 1_000);
+    expect(p.status).toBe('TRAVELING');
+    const r = E.travelControl(s, p, { decision: 'COOPERATE' }, Date.parse(travel.arrivesAt) + 2_000);
+    expect(r.control.outcome).toBe('COOPERATED');
+    expect(r.control.confiscated?.cash).toBe(open.control!.carriedCash);
+    expect(p.cash).toBe(0);
+    expect(Object.values(p.inventory).every((x) => x.q === 0)).toBe(true);
+    expect(r.travel).toBeNull(); // Ankunft war fällig → angekommen
+    expect(E.playerDto(s, p).currentCity?.slug).toBe('hamburg');
+    expect(p.heat[city('hamburg').id]).toBeGreaterThanOrEqual(30);
+  });
+
+  it('Kontrolle ohne Entscheidung endet als TIMED_OUT', () => {
+    const { s, p } = setup();
+    E.setStartCity(s, p, city('berlin').id);
+    E.trade(s, p, { cityId: city('berlin').id, commodityId: com('gras').id, side: 'BUY', quantity: 5 }, NOW);
+    E.startTravel(s, p, { toCitySlug: 'hamburg', mode: 'TRAIN' }, NOW);
+    const tr = (s.players[p.id] as unknown as { travel: { controlAt: number | null; dep: number } }).travel;
+    tr.controlAt = tr.dep + 1_000;
+    E.advance(s, tr.controlAt + 1);
+    expect(p.cash).toBeGreaterThan(0);
+    E.advance(s, tr.controlAt + 10 * 60_000);
+    expect(p.notifications.find((n) => n.type === 'TRAVEL_CONTROL_RESULT')?.data).toMatchObject({
+      outcome: 'TIMED_OUT',
+    });
+    expect(p.cash).toBe(0);
   });
 
   it('bucht Bargeld und Bankkonto getrennt (ADR-023)', () => {
