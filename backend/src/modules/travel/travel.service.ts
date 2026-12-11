@@ -40,6 +40,7 @@ import { setJournalContext } from '../journal/context.js';
 import { recordGameEvent, resolvePoliceControl } from '../laundering/control.service.js';
 import { addProfessionXp, professionXp } from '../laundering/professions.service.js';
 import { payCashFirst } from '../money/ledger.js';
+import { missingControlNotices, noticeArrival, noticeControl } from './travel-notices.js';
 import { effectiveQuantity, playerLots } from '../trade/lots.js';
 import { currentTick, type WorldRuntime } from '../world/world-clock.js';
 
@@ -368,7 +369,11 @@ async function resolveDue(
   let changed = false;
   if (t.controlTick !== null && t.controlOutcome === null) {
     const deadline = deadlineOf(params, t.controlTick);
-    if (uptoTick < deadline) return false; // open: the player may still decide
+    if (uptoTick < deadline) {
+      // Open: the player may still decide. Tell them once, as soon as the control is reached.
+      if (uptoTick >= t.controlTick) await noticeControl(tx, params, t, deadline);
+      return false;
+    }
     await setJournalContext(tx, { tick: deadline, actor: { type: 'SYSTEM' } });
     await resolveControl(tx, params, world, t, 'COOPERATE', deadline, true);
     t = (await loadTravel(tx, id))!;
@@ -378,6 +383,7 @@ async function resolveDue(
   if (uptoTick >= arrivalTick) {
     await setJournalContext(tx, { tick: arrivalTick, actor: { type: 'SYSTEM' } });
     await arrive(tx, params, t, arrivalTick);
+    await noticeArrival(tx, params, t, arrivalTick);
     changed = true;
   }
   return changed;
@@ -386,23 +392,28 @@ async function resolveDue(
 const lockPlayer = (tx: Prisma.TransactionClient, playerId: string) =>
   tx.$queryRaw`SELECT 1 FROM "Player" WHERE "id" = ${playerId} FOR UPDATE`;
 
-/** Trips with something due up to `tick`: arrival reached or the decision window of a control over. */
-function dueTravels(db: Db, params: GameParameters, tick: number, playerId?: string) {
-  return db.travel.findMany({
+/**
+ * Trips with something due up to `tick`: arrival reached, the decision window of a control over, or a
+ * control reached whose notice does not exist yet.
+ */
+async function dueTravels(db: Db, params: GameParameters, tick: number, playerId?: string) {
+  const timeout = params.travel.control_decision_timeout_ticks;
+  const rows = await db.travel.findMany({
     where: {
       status: 'IN_PROGRESS',
       ...(playerId === undefined ? {} : { playerId }),
-      OR: [
-        { arriveTick: { lte: tick } },
-        {
-          controlOutcome: null,
-          controlTick: { lte: tick - params.travel.control_decision_timeout_ticks },
-        },
-      ],
+      OR: [{ arriveTick: { lte: tick } }, { controlOutcome: null, controlTick: { lte: tick } }],
     },
-    select: { id: true, playerId: true },
+    select: { id: true, playerId: true, arriveTick: true, controlTick: true, controlOutcome: true },
     orderBy: [{ departTick: 'asc' }, { id: 'asc' }],
   });
+  const resolvable = (t: (typeof rows)[number]) =>
+    t.arriveTick <= tick || (t.controlOutcome === null && t.controlTick! <= tick - timeout);
+  const unnoticed = await missingControlNotices(
+    db,
+    rows.filter((t) => !resolvable(t)).map((t) => t.id),
+  );
+  return rows.filter((t) => resolvable(t) || unnoticed.has(t.id));
 }
 
 /**
