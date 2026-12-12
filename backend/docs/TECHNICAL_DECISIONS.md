@@ -392,3 +392,21 @@
 - **Konsequenzen:**
   - Wer in Produktion ein schwaches Secret gesetzt hat, muss es vor dem nächsten Start ersetzen. Laufende Access-Tokens werden dadurch ungültig. Clients holen sich per Refresh-Token neue; Refresh-Tokens sind opak und hängen nicht am Secret.
   - Ein Schlüssel einer Stadt lässt sich weiterhin nicht entfernen oder umbenennen (Restrict, Startabbruch); dafür bräuchte es eine Daten-Migration.
+
+## TD-030 – Reale Daten nur als Info über `GET /cities/:slug/facts` (T-128)
+
+- **Kontext:** ADR-025 verlangt reale Daten (Einwohner, Big-Mac-Index) im Spiel. Sie werden mit Quelle angezeigt, haben aber keinen Einfluss auf die Spielmechanik. Agent 5 legt die Daten versioniert in `data/real-world/` ab, mit Quelle, Lizenz und Abrufdatum. Zur Laufzeit gibt es keine externe API.
+- **Entscheidung:**
+  - Eigenes Modul `src/modules/real-world/`. Es liest beim Start beide JSON-Dateien (Ordner per `REAL_WORLD_DATA_DIR`, Standard `data/real-world/` im Repo) und prüft sie per zod.
+    - Pflicht sind `source`, `url`, `license`, `license_url`, `attribution`, `retrieved` und `game_mechanics: false`.
+    - Optional ist `license_name` (Kurzname wie „CC BY 4.0“, Linktext im Frontend). Fehlt er, liefert die API `licenseName: null`.
+    - Fehlerhafte oder fehlende Dateien verweigern den Start (fail-closed wie `parameters.toml`).
+  - Einziger Verbraucher ist `GET /cities/:slug/facts`.
+    - Jeder Wert trägt `source` (Attribution, Lizenz, Lizenz-Link, Abrufdatum), dazu der Hinweis „Reale Daten, kein Einfluss aufs Spiel“.
+    - Dezimalwerte gehen als String raus, ungerundet.
+  - Ausgegeben werden nur Schlüssel aus `parameters.toml`. Vorläufige Schlüssel der neuen Städte (vor T-127) bleiben verborgen und werden beim Start nur geloggt.
+  - Ein Test stellt sicher, dass außer dem Modul, `app.ts` und `env.ts` kein Code die Daten erwähnt. So kann keine Spielregel sie lesen.
+- **Konsequenzen:**
+  - Neue Datensätze (z. B. EUDA, sobald die Lizenz belegt ist) brauchen ein eigenes Schema im Modul und eine Vertragsänderung.
+  - Bei einem Container-Deployment muss `data/real-world/` mitkopiert werden, wie `parameters.toml`.
+  - Die Backend-CI läuft auch bei Änderungen an `data/real-world/**`. Eine fehlerhafte Datendatei fällt so schon im PR auf, nicht erst beim Serverstart.
