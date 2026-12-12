@@ -84,7 +84,7 @@ function ControlPanel({ control }: { control: TravelControl }) {
       </dl>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button
-          variant="primary"
+          variant={control.bribePossible ? 'primary' : 'outline'}
           className="flex-1"
           disabled={!control.bribePossible}
           loading={decide.isPending && decide.variables === 'BRIBE'}
