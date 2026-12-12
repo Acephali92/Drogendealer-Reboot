@@ -51,7 +51,25 @@ export interface Summary {
   >;
   population: { giniMedian: number; topToMedianMedian: number };
   /** Kennzahlen über ALLE Spieler eines Profils (beobachtet + Hintergrund), höhere Stichprobe */
-  allPlayers: Record<string, { n: number; lossShare: number; stuckDaysMean: number; loanShare: number; loansMean: number; confiscatedShare: number; nwMedianEur: number }>;
+  allPlayers: Record<
+    string,
+    {
+      n: number;
+      lossShare: number;
+      /**
+       * Anteil unter Startkapital ohne Spieler in der Schuldenfalle (B-14: offene Kredithai-Schuld und
+       * Nettovermögen < 0 am Ende). PO-Entscheidung 2026-12-12: Wer zweimal komplett in der Schuldenfalle
+       * landet, ist kein Balancing-Fehler und kann neu starten. Leitkennzahl des balance-checks.
+       */
+      lossShareExDebtTrap: number;
+      debtTrapShare: number;
+      stuckDaysMean: number;
+      loanShare: number;
+      loansMean: number;
+      confiscatedShare: number;
+      nwMedianEur: number;
+    }
+  >;
   /** Diagnose B-13: dauerhafte Abstürze unter das Startkapital je Profil (alle Spieler) */
   crashes: Record<
     string,
@@ -218,11 +236,12 @@ export function summarize(
 }
 
 function allPlayerStats(results: SeedResult[]): Summary['allPlayers'] {
-  const by: Record<string, { nw: number[]; stuck: number[]; loans: number[]; conf: number[] }> = {};
+  const by: Record<string, { nw: number[]; stuck: number[]; loans: number[]; conf: number[]; trap: boolean[] }> = {};
   for (const r of results) {
     const pop = r.population;
     pop.profiles.forEach((id, i) => {
-      const b = (by[id] ??= { nw: [], stuck: [], loans: [], conf: [] });
+      const b = (by[id] ??= { nw: [], stuck: [], loans: [], conf: [], trap: [] });
+      b.trap.push((pop.debtEnd?.[i] ?? 0) > 0 && pop.nwFinal[i]! < 0);
       b.nw.push(pop.nwFinal[i]!);
       b.stuck.push(pop.stuckDays[i]!);
       b.loans.push(pop.loans[i]!);
@@ -231,9 +250,13 @@ function allPlayerStats(results: SeedResult[]): Summary['allPlayers'] {
   }
   const out: Summary['allPlayers'] = {};
   for (const [id, b] of Object.entries(by)) {
+    const r3 = (x: number) => Math.round(x * 1000) / 1000;
+    const nonTrap = b.nw.filter((_, i) => !b.trap[i]);
     out[id] = {
       n: b.nw.length,
       lossShare: Math.round((b.nw.filter((x) => x < 200_000).length / b.nw.length) * 1000) / 1000,
+      lossShareExDebtTrap: nonTrap.length ? r3(nonTrap.filter((x) => x < 200_000).length / nonTrap.length) : 0,
+      debtTrapShare: r3(b.trap.filter(Boolean).length / b.nw.length),
       stuckDaysMean: Math.round(mean(b.stuck) * 10) / 10,
       loanShare: Math.round((b.loans.filter((x) => x > 0).length / b.nw.length) * 1000) / 1000,
       loansMean: Math.round(mean(b.loans) * 100) / 100,
@@ -339,12 +362,12 @@ export function toMarkdown(s: Summary): string {
   }
   L.push('**Alle Spieler je Profil [gemessen]** (beobachtete + Hintergrund-Bots, Stand letzter Tag; Leitkennzahl für den Sackgassen-Nachweis)');
   L.push('');
-  L.push('| Profil | n | unter Startkapital | Ø Sackgassen-Tage | mit Beschlagnahme | mit Kredit | Ø Kredite | NW Median € |');
-  L.push('|---|---:|---:|---:|---:|---:|---:|---:|');
+  L.push('| Profil | n | unter Startkapital | davon in Schuldenfalle (B-14) | unter Startkapital ohne Schuldenfalle | Ø Sackgassen-Tage | mit Beschlagnahme | mit Kredit | Ø Kredite | NW Median € |');
+  L.push('|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
   for (const id of ['A', 'B', 'C', 'D', 'E']) {
     const a = s.allPlayers[id];
     if (!a) continue;
-    L.push(`| ${id} ${PROFILES[id as ProfileId].name} | ${a.n} | **${Math.round(a.lossShare * 100)} %** | ${a.stuckDaysMean} | ${Math.round(a.confiscatedShare * 100)} % | ${Math.round(a.loanShare * 100)} % | ${a.loansMean} | ${fmt(a.nwMedianEur)} |`);
+    L.push(`| ${id} ${PROFILES[id as ProfileId].name} | ${a.n} | ${Math.round(a.lossShare * 100)} % | ${Math.round((a.debtTrapShare ?? 0) * 100)} % | **${Math.round((a.lossShareExDebtTrap ?? a.lossShare) * 100)} %** | ${a.stuckDaysMean} | ${Math.round(a.confiscatedShare * 100)} % | ${Math.round(a.loanShare * 100)} % | ${a.loansMean} | ${fmt(a.nwMedianEur)} |`);
   }
   L.push('');
   L.push('**Abstürze unter Startkapital [gemessen]** (Diagnose B-13, alle Spieler: dauerhaft = bis Laufende nicht mehr darüber; „durch Kontrolle“ = Beschlagnahme am Absturztag oder Vortag)');

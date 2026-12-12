@@ -98,6 +98,8 @@ export interface SeedResult {
     loans: number[];
     busts: number[];
     confiscations: number[];
+    /** offene Kredithai-Schuld am Laufende in ct (B-14 Schuldenfalle) */
+    debtEnd: number[];
     /** Diagnose B-13 (je Spieler) */
     crash: CrashInfo[];
   };
@@ -224,6 +226,7 @@ export function runSeed(p: Params, pr: Proposals, sc: Scenario, seed: string): S
       profiles: w.players.map((pl) => pl.profile.id),
       stuckDays: w.players.map((pl) => pl.stuckDays),
       loans: w.players.map((pl) => pl.loans),
+      debtEnd: w.players.map((pl) => pl.debt),
       busts: w.players.map((pl) => pl.busts),
       confiscations: w.players.map((pl) => (pl.lastConfiscationTick >= 0 || pl.confiscatedCt > 0 ? 1 : 0)),
       crash: w.players.map((pl) => {
