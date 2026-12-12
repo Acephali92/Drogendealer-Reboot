@@ -1,8 +1,12 @@
 /**
- * ÜBERGANGS-Formelschicht (ADR-012): Städte, Reisen, Kontrollen nach Agent 2
- * (cities.md F-CTY-01…03, travel.md F-TRV-01…06), Progression (professions.md F-PRF-01/02).
+ * Städte, Reisen, Kontrollen (cities.md F-CTY-01…03, travel.md F-TRV-01…06), Progression (F-PRF-01/02).
+ * F-TRV-01…05 kommen aus backend/src/domain/travel.ts (T-202), F-TRV-06 und F-PRF aus laundering.ts /
+ * professions.ts (T-121); dieses Modul ist dafür nur Adapter (ADR-012). Eigen bleiben F-CTY-01/03
+ * (Heat-Abbau, Verfügbarkeitsstufe), die Distanz mit Cache inkl. Weltraum und die Sim-Erweiterung
+ * NPC-4 (variable Polizeistärke) in `controlProbability`.
  */
 import * as L from '../../../backend/src/domain/laundering.js';
+import * as TRV from '../../../backend/src/domain/travel.js';
 import * as PRF from '../../../backend/src/domain/professions.js';
 import type { GameParameters } from '../../../backend/src/domain/parameters/schema.js';
 import { domainParams, type Params } from '../params.js';
@@ -16,10 +20,8 @@ export function heatDecay(p: Params, H: number, cid: string, ticks = 1, policeOv
   return H * (1 - delta) ** ticks;
 }
 
-/** F-CTY-02: Fahndungsdruck Π = Polizei · (1 + H/100). */
-export function policePressure(police: number, H: number): number {
-  return police * (1 + H / 100);
-}
+/** F-CTY-02: Fahndungsdruck Π = Polizei · (1 + H/100) (Domain). */
+export const policePressure = TRV.policePressure;
 
 export type Availability = 'knapp' | 'gering' | 'normal' | 'gut' | 'reichlich';
 
@@ -49,29 +51,19 @@ export function distance(p: Params, a: string, b: string): number {
   return d;
 }
 
-/** F-TRV-01: T = ⌈d / v · Ticks_pro_Stunde⌉. */
-export function travelTicks(p: Params, d: number, speed: number): number {
-  return Math.ceil((d / speed) * ticksPerHour(p) - EPS);
-}
+const dp = (p: Params) => domainParams<GameParameters>(p);
 
-/** F-TRV-02: Kosten = ⌈d · Verbrauch / 100 · Treibstoffpreis_Start⌉. */
-export function fuelCost(p: Params, d: number, vehicle: string, start: string): number {
-  const v = p.vehicles[vehicle]!;
-  return ceilCt(((d * v.consumption) / 100) * p.city[start]!.fuel_price);
-}
+/** F-TRV-01: T = ⌈d / v · Ticks_pro_Stunde⌉ (Domain). */
+export const travelTicks = (p: Params, d: number, speed: number) => TRV.travelTicks(gp(p), d, speed);
 
-/** F-TRV-03: Bahnticket = ⌈d · Preis_pro_km⌉ (nur Rucksack). */
-export function trainCost(p: Params, d: number): number {
-  return ceilCt(d * p.travel.train_price_per_km);
-}
+/** F-TRV-02: Kosten = ⌈d · Verbrauch / 100 · Treibstoffpreis_Start⌉ (Domain, ct als number). */
+export const fuelCost = (p: Params, d: number, vehicle: string, start: string) => Number(TRV.fuelCost(dp(p), d, vehicle, start));
 
-/** F-TRV-05: hv = Σ q · P_base · h / 100 000;  g = 1 + hv / (hv + hv_½). */
-export function cargoHeat(p: Params, cargo: Record<string, number>): { hv: number; g: number } {
-  let hv = 0;
-  for (const [g, q] of Object.entries(cargo)) hv += q * p.goods[g]!.base_price * p.goods[g]!.heat;
-  hv /= 100_000;
-  return { hv, g: 1 + hv / (hv + p.travel.cargo_heat_half) };
-}
+/** F-TRV-03: Bahnticket = ⌈d · Preis_pro_km⌉ (Domain, ct als number). */
+export const trainCost = (p: Params, d: number) => Number(TRV.trainCost(dp(p), d));
+
+/** F-TRV-05: hv = Σ q · P_base · h / 100 000;  g = 1 + hv / (hv + hv_½) (Domain). */
+export const cargoHeat = (p: Params, cargo: Record<string, number>) => TRV.cargoHeat(gp(p), cargo);
 
 export interface ControlInfo {
   n: number;
@@ -82,7 +74,11 @@ export interface ControlInfo {
   pTotal: number;
 }
 
-/** F-TRV-04: p_seg = min(p_max, c_0 · Π_avg · g · (1 − hide) · (1 − Bonus)); p = 1 − (1 − p_seg)^n. */
+/**
+ * F-TRV-04: p_seg = min(p_max, c_0 · Π_avg · g · (1 − hide) · (1 − Bonus)); p = 1 − (1 − p_seg)^n.
+ * Ohne `policeOf` aus der Domain. Mit `policeOf` (Sim-Erweiterung NPC-4: Polizeistärke wächst mit dem
+ * Handelsvolumen, `npcExt`) dieselbe Formel mit der übergebenen Polizeistärke – keine beschlossene Regel.
+ */
 export function controlProbability(
   p: Params,
   a: string,
@@ -91,8 +87,9 @@ export function controlProbability(
   H: number,
   hide: number,
   lSchmuggel: number,
-  policeOf: (cid: string) => number = (cid) => p.city[cid]!.police,
+  policeOf?: (cid: string) => number,
 ): ControlInfo {
+  if (!policeOf) return TRV.controlProbability(gp(p), a, b, cargo, H, hide, lSchmuggel);
   const d = distance(p, a, b);
   const n = Math.ceil(d / p.travel.segment_km - EPS);
   const policeAvg = (policeOf(a) + policeOf(b)) / 2;
@@ -103,6 +100,11 @@ export function controlProbability(
   );
   return { n, policeAvg, hv, g, pSeg, pTotal: 1 - (1 - pSeg) ** n };
 }
+
+/** F-TRV-04: Kontrollplan bei Abfahrt (Domain): erstes Segment j mit U(seed, t, trip/<id>, j) < p_seg, höchstens eine Kontrolle je Reise. */
+export const firstControlSegment = TRV.firstControlSegment;
+/** F-TRV-04: Kontrolle von Segment j bei t_dep + ⌈T · j / n⌉ (Domain). */
+export const controlTick = TRV.controlTick;
 
 /**
  * F-TRV-06: Bestechungskosten und -chance. Vor ADR-023 zusätzlich Strafe (`travel.fine_rate`);

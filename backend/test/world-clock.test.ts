@@ -59,6 +59,13 @@ describe('configuration (TD-023)', () => {
     expect(() => loadEnv({ ...base, WORLD_EPOCH: 'yesterday' })).toThrow(/WORLD_EPOCH/);
   });
 
+  it('refuses the development tools in production (TD-028)', () => {
+    const prod = { ...base, NODE_ENV: 'production', WORLD_EPOCH: DEV_WORLD_EPOCH, GAME_SEED: 'x'.repeat(40) };
+    expect(loadEnv(prod).DEV_TOOLS).toBe('off');
+    expect(() => loadEnv({ ...prod, DEV_TOOLS: 'on' })).toThrow(/DEV_TOOLS: must be off in production/);
+    expect(loadEnv({ ...base, DEV_TOOLS: 'on' }).DEV_TOOLS).toBe('on');
+  });
+
   it('falls back to marked development defaults outside production', () => {
     const env = loadEnv({ ...base, NODE_ENV: 'development' });
     expect(env).toMatchObject({
