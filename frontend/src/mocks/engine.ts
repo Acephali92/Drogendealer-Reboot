@@ -9,6 +9,7 @@
  * Laderaum in Volumeneinheiten (VE). Bargeld (schwarz) und Bankkonto (weiß) getrennt (ADR-023).
  */
 import type * as C from '@/api/contract';
+import realWorld from 'virtual:real-world';
 import {
   BOT_CLANS,
   BOT_NAMES,
@@ -913,6 +914,43 @@ export function travelQuote(_s: MockState, p: PlayerRow, toSlug: string): C.Trav
     distanceKm: d,
     nextTickAt: iso((mockTick() + 1) * MOCK_TICK_MS),
     options: [option('TRAIN'), option('VEHICLE')].filter((o): o is C.TravelQuoteOptionDto => o !== null),
+  };
+}
+
+/** GET /cities/:slug/facts (T-128, Entwurf Agent 3) aus data/real-world/*.json. */
+export function cityFacts(slug: string): C.CityFactsDto {
+  findCity(slug);
+  const src = (f: (typeof realWorld)['population'] | (typeof realWorld)['bigMac']): C.FactSourceDto => ({
+    attribution: f.attribution,
+    license: f.license,
+    licenseUrl: f.license_url,
+    url: f.url,
+    retrieved: f.retrieved,
+  });
+  const pop = realWorld.population.data[slug];
+  const mac = pop ? realWorld.bigMac.data[pop.country] : undefined;
+  return {
+    city: slug,
+    notice: 'Reale Daten, kein Einfluss aufs Spiel',
+    facts: {
+      population: pop
+        ? {
+            value: pop.population,
+            year: pop.year,
+            label: pop.eurostat_label,
+            source: src(realWorld.population),
+          }
+        : null,
+      bigMac: mac
+        ? {
+            dollarPrice: mac.dollar_price.toFixed(2),
+            eurRawValuation: String(mac.eur_raw_valuation),
+            date: mac.date,
+            indexEntity: mac.index_entity,
+            source: src(realWorld.bigMac),
+          }
+        : null,
+    },
   };
 }
 

@@ -24,6 +24,7 @@ import { EmptyState } from '@/components/ui/Feedback';
 import { formatNumber, formatPercent, formatVolume } from '@/lib/money';
 import { cn } from '@/lib/cn';
 import { TravelProgress } from './TravelProgress';
+import { CityFacts } from './CityFacts';
 
 function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
@@ -108,7 +109,7 @@ export function CityPage() {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-5">
-        <Panel title={t('city.yourPosition')} className="lg:col-span-3">
+        <Panel title={t('city.yourPosition')} className="min-w-0 lg:col-span-3">
           <dl className="divide-y divide-line/5">
             <Row label={t('stats.population')}>
               <span className="num">{formatNumber(city.population)}</span>
@@ -160,7 +161,7 @@ export function CityPage() {
           </dl>
         </Panel>
 
-        <div className="space-y-3 lg:col-span-2">
+        <div className="min-w-0 space-y-3 lg:col-span-2">
           <p className="label px-1">{t('city.actions')}</p>
           <ActionCard
             to="/handel"
@@ -189,6 +190,8 @@ export function CityPage() {
           <ActionCard to="/markt" icon={<LineChart className="h-5 w-5" />} title={t('nav.market')} />
         </div>
       </div>
+
+      <CityFacts slug={city.slug} cityName={city.name} />
     </div>
   );
 }

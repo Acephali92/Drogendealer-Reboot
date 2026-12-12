@@ -158,6 +158,11 @@ const gameHandlers: HttpHandler[] = [
     P('/cities/:slug/market'),
     run((c) => E.market(c.s, c.params.slug!)),
   ),
+  /* (draft) T-128 */
+  http.get(
+    P('/cities/:slug/facts'),
+    run((c) => E.cityFacts(c.params.slug!)),
+  ),
   http.get(
     P('/market/overview'),
     run((c) => E.overview(c.s)),

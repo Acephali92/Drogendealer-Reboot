@@ -27,17 +27,17 @@ Dieses Dokument beschreibt nur, was das Frontend **zusätzlich** braucht: die En
 Antworten sind verpackt wie im Vertrag (`{ player }`, `{ travel }` …). `Player`, `Inventory`, `Vehicle`,
 `Equipment`, `ClanDetail` und `Travel` entsprechen den Formaten aus `docs/api/API-CONTRACT.md`.
 
-| Methode | Pfad                         | Body                                                     | Antwort                                                                                 |
-| ------- | ---------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| POST    | `/vehicles`                  | `{ vehicleTypeId }`                                      | `201 { vehicle, player }`                                                               |
-| POST    | `/vehicles/:id/activate`     | –                                                        | `{ vehicles }`                                                                          |
-| POST    | `/vehicles/:id/sell`         | –                                                        | `{ player }`                                                                            |
-| POST    | `/equipment`                 | `{ equipmentTypeId }`                                    | `201 { equipment, player }`                                                             |
-| POST    | `/clans`                     | `{ name, tag, description? }`                            | `201 { clan }`; Gründungskosten vom Bankkonto (`clans.founding_cost`, Weißgeld)         |
-| POST    | `/clans/:id/invites`         | `{ playerName }`                                         | `201 { invite }` (einladen dürfen GODFATHER, CONSIGLIERE, CAPO)                          |
-| POST    | `/clans/:id/leave`           | –                                                        | `204`                                                                                   |
-| POST    | `/clan-invites/:id/accept`   | –                                                        | `{ clan }`                                                                              |
-| POST    | `/clan-invites/:id/decline`  | –                                                        | `204`                                                                                   |
+| Methode | Pfad                        | Body                          | Antwort                                                                         |
+| ------- | --------------------------- | ----------------------------- | ------------------------------------------------------------------------------- |
+| POST    | `/vehicles`                 | `{ vehicleTypeId }`           | `201 { vehicle, player }`                                                       |
+| POST    | `/vehicles/:id/activate`    | –                             | `{ vehicles }`                                                                  |
+| POST    | `/vehicles/:id/sell`        | –                             | `{ player }`                                                                    |
+| POST    | `/equipment`                | `{ equipmentTypeId }`         | `201 { equipment, player }`                                                     |
+| POST    | `/clans`                    | `{ name, tag, description? }` | `201 { clan }`; Gründungskosten vom Bankkonto (`clans.founding_cost`, Weißgeld) |
+| POST    | `/clans/:id/invites`        | `{ playerName }`              | `201 { invite }` (einladen dürfen GODFATHER, CONSIGLIERE, CAPO)                 |
+| POST    | `/clans/:id/leave`          | –                             | `204`                                                                           |
+| POST    | `/clan-invites/:id/accept`  | –                             | `{ clan }`                                                                      |
+| POST    | `/clan-invites/:id/decline` | –                             | `204`                                                                           |
 
 ### Reisen und Polizeikontrolle (T-202 / T-303)
 
@@ -47,7 +47,7 @@ Umgesetzt laut `docs/api/API-CONTRACT.md`; das UI nutzt:
   `fits`), `affordable` und Kontrollrisiko (`control.trip`). Der Reisedialog lädt die Vorschau erst beim Öffnen.
 - `POST /travel { toCitySlug, mode }` startet die Reise.
 - Steht `travel.waitingForControl` mit offener `control`, zeigt das UI überall, wo der Reisefortschritt erscheint,
-  die Entscheidung *Bestechen* / *Kooperieren* (`POST /travel/control { decision }`) samt Countdown bis
+  die Entscheidung _Bestechen_ / _Kooperieren_ (`POST /travel/control { decision }`) samt Countdown bis
   `decideUntil`; die Topbar zeigt „Kontrolle!“.
 
 Startstadt (T-125, TD-027): `POST /players/me/start-city { citySlug }` → `{ player }`, einmalig, nur Erdstädte. Die
@@ -59,6 +59,22 @@ Benachrichtigungen (TD-027, feste IDs `travel-control-<travelId>` / `travel-arri
 - `TRAVEL_ARRIVED` bei Ankunft mit `outcome`, `bribePaid`, `confiscated` (`null` ohne Kontrolle).
 
 Eine Sammel-Vorschau aller Verbindungen gibt es vorerst nicht; der Dialog lädt die Vorschau je Ziel beim Öffnen.
+
+### Reale Daten zur Stadt (T-128, Entwurf mit Agent 3)
+
+`GET /cities/:slug/facts` (angemeldet) → `{ city, notice, facts: { population, bigMac } }`. Jeder Fakt ist `null`,
+wenn es keine Daten gibt, und trägt eine `source { attribution, license, licenseUrl, url, retrieved }`.
+
+- `population { value, year, label }`: Einwohnerzahl laut Eurostat, `label` ist das Gebiet der Statistik.
+- `bigMac { dollarPrice, eurRawValuation, date, indexEntity }`: `dollarPrice` und `eurRawValuation` als
+  Dezimal-Strings, Bewertung als Anteil (`"-0.2324"` = 23 % unterbewertet). `indexEntity == "Euro area"` heißt:
+  Wert gilt für den ganzen Euroraum.
+- Datumsangaben als `YYYY-MM-DD`.
+
+Die Stadtübersicht zeigt die Werte im Feld „Echte Zahlen“, getrennt von den Spielwerten. Sie zeigt den Hinweis „Reale
+Daten, kein Einfluss aufs Spiel“ (eigener i18n-Schlüssel), `attribution` ungekürzt und Links zu Daten und Lizenz (nur
+`https`). Bei `404` oder ohne Endpunkt bleibt das Feld weg, ohne Fehlermeldung. Der Mock liest dafür
+`data/real-world/*.json` über das Vite-Modul `virtual:real-world`, nur in der Entwicklung.
 
 ### Fehlercodes, die das UI gezielt übersetzt
 

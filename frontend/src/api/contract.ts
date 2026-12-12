@@ -431,3 +431,32 @@ export interface LoanSharkDto {
   };
   openLoan: LoanDto | null;
 }
+
+/* Reale Daten (ADR-025, T-128): GET /cities/:slug/facts – nur Anzeige, kein Einfluss aufs Spiel. */
+export interface FactSourceDto {
+  /** Anzeigetext, ungekürzt zu zeigen (data/real-world/README.md) */
+  attribution: string;
+  license: string;
+  licenseUrl: string;
+  url: string;
+  /** Abrufdatum YYYY-MM-DD */
+  retrieved: string;
+}
+export interface CityFactsDto {
+  city: string;
+  notice: string;
+  facts: {
+    population: { value: number; year: number; label: string; source: FactSourceDto } | null;
+    bigMac: {
+      /** Big-Mac-Preis in US-Dollar als Dezimal-String, z. B. "7.08" */
+      dollarPrice: string;
+      /** Über-/Unterbewertung gegenüber dem Euro als Anteil, z. B. "-0.2324" = 23 % unterbewertet */
+      eurRawValuation: string;
+      /** Stand YYYY-MM-DD */
+      date: string;
+      /** Ländereintrag im Index, Euro-Länder gesammelt als "Euro area" */
+      indexEntity: string;
+      source: FactSourceDto;
+    } | null;
+  };
+}

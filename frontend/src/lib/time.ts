@@ -49,3 +49,16 @@ export function formatRelative(iso: string, now: number = Date.now()): string {
   if (abs < 86400) return rtf.format(Math.round(diff / 3600), 'hour');
   return rtf.format(Math.round(diff / 86400), 'day');
 }
+
+const dateFmt = new Intl.DateTimeFormat('de-DE', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** "YYYY-MM-DD" → „1. Juli 2026“; unlesbare Werte unverändert. */
+export function formatIsoDate(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) ? iso : dateFmt.format(d);
+}

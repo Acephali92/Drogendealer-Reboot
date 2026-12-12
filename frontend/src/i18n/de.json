@@ -139,6 +139,21 @@
     "insurance": "Krankenversicherung",
     "insuranceSoon": "Kommt bald"
   },
+  "facts": {
+    "title": "Echte Zahlen",
+    "notice": "Reale Daten, kein Einfluss aufs Spiel",
+    "population": "Einwohner (1. Januar {{year}})",
+    "populationArea": "Gebiet laut Statistik: {{area}}",
+    "bigMac": "Big-Mac-Preis (Stand {{date}})",
+    "bigMacEuroArea": "Wert für den ganzen Euroraum",
+    "bigMacUnder": "Gegenüber dem Euro {{pct}} % unterbewertet",
+    "bigMacOver": "Gegenüber dem Euro {{pct}} % überbewertet",
+    "bigMacEven": "Gegenüber dem Euro etwa gleich bewertet",
+    "data": "Daten",
+    "license": "Lizenz",
+    "retrieved": "abgerufen am {{date}}",
+    "footnote": "Im Spiel gelten eigene Werte, etwa die Einwohnerzahl oben unter „Deine Lage“."
+  },
   "travel": {
     "title": "Reisen",
     "subtitle": "Von {{city}} aus erreichbar",
