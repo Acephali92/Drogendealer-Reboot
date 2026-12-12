@@ -45,6 +45,7 @@ import {
 } from './model/travel.js';
 import { expectedRate, loanSharkEligible, loanSharkRepay, loanSharkRepayTotal, papersConfiscation, tiers, wash as washTier } from './model/laundering.js';
 import { npcTraderFlows } from './model/npc.js';
+import { type CalendarEvent, calendarEffects, dateOfDay } from './model/calendar.js';
 import type { Params, Proposals } from './params.js';
 import { normal, uniform } from './rng.js';
 
@@ -59,6 +60,11 @@ export interface SimOptions {
   npcIntensity: number;
   /** [Design] Agent 5: Kundenbindung/Abwanderung (NPC-1b) und Polizeidruck (NPC-4) */
   npcExt?: boolean;
+  /**
+   * T-129 Kalender-Events: Startdatum ("YYYY-MM-DD") des Spieltags 0. Aktiv, wenn gesetzt und die
+   * Parameter `[calendar_events.*]` enthalten. Wirkung: Nachfrage-Faktor auf M_d, Polizei π_eff = min(1, π · f).
+   */
+  calendarStart?: string;
   /** Startkredit gegen Sackgassen (PROGRESSION_MODEL.md §6) */
   safetyNet: boolean;
   /** Anteil der Ladung, der bei einer Kontrolle beschlagnahmt wird (Regel Agent 2: 1,0; Vorschlag Agent 5: 0,5) */
@@ -233,6 +239,8 @@ export class World {
     this.pr = pr;
     this.o = o;
     this.tpd = p.meta.ticks_per_day;
+    const cal = (p as { calendar_events?: Record<string, CalendarEvent> }).calendar_events;
+    this.calendar = o.calendarStart && cal && Object.keys(cal).length ? cal : null;
     this.cities = Object.keys(p.city);
     this.goods = [...new Set(markets(p, 'earth').map(([, g]) => g))];
     for (const [city, good] of markets(p, 'earth')) {
@@ -324,13 +332,35 @@ export class World {
 
   /** Polizeistärke für F-TRV-04: nur mit Sim-Erweiterung NPC-4 (`npcExt`) variabel, sonst der Parameterwert (Domain). */
   private policeOf(): ((cid: string) => number) | undefined {
-    return this.o.npcExt ? (cid) => this.police(cid) : undefined;
+    return this.o.npcExt || this.calendar ? (cid) => this.police(cid) : undefined;
+  }
+
+  /** T-129: Kalender-Events, null ohne `calendarStart` oder ohne `[calendar_events.*]`. */
+  private readonly calendar: Record<string, CalendarEvent> | null = null;
+  private calDay = -1;
+  private calDemand = new Map<string, number>();
+  private calPolice = new Map<string, number>();
+  /** Aktive Kalender-Events je Spieltag (für Auswertungen) */
+  readonly calendarLog: Array<{ day: number; active: string[] }> = [];
+
+  private updateCalendar(): void {
+    if (!this.calendar) return;
+    const day = Math.floor(this.t / this.tpd);
+    if (day === this.calDay) return;
+    this.calDay = day;
+    const eff = calendarEffects(this.calendar, dateOfDay(this.o.calendarStart!, day));
+    this.calDemand = eff.demand;
+    this.calPolice = eff.police;
+    this.calendarLog.push({ day, active: eff.active });
   }
 
   police(city: string): number {
     const base = this.p.city[city]!.police;
-    return this.o.npcExt ? Math.min(1, base * (1 + (this.policePressure.get(city) ?? 0))) : base;
+    const npc = this.o.npcExt ? Math.min(1, base * (1 + (this.policePressure.get(city) ?? 0))) : base;
+    const cal = this.calPolice.get(city);
+    return cal === undefined ? npc : Math.min(1, npc * cal);
   }
+
 
   heatOf(pl: Player, city: string): number {
     const h = pl.heat.get(city);
@@ -415,6 +445,7 @@ export class World {
       sup *= m.sup;
     }
     if (this.o.npcExt) dem *= m.sat;
+    if (this.calendar) dem *= this.calDemand.get(m.key) ?? 1;
     return { demand: dem, supply: sup, wealth };
   }
 
@@ -433,6 +464,7 @@ export class World {
   /** Schritt 1 + 2 der Tick-Reihenfolge: Ereignisse, dann Märkte (F-ECO-09, -05, -04, -06). */
   private tickMarkets(): void {
     const { p, o, t } = this;
+    this.updateCalendar();
     if (o.economyExt) {
       for (const g of this.goods) {
         const vol = p.goods[g]!.volatility;
