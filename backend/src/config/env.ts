@@ -20,6 +20,8 @@ const envSchema = z.object({
   ACCOUNT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(5),
   /** Path to parameters.toml; default: <repo>/docs/game-design/parameters.toml. */
   GAME_PARAMETERS_PATH: z.string().min(1).optional(),
+  /** Folder with the real-world datasets (T-128, info only); default: <repo>/data/real-world. */
+  REAL_WORLD_DATA_DIR: z.string().min(1).optional(),
   /**
    * Start of tick 0 (ISO date-time). Fixes the world clock for the lifetime of the world (ADR-016):
    * it is stored in the table World and must never change. Required in production.

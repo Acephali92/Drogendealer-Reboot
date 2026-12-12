@@ -620,7 +620,7 @@ describe('police control (F-TRV-04/06)', () => {
         await advanceTo(tK, 'lazy');
         const res = await api('POST', '/travel/control', u.token, { decision: 'COOPERATE' });
         expect(res.statusCode).toBe(200);
-        expect(res.json().control).toMatchObject({ outcome: 'NOTHING_FOUND', confiscated: null });
+        expect(res.json().control).toEqual({ outcome: 'NOTHING_FOUND', bribePaid: '0', confiscated: null });
       } else {
         await advanceTo(deadline, 'job');
       }

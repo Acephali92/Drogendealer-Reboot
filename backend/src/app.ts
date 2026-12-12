@@ -33,6 +33,8 @@ import tickerRoutes from './modules/ticker/ticker.routes.js';
 import launderingRoutes from './modules/laundering/laundering.routes.js';
 import tradeRoutes from './modules/trade/trade.routes.js';
 import devRoutes from './modules/world/dev.routes.js';
+import realWorldRoutes from './modules/real-world/real-world.routes.js';
+import { loadRealWorldData, unmatchedCityKeys, type RealWorldData } from './modules/real-world/real-world.js';
 
 export const API_PREFIX = '/api/v1';
 
@@ -42,6 +44,8 @@ declare module 'fastify' {
     gameParams: GameParameters;
     /** World clock, secret seed and active parameter version (T-104, TD-023). */
     world: WorldRuntime;
+    /** Real-world datasets, information only, never used by game rules (ADR-025, T-128). */
+    realWorld: RealWorldData;
   }
 }
 
@@ -59,6 +63,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
       parameterWarnings.push(...warnings.map((w) => `${w.path}: ${w.message}`)),
     );
   const gameParams = loaded.params;
+  const realWorld = loadRealWorldData(env.REAL_WORLD_DATA_DIR);
 
   const app = Fastify({
     logger: { level: env.LOG_LEVEL },
@@ -72,6 +77,14 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
     'Game parameters loaded',
   );
   for (const warning of parameterWarnings) app.log.warn({ warning }, 'Game parameter warning');
+  app.decorate('realWorld', realWorld);
+  const unmatched = unmatchedCityKeys(realWorld, gameParams);
+  if (unmatched.length > 0) {
+    app.log.info(
+      { keys: unmatched },
+      'Real-world data for keys that are no city of the parameters (not served)',
+    );
+  }
   for (const name of env.devDefaults) {
     app.log.warn({ setting: name }, `${name} not set: using the development default (never in production)`);
   }
@@ -132,6 +145,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
         await game.register(playerRoutes, { prefix: '/players' });
         await game.register(accountRoutes, { prefix: '/players', rateLimitMax: env.ACCOUNT_RATE_LIMIT_MAX });
         await game.register(worldRoutes);
+        await game.register(realWorldRoutes);
         await game.register(inventoryRoutes);
         await game.register(vehicleRoutes);
         await game.register(equipmentRoutes);
