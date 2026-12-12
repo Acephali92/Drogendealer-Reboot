@@ -11,6 +11,8 @@ on:
       # The backend loads the game parameters and tests against verify.py (T-101).
       - 'docs/game-design/parameters.toml'
       - 'docs/game-design/tools/verify.py'
+      # The backend serves data/real-world as info and refuses to start on invalid files (T-128).
+      - 'data/real-world/**'
   pull_request:
     paths:
       - 'backend/**'
@@ -18,6 +20,8 @@ on:
       # The backend loads the game parameters and tests against verify.py (T-101).
       - 'docs/game-design/parameters.toml'
       - 'docs/game-design/tools/verify.py'
+      # The backend serves data/real-world as info and refuses to start on invalid files (T-128).
+      - 'data/real-world/**'
 
 concurrency:
   group: backend-${{ github.ref }}

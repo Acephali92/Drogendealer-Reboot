@@ -141,6 +141,27 @@ Was dabei passiert (ADR-017, Details in `docs/database/DATA_MODEL.md` §5):
   - `stock` ist der Marktbestand (Kommazahl).
   - `referencePrice` ist der Gleichgewichtspreis P* nach F-ECO-07 in Cent (String, kaufmännisch gerundet). Er dient nur zur Anzeige.
   - Kauf- und Verkaufspreise für eine konkrete Menge liefert `GET /cities/:slug/market/quote` (T-106, Abschnitt „Handel“).
+- **GET `/cities/:slug/facts`** (neu mit T-128, additiv): reale Daten zur Stadt, **nur Info ohne Einfluss aufs Spiel** (ADR-025). Antwort:
+  ```
+  { city, notice, facts: {
+      population: { value, year, label, country, source } | null,
+      bigMac: { dollarPrice, eurRawValuation, date, indexEntity, source } | null } }
+  ```
+  - `source` = `{ attribution, license, licenseName, licenseUrl, url, retrieved }`.
+    - `license` ist der ausführliche Lizenztext, `licenseName` der Kurzname als Linktext zu `licenseUrl` (z. B. `"CC BY 4.0"`). Fehlt der Kurzname in den Daten, ist `licenseName` `null`; dann dient ein fester Text wie „Lizenz“ als Linktext.
+    - `retrieved` (Abrufdatum) ist ein ISO-Datum `YYYY-MM-DD`.
+  - Anzeige nach `data/real-world/README.md`:
+    - `attribution` ungekürzt bei jedem Wert;
+    - bei CC BY 4.0 (Big-Mac-Index) zusätzlich ein Link auf `licenseUrl`;
+    - Hinweis „Reale Daten, kein Einfluss aufs Spiel“ sichtbar. `notice` liefert den Text mit; das Frontend darf einen eigenen i18n-Text nutzen.
+  - `population.value`: Einwohner (ganze Zahl) im Jahr `year`, Eurostat. `label` ist die Eurostat-Abgrenzung; die Werte sind zwischen Städten nur bedingt vergleichbar. Mit `City.pop` (Spielwert) hat das nichts zu tun.
+  - `bigMac` gilt für das Land der Stadt (`population.country`).
+    - `dollarPrice`: Big-Mac-Preis in US-Dollar.
+    - `eurRawValuation`: Über- bzw. Unterbewertung gegenüber dem Euro als **Anteil** (nicht Prozent), z. B. `"-0.2324"` = 23,24 % unterbewertet, `"0"` für Euro-Länder.
+    - Beide sind Dezimal-Strings, ungerundet. Euro-Länder stehen als `indexEntity: "Euro area"`.
+    - `date` (Stand des Index) ist ein ISO-Datum `YYYY-MM-DD`.
+  - Ohne Daten ist das jeweilige Feld `null` (Block ausblenden), für Weltraumorte immer.
+  - Ausgegeben werden nur Schlüssel aus `parameters.toml`. Unbekannter Slug: `404 CITY_NOT_FOUND`.
 - **GET `/market/overview`**: Antwort `{ commodities: [{ commodity, lowestPrice: { city, referencePrice }, highestPrice: { city, referencePrice } }] }`.
 - **GET `/world/clock`** (neu mit T-104, additiv): Antwort `{ tick, lastProcessedTick, tickStartedAt, nextTickAt, tickMinutes }`.
   - `tick` ist der Tick der Weltuhr (vor dem Weltbeginn `null`), `lastProcessedTick` der zuletzt verarbeitete Tick oder `null`.
@@ -178,8 +199,8 @@ Was dabei passiert (ADR-017, Details in `docs/database/DATA_MODEL.md` §5):
   - `TRAVEL_CONTROL`, sobald eine Kontrolle erreicht ist. `data`: `{ travelId, toCitySlug, controlTick, decideUntilTick }`.
   - `TRAVEL_ARRIVED` bei der Ankunft. `data`: `{ travelId, toCitySlug, arrivedTick, outcome, bribePaid, confiscated }`.
     - `outcome` ist `null` ohne Kontrolle, sonst wie `control.outcome`.
-    - `bribePaid` ist ein Cent-String.
-    - `confiscated` ist `{ cash, goods }` oder `null`.
+    - `bribePaid` ist immer ein Cent-String, `"0"` ohne Bestechung (nie `null`).
+    - `confiscated` ist `{ cash, goods }` oder `null`; Format wie bei `POST /travel/control`.
 - **GET `/ticker?limit`**: Antwort `{ events: [{ id, type, message, data, createdAt }] }`. Standard sind 50 Einträge, höchstens 100. Die neuesten kommen zuerst.
 
 ## Handel (T-106)
@@ -425,6 +446,11 @@ Body `{ "toCitySlug": "hamburg", "mode": "TRAIN" | "VEHICLE" }`, optional Header
 ### POST `/travel/control`
 
 Body `{ "decision": "BRIBE" | "COOPERATE" }`, optional Header `Idempotency-Key`. Antwort `200 { control: { outcome, bribePaid, confiscated: { cash, goods } | null }, travel }`.
+
+- `bribePaid` ist immer ein Cent-String, `"0"` ohne Bestechung (nie `null` oder fehlend).
+- `confiscated` ist `null`, wenn nichts beschlagnahmt wurde (`BRIBED`, `NOTHING_FOUND`). Bei `BRIBE_FAILED`, `COOPERATED` und `TIMED_OUT` gilt `{ cash, goods }`:
+  - `cash` ist ein Cent-String;
+  - `goods` ist ein Objekt Warenschlüssel → Menge, z. B. `{ "heroin": 15 }`, kein Array.
 
 - `BRIBE` zahlt die Kosten aus dem **mitgeführten Bargeld**.
   - Gelingt die Bestechung, bleiben Ladung und Restgeld.

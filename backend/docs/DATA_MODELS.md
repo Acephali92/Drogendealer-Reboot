@@ -148,6 +148,29 @@ Prisma kann diese Elemente nicht ausdrücken. Sie stehen deshalb nur in den Migr
 
 **Nie** eine bereits angewendete Migration nachträglich ändern. Korrekturen kommen immer als neue Migration.
 
+### 5.1 Neue Stadt hinzufügen (T-127)
+
+Eine neue Stadt (oder eine neue Ware bzw. ein neuer Weltraumort) braucht **keine Migration**. Sie kommt allein über `docs/game-design/parameters.toml` in eine laufende Welt:
+
+1. Im Parameter-PR (Agent 2/5):
+   - Abschnitt `[city.<schlüssel>]` mit allen Pflichtfeldern wie bei den bestehenden Städten.
+   - Distanzen zu **allen** anderen Städten in `[distances]`. Schlüssel alphabetisch sortiert (`"a-b"` mit a < b).
+   - Golden Vectors mit dem Skript neu erzeugen: `python3 -I backend/scripts/export-golden-vectors.py`.
+   - Keine neuen Parameter-Schlüssel ohne Schema-Änderung (ADR-024).
+2. Beim nächsten Start des Servers:
+   - `parameters.toml` wird geprüft. Fehlt eine Distanz, verweigert der Server den Start („distance missing“, fail-closed).
+   - Die geänderte Datei wird als neue `ParameterSet`-Zeile gespeichert. Ab dann verweisen neue Ticks darauf (TD-023).
+   - `syncCatalog` legt die `City`-Zeile an.
+   - `initMarkets` legt je handelbarer Ware einen Markt mit Zielbestand an. Journal: `INITIAL`, Akteur SYSTEM, im aktuellen Tick.
+   - Bestehende Märkte bleiben bitgenau unverändert (ADR-016). Der nächste Tick bewegt die neuen Märkte wie alle anderen.
+3. Das Frontend bekommt die Stadt über `GET /cities`. Startstadt-Wahl und Reisen funktionieren sofort.
+
+Was **nicht** geht: einen Schlüssel entfernen oder umbenennen.
+
+- Steht in der DB ein Schlüssel, den die Parameter nicht mehr kennen, verweigert der Server den Start. Markt, Journale und Historie hängen per Restrict daran.
+- Dafür bräuchte es eine eigene Daten-Migration mit Abstimmung (Agent 1).
+- Abgesichert durch `test/new-city.test.ts`.
+
 ## 6. Schema-Vorschläge: Stand
 
 Seit ADR-022 entscheidet Agent 3 selbst über das Datenmodell (Review durch Agent 1).

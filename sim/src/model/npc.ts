@@ -35,27 +35,43 @@ export function npcParams(p: Params): NpcParams {
 
 /** F-NPC-01: NPC-Handelsfluss a → b pro Tick (Preise ohne Rauschen). */
 export function npcRouteFlow(p: Params, a: string, b: string, g: string, Sa: number, Sb: number, k: number, modsA?: MarketMods, modsB?: MarketMods) {
-  const n = npcParams(p);
-  const s = spread(p, 0);
-  const m = (marketPrice(p, b, g, Sb, 0, modsB) * (1 - s / 2)) / (marketPrice(p, a, g, Sa, 0, modsA) * (1 + s / 2)) - 1;
-  const theta = n.trader_threshold_base + n.trader_threshold_per_km * distance(p, a, b);
+  return routeFlow(npcParams(p), spread(p, 0), marketPrice(p, a, g, Sa, 0, modsA), marketPrice(p, b, g, Sb, 0, modsB), distance(p, a, b), supplyLevel(p, a, g, modsA), demand(p, b, g, modsB), k);
+}
+
+/** Kern von F-NPC-01 aus vorberechneten Marktgrößen (Preis P, Angebotsniveau A, Nachfrage D). */
+function routeFlow(n: NpcParams, s: number, Pa: number, Pb: number, dist: number, supplyA: number, demandB: number, k: number) {
+  const m = (Pb * (1 - s / 2)) / (Pa * (1 + s / 2)) - 1;
+  const theta = n.trader_threshold_base + n.trader_threshold_per_km * dist;
   const f = clamp((m - theta) / n.trader_threshold_scale, 0, 1);
-  const q = k * n.trader_intensity * Math.min(supplyLevel(p, a, g, modsA), demand(p, b, g, modsB)) * f;
+  const q = k * n.trader_intensity * Math.min(supplyA, demandB) * f;
   return { margin: m, theta, f, q };
 }
 
 /**
  * F-NPC-01 (Tick, ohne Erholung): alle Flüsse einer Ware aus demselben Zustand berechnen und
  * gleichzeitig anwenden (Untergrenze S_min). Gibt die neuen Bestände zurück.
+ * Preis, Angebotsniveau und Nachfrage hängen nur von der Stadt ab und werden einmal je Stadt
+ * berechnet statt je Paar (bitgleich zu npcRouteFlow, O(n) statt O(n²) Marktformel-Aufrufe).
  */
 export function npcTraderFlows(p: Params, g: string, S: Record<string, number>, k: number, mods: (c: string) => MarketMods | undefined = () => undefined): Record<string, number> {
+  const n = npcParams(p);
+  const s = spread(p, 0);
   const delta: Record<string, number> = {};
   const cities = Object.keys(S);
-  for (const c of cities) delta[c] = 0;
+  const P: Record<string, number> = {};
+  const A: Record<string, number> = {};
+  const D: Record<string, number> = {};
+  for (const c of cities) {
+    const mc = mods(c);
+    delta[c] = 0;
+    P[c] = marketPrice(p, c, g, S[c]!, 0, mc);
+    A[c] = supplyLevel(p, c, g, mc);
+    D[c] = demand(p, c, g, mc);
+  }
   for (const a of cities)
     for (const b of cities) {
       if (a === b) continue;
-      const q = npcRouteFlow(p, a, b, g, S[a]!, S[b]!, k, mods(a), mods(b)).q;
+      const q = routeFlow(n, s, P[a]!, P[b]!, distance(p, a, b), A[a]!, D[b]!, k).q;
       delta[a]! -= q;
       delta[b]! += q;
     }

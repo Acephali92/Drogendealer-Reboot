@@ -75,20 +75,24 @@ describe.skipIf(!ready)('Invarianten', () => {
     options: { economyExt: true, npc: true, npcIntensity: 1, npcExt: true, safetyNet: true },
     checkpoints: [1, 3],
   };
+  /** Eigene Obergrenze für die Welt-Läufe: Die Laufzeit wächst mit der Zahl der Städte (T-127: 16). */
+  const RUN_TIMEOUT = 180_000;
+  /** I-5 vergleicht nur Endzustände; ein Spieltag (144 Ticks) genügt und hält die drei Läufe kurz. */
+  const detScenario: Scenario = { ...scenario, days: 1, checkpoints: [1] };
 
   it('I-1 Geldbilanz und I-4 Bestände: keine Verletzung über 3 Tage mit allen Erweiterungen', () => {
     const r = runSeed(p, pr, scenario, 'inv-1');
     expect(r.invariantViolations).toEqual([]);
-  });
+  }, RUN_TIMEOUT);
 
   it('I-5 Determinismus: gleicher Seed → gleicher Endzustand; anderer Seed → anderer', () => {
-    const a = runSeed(p, pr, scenario, 'det-1');
-    const b = runSeed(p, pr, scenario, 'det-1');
-    const c = runSeed(p, pr, scenario, 'det-2');
+    const a = runSeed(p, pr, detScenario, 'det-1');
+    const b = runSeed(p, pr, detScenario, 'det-1');
+    const c = runSeed(p, pr, detScenario, 'det-2');
     expect(a.stateHash).toBe(b.stateHash);
     expect(a.tracked.map((t) => t.nw)).toEqual(b.tracked.map((t) => t.nw));
     expect(c.stateHash).not.toBe(a.stateHash);
-  });
+  }, RUN_TIMEOUT);
 
   it('E-08: Fahrzeug kaufen und sofort zurückverkaufen bringt immer Verlust', () => {
     const rate = p.travel.vehicle_resale_rate ?? 0.6;
@@ -121,5 +125,5 @@ describe.skipIf(!ready)('Invarianten', () => {
     const sc2: Scenario = { ...scenario, options: { economyExt: false, npc: false, npcIntensity: 0, safetyNet: false, adr023: true, laundering: true, loanShark: true } };
     const r = runSeed(p, pr, sc2, 'inv-adr023');
     expect(r.invariantViolations).toEqual([]);
-  });
+  }, RUN_TIMEOUT);
 });

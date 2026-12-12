@@ -206,6 +206,9 @@ CI:
 
 ## 9. Grenzen
 
+- **Kalender-Events (T-129):** Die Option `calendarStart` (Datum des Spieltags 0) aktiviert `[calendar_events.*]` aus den Parametern (`sim/src/model/calendar.ts`): Nachfrage-Faktor auf M_d, Polizei π_eff = min(1, π · f). Ohne die Option oder ohne Events ist ein Lauf bitgleich zu vorher (Test). Der Heat-Zerfall wird lazy mit der aktuellen Polizeistärke gerechnet; über ein Event-Ende hinweg ist das eine Näherung.
+- **Startstadt (T-125):** Spieler wählen sie frei, die Bots ziehen sie gleichverteilt aus allen Erdstädten. `Scenario.startCities` schränkt das für Diagnosen ein.
+
 - Die Bots sind rationaler und gleichförmiger als Menschen. Ergebnisse für E sind eine **Obergrenze**, für D eine Untergrenze.
 - Ohne Kampf, Clans, Geldwäsche und Betriebe ist das Nettovermögen ein reines Handelsvermögen.
 - **Formelschicht fast vollständig aus dem Backend:** Zufall, Preise, Handel (T-103), Wäsche, Kredithai, Kontrolle, Berufe (T-121) und Reisen (T-202). Eigen sind nur noch die NPC-Formeln (T-506) und die Sim-Erweiterungen. Geldrundung kommt aus `backend/src/domain/money.ts` (BigInt) und wird in der Simulation als number weitergegeben; für Beträge bis 9 · 10^15 ct ist das verlustfrei. Für die Typprüfung braucht `sim/` `zod` als Entwicklungsabhängigkeit (Typen von `GameParameters`), zur Laufzeit nicht.

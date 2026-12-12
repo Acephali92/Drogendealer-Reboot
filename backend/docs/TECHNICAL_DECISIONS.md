@@ -378,3 +378,35 @@
 - **Konsequenzen:**
   - Nach dem Vorspulen liegen Zeitpunkte, die aus Ticks berechnet werden (`arrivesAt`, `tickStartedAt`), in der Zukunft der Wanduhr.
   - Eine vorgespulte Dev-DB lässt sich nicht zurückdrehen. Zum Neuanfang dient eine neue Datenbank, nie `migrate reset` durch Agenten.
+
+## TD-029 – Starkes `JWT_SECRET` in Produktion, neue Städte ohne Migration (T-111, T-127)
+
+- **Kontext:**
+  - T-111 (Release-Blocker): Eine aus `.env.example` kopierte `.env` würde in Produktion mit dem Platzhalter-Secret starten. Dann ließen sich JWTs fälschen.
+  - T-127: 8 neue Städte kommen per Parameter-PR in eine bereits laufende Welt. Zu prüfen war, ob Katalog-Sync und Markt-Anlage das ohne Migration korrekt tun.
+- **Entscheidung:**
+  - Mit `NODE_ENV=production` verweigert `loadEnv` den Start, wenn `JWT_SECRET` dem Platzhalter entspricht, „change-me“ enthält (Groß-/Kleinschreibung egal) oder weniger als 10 verschiedene Zeichen hat. Fehlertext: `JWT_SECRET: placeholder or weak secret in production`. Gleiches fail-closed-Muster wie `WORLD_EPOCH`, `GAME_SEED`, `DEV_TOOLS`.
+  - Schwelle 10 statt 16: Ein zufälliges `openssl rand -hex 32` hat in etwa jedem vierten Fall weniger als 16 verschiedene Hex-Ziffern. Unter 10 fällt es nur mit einer Wahrscheinlichkeit von etwa 1e-12.
+  - Außerhalb von Produktion bleibt jedes Secret ab 32 Zeichen erlaubt (Entwicklung, Tests, CI).
+  - Neue Städte: kein Code- und kein Schemawechsel nötig. Ablauf in [DATA_MODELS.md §5.1](DATA_MODELS.md#51-neue-stadt-hinzufügen-t-127), abgesichert durch `test/new-city.test.ts`.
+- **Konsequenzen:**
+  - Wer in Produktion ein schwaches Secret gesetzt hat, muss es vor dem nächsten Start ersetzen. Laufende Access-Tokens werden dadurch ungültig. Clients holen sich per Refresh-Token neue; Refresh-Tokens sind opak und hängen nicht am Secret.
+  - Ein Schlüssel einer Stadt lässt sich weiterhin nicht entfernen oder umbenennen (Restrict, Startabbruch); dafür bräuchte es eine Daten-Migration.
+
+## TD-030 – Reale Daten nur als Info über `GET /cities/:slug/facts` (T-128)
+
+- **Kontext:** ADR-025 verlangt reale Daten (Einwohner, Big-Mac-Index) im Spiel. Sie werden mit Quelle angezeigt, haben aber keinen Einfluss auf die Spielmechanik. Agent 5 legt die Daten versioniert in `data/real-world/` ab, mit Quelle, Lizenz und Abrufdatum. Zur Laufzeit gibt es keine externe API.
+- **Entscheidung:**
+  - Eigenes Modul `src/modules/real-world/`. Es liest beim Start beide JSON-Dateien (Ordner per `REAL_WORLD_DATA_DIR`, Standard `data/real-world/` im Repo) und prüft sie per zod.
+    - Pflicht sind `source`, `url`, `license`, `license_url`, `attribution`, `retrieved` und `game_mechanics: false`.
+    - Optional ist `license_name` (Kurzname wie „CC BY 4.0“, Linktext im Frontend). Fehlt er, liefert die API `licenseName: null`.
+    - Fehlerhafte oder fehlende Dateien verweigern den Start (fail-closed wie `parameters.toml`).
+  - Einziger Verbraucher ist `GET /cities/:slug/facts`.
+    - Jeder Wert trägt `source` (Attribution, Lizenz, Lizenz-Link, Abrufdatum), dazu der Hinweis „Reale Daten, kein Einfluss aufs Spiel“.
+    - Dezimalwerte gehen als String raus, ungerundet.
+  - Ausgegeben werden nur Schlüssel aus `parameters.toml`. Vorläufige Schlüssel der neuen Städte (vor T-127) bleiben verborgen und werden beim Start nur geloggt.
+  - Ein Test stellt sicher, dass außer dem Modul, `app.ts` und `env.ts` kein Code die Daten erwähnt. So kann keine Spielregel sie lesen.
+- **Konsequenzen:**
+  - Neue Datensätze (z. B. EUDA, sobald die Lizenz belegt ist) brauchen ein eigenes Schema im Modul und eine Vertragsänderung.
+  - Bei einem Container-Deployment muss `data/real-world/` mitkopiert werden, wie `parameters.toml`.
+  - Die Backend-CI läuft auch bei Änderungen an `data/real-world/**`. Eine fehlerhafte Datendatei fällt so schon im PR auf, nicht erst beim Serverstart.
