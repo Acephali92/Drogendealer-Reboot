@@ -19,6 +19,7 @@
 | 9 | **NPC-Händler unter ADR-023 (B-11):** Bei k = 1 liegen 38 % (A) und 20 % (B) unter dem Startkapital. Mit `npc.trader_threshold_base` 0,15 → 0,45 sind es 4 %/7 % nach 90 und 4 %/8 % nach 365 Tagen, die Top-Route bleibt gedämpft (2,26 statt 3,05). | §5 | B-11 |
 | 10 | **Kokain-Dominanz (B-2):** 65 % des Handelsumsatzes, entsteht im Fernhandel mit Fahrzeugen. Nur der Kokain-Konsum wirkt (0,003: 56 %), kostet aber Handelsvolumen. Empfehlung: vorerst keine Änderung, Umsatzanteil je Ware als neue Kennzahl. Strohmann 0,88 (User) ist für Sackgassen neutral. | §5.5, §6 | B-2, B-13 |
 | 11 | **Frühe Totalverluste (B-13):** Durchschnittsspieler stürzen in der ersten Woche durch eine Kontrolle auf einer Bahnfahrt ab. Notkredit 2.000 € statt 1.000 € (gepaart): B 12 → 7 % nach 365 Tagen; vom PO übernommen. Wer danach erneut alles verliert, bleibt im Minus (B-14, nur dokumentiert). | §7 | B-13, B-14 |
+| 12 | **Neue Städte und Großevents (T-127/T-129, ADR-025):** 16 Städte ohne neue Dominanz-Route; B, C, E und Preisniveau im Ziel. A liegt durch die Schuldenfalle B-14 knapp über 10 %, die der PO als selbst verschuldet einordnet (Neustart möglich). 17 Events mit Nachfrage-Faktoren 1,2–1,5, statischer Exploit-Faktor ≤ 1,5, Polizei gleicht kaum aus. | §8, §9 | T-127, T-129 |
 | 7 | **0 Invariantenverletzungen** in allen Läufen: Geldbilanz je Tick exakt, keine negativen Bestände, deterministisch. | alle | – |
 
 ## 0. Änderungen am Modell
@@ -1208,3 +1209,90 @@ Wer nach dem Notkredit noch einmal alles verliert, kommt nicht mehr heraus:
 - Ohne Geld kann man nichts kaufen, also nichts verkaufen.
 
 Diese Spieler bleiben dauerhaft im Minus (siehe Endvermögen der Abgestürzten). Betroffen sind nach 365 Tagen 7 % der B (2.000 €) bzw. 12 % (1.000 €), vor allem aber D (78–81 %). **Entscheidung des Product Owners (2026-12-04): nur dokumentieren, keine Maßnahme.**
+
+**Entscheidung des Product Owners (2026-12-12):** „Also wer 2x komplett in der Schuldenfalle gelandet ist hat es nicht anders verdient. Außerdem kann der oder diejenige jederzeit Neustarten & vielleicht aus den eigenen Fehlern lernen.“ B-14 bleibt ohne Gegenmaßnahme. Seitdem zählen Spieler in der Schuldenfalle (offene Kredithai-Schuld und Nettovermögen < 0 am Ende) im `balance-check` nicht gegen die Ziele A/B ≤ 10 %. Der Rohwert und der Anteil in der Schuldenfalle stehen weiter im Bericht.
+
+## 8. Neue Städte (T-127, ADR-025)
+
+> Läufe vom 2026-12-12. Grundlage ist die `parameters.toml` von main, ergänzt um Agent 2s Entwurf für die acht vom User bestätigten Städte (Mailand, Paris, Wien, Barcelona, Antwerpen, Prag, Lissabon, Kopenhagen): `pop`, `wealth`, `police`, `fuel_price`, 92 neue Straßendistanzen (Luftlinie × Umwegfaktor 1,241). Supply und demand kommen von Agent 5. NPC-Händler k = 1.
+
+### 8.1 Angebot und Nachfrage der neuen Städte (Vorschlag Agent 5)
+
+| Stadt | supply | demand | Begründung |
+|---|---|---|---|
+| Mailand | – | kokain 1,4, haschisch 1,2 | wohlhabende Konsumstadt |
+| Paris | – | kokain 1,4, haschisch 1,3, ecstasy 1,2 | größter Konsummarkt |
+| Wien | – | kokain 1,2, speed 1,2 | Konsumstadt |
+| Barcelona | haschisch 2,5, kokain 1,5 | ecstasy 1,3 | Hafen, Haschisch-Route über Marokko |
+| Antwerpen | kokain 2,0 | – | wichtiger Kokain-Hafen (moderat, um die Kokain-Dominanz nicht zu verstärken) |
+| Prag | speed 2,0, pilze 1,3 | – | Speed-Produktion |
+| Lissabon | kokain 1,8, haschisch 1,5 | – | Hafen, abgelegen |
+| Kopenhagen | haschisch 1,5 | kokain 1,3, gras 1,2 | Haschisch-Angebot, wohlhabend |
+
+### 8.2 Ergebnisse [gemessen]
+
+**Statisch (`routes-static.ts`, `npcEquilibrium`):**
+- Die beste Route bleibt `rotterdam → amsterdam / kokain` mit ≈ 1.470 €/h. Keine neue Route liegt höher, die besten neuen erreichen ≈ 410 €/h (Rotterdam → Frankfurt, Prag → München, Antwerpen → Paris).
+- Profitabel sind 146 von 1.920 Routen. Kokain stellt 9 der Top-10-Routen (vorher 8).
+- Das NPC-Gleichgewicht dämpft leicht stärker: Kokain max/min 2,26 → 2,19, Haschisch 2,03 → 1,98.
+
+**Simulation `t120-final`:**
+
+| Lauf | Tage × Seeds | A | B | C | E | P/P* | Kokain-Umsatzanteil |
+|---|---|---:|---:|---:|---:|---|---:|
+| 8 Städte (main) | 90 × 48 | 5,6 % | 4,6 % | 7,6 % | 1,4 % | 0,977–1,043 | 65 % |
+| 16 Städte | 90 × 48 | **10,4 %** | 7,2 % | 8,7 % | 3,5 % | 0,989–1,033 | 66 % |
+| 16 Städte, Wien supply gras 1,5 | 90 × 48 | 10,1 % | 6,9 % | 9,4 % | 3,5 % | 0,99–1,034 | 65 % |
+| 16 Städte, dazu Lissabon demand gras/ecstasy 1,3 | 90 × 48 | 11,5 % | 6,7 % | 9,7 % | 3,5 % | 0,99–1,033 | 65 % |
+| 16 Städte, Bots starten nur in den 8 alten Städten | 90 × 48 | 10,7 % | 8,6 % | 9,4 % | 4,2 % | 0,99–1,032 | – |
+| 16 Städte | 365 × 24 | 9,0 % | 7,9 % | 4,9 % | 2,8 % | 0,99–1,036 | 56 % |
+
+Alle Werte ohne Abzug der Schuldenfalle, 0 Invariantenverletzungen. D bleibt der absichtlich ineffiziente Bot.
+
+**Diagnose zu A:** Mit 16 Städten liegen vorsichtige Spieler nach 90 Tagen knapp über 10 %. Die Ursache ist **nicht** die Startstadt, denn mit Start nur in den alten Städten sind es 10,7 %. Auch die Werte für Wien und Lissabon sind es nicht, beide Varianten liegen in der Streuung. Die abgestürzten A stehen am Ende meist in den alten Städten (Rotterdam, Frankfurt, Amsterdam, Berlin, Köln) mit offener Kredithai-Schuld: Sie haben den Notkredit genommen, danach erneut verloren und sitzen fest (B-14). Die Sackgassen-Tage von A steigen von 0,6 auf 5,9.
+
+**Bewertung:** Mit der PO-Entscheidung zu B-14 (siehe §7.3) sind die neuen Städte fair: B, C und E liegen klar im Ziel, ebenso das Preisniveau, und es gibt keine neue Dominanz-Route. Die Werte gehen wie in §8.1 an Agent 2 für den Parameter-PR.
+
+## 9. Großevents (T-129, ADR-025)
+
+> Läufe vom 2026-12-12 mit 16 Städten (§8). Kalender-Struktur laut Agent 2: `[calendar_events.<key>]` mit `anchor` fixed/easter, `from`/`to`, `demand` (Agent 5), `police` (Agent 2). Simulation: Option `calendarStart` (Spieltag 0 = 2027-01-01, `sim/src/model/calendar.ts`), gepaart über `seedPrefix` mit `t120-final-365`.
+
+### 9.1 Nachfrage-Faktoren (Vorschlag Agent 5) und statische Exploit-Prüfung [gemessen]
+
+Statischer Exploit-Faktor = beste Route (Einsteiger, Bahn) in die Event-Stadt während des Events geteilt durch normal. Ziel ≤ ≈ 1,5.
+
+| Event | Stadt | Termin | demand | police (Agent 2) | Faktor mit Polizei | ohne Polizei |
+|---|---|---|---|---:|---:|---:|
+| silvester_berlin | Berlin | 30.12.–01.01. | kokain 1,4, ecstasy 1,5, speed 1,3 | 1,4 | 1,50 | 1,54 |
+| karneval_der_kulturen | Berlin | Ostern +48…+50 | gras 1,3, ecstasy 1,3 | 1,2 | 0,99 | 1,00 |
+| hafengeburtstag | Hamburg | 08.–10.05. | kokain 1,2, gras 1,2 | 1,2 | 0,98 | 1,00 |
+| oktoberfest | München | 20.09.–05.10. | kokain 1,3, speed 1,2, gras 1,2 | 1,3 | 1,34 | 1,36 |
+| karneval_koeln | Köln | Ostern −52…−47 | kokain 1,3, speed 1,3, gras 1,3 | 1,3 | 1,50 | 1,53 |
+| museumsuferfest | Frankfurt | 22.–24.08. | gras 1,2 | 1,1 | 0,99 | 1,00 |
+| stadtfest_leipzig | Leipzig | 05.–07.06. | gras 1,2 | 1,1 | 0,98 | 1,00 |
+| koningsdag | Amsterdam | 26.–27.04. | ecstasy 1,5, gras 1,3 (bewusst kein Kokain) | 1,2 | – | – |
+| zomercarnaval | Rotterdam | 24.–26.07. | gras 1,2, ecstasy 1,2 | 1,1 | 1,00 | 1,00 |
+| modewoche_mailand | Mailand | 23.–29.09. | kokain 1,4 | 1,2 | 1,47 | 1,52 |
+| fete_de_la_musique | Paris | 21.06. | gras 1,4, ecstasy 1,3 | 1,3 | 0,97 | 1,00 |
+| donauinselfest | Wien | 20.–22.06. | gras 1,3, ecstasy 1,3 | 1,2 | 0,98 | 1,00 |
+| la_merce | Barcelona | 20.–24.09. | ecstasy 1,3, gras 1,2 | 1,1 | – | – |
+| pride_antwerpen | Antwerpen | 06.–10.08. | ecstasy 1,4, kokain 1,2 | 1,1 | 0,99 | 1,00 |
+| silvester_prag | Prag | 30.12.–01.01. | ecstasy 1,4, speed 1,3 | 1,2 | 0,93 | 1,00 |
+| santo_antonio | Lissabon | 12.–13.06. | gras 1,2 | 1,1 | – | – |
+| pride_kopenhagen | Kopenhagen | 12.–17.08. | ecstasy 1,4, kokain 1,2 | 1,2 | 1,31 | 1,33 |
+
+„–“ heißt: keine profitable Einsteigerroute in die Stadt (Barcelona, Lissabon) bzw. die Route ist unverändert, weil die Ware nicht betroffen ist (Koningsdag: Kokain bewusst ausgenommen, sonst stiege die ohnehin stärkste Route Rotterdam → Amsterdam auf ≈ 1.890 €/h). Die Faktoren für Speed bei Silvester Berlin (1,4 → 1,3) und für Kokain bei der Modewoche (1,5 → 1,4) sind gesenkt, damit der Exploit-Faktor ≤ 1,5 bleibt.
+
+**Wirkung der Polizei-Faktoren:** Statisch gleichen sie die Nachfrage höchstens um 4 % aus, weil kurze Routen ohnehin selten kontrolliert werden. Den Ausgleich leisten also vor allem die Nachfrage-Faktoren. Die Polizei erhöht vor allem das Risiko von Totalverlusten.
+
+### 9.2 Simulation über 365 Tage [gemessen]
+
+| Lauf (365 × 24, gleiche Seeds) | A | B | C | E | P/P* | Geldmenge Ende |
+|---|---:|---:|---:|---:|---|---:|
+| 16 Städte ohne Events | 9,0 % | 7,9 % | 4,9 % | 2,8 % | 0,99–1,036 | 11,1 Mio. € |
+| mit Events, police laut Agent 2 | 9,9 % | 5,1 % | 6,9 % | 1,4 % | 0,99–1,039 | 11,3 Mio. € |
+| mit Events, police = 1,0 | 9,3 % | 7,4 % | 9,7 % | 1,4 % | 0,99–1,037 | 11,4 Mio. € |
+
+Werte ohne Abzug der Schuldenfalle, 0 Invariantenverletzungen. Die Events verschieben die Kennzahlen nur im Rahmen der Streuung. Das Preisniveau bleibt im Korridor, die Geldmenge steigt um ≈ 2 %. Mit Polizei-Faktoren liegt C etwas niedriger (6,9 % gegenüber 9,7 %): Der Polizei-Aufschlag trifft vor allem die riskanten großen Ladungen.
+
+**Bewertung:** Die Events sind fair und kein planbarer Exploit (statischer Faktor ≤ 1,5). Die demand-Werte aus §9.1 gehen an Agent 2. Offen ist sein Termin für den Kölner Karneval: −47 ist Fastnachtsdienstag, Rosenmontag wäre −48.
