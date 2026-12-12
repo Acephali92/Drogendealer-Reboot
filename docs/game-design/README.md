@@ -290,3 +290,28 @@ Zuordnung von dort; im Code gibt es keine Bildpfade.
 
 Neue Bilder: Datei nach den Regeln in `frontend/public/images/README.md` hochladen; ist der Pfad nach der
 Konvention bereits eingetragen, erscheint das Bild ohne weitere Änderung.
+
+## 11. Umsetzungsstand (Stand 2026-12-12)
+
+Die Tabelle zeigt, welche Regeln schon im Spiel sind und welche noch auf ihre Umsetzung warten. Meilensteine und
+Tasks stehen in [ROADMAP.md](../../ROADMAP.md) und [TASKS.md](../../TASKS.md). Alle Systeme sind vollständig
+spezifiziert; „Backend“ heißt, die Formeln sind als reine Funktionen in `backend/src/domain/` portiert und gegen die
+Golden Vectors aus `verify.py` getestet.
+
+| Dokument | Präfix | Meilenstein / Task | Backend | Oberfläche |
+|---|---|---|---|---|
+| [economy.md](economy.md) | `F-ECO` | M1 (T-103, T-104) | ✅ Preise, Tick, Journal | ✅ Markt (T-302) |
+| [trade.md](trade.md) | `F-TRD` | M1 (T-106) | ✅ Kaufen/Verkaufen | ✅ Handel mit Preisvorschau (T-302) |
+| [cities.md](cities.md) | `F-CTY` | M1 (T-102), W (T-127, T-129) | ✅ 8 Erdstädte, Startstadt (T-125); 8 neue Städte in Arbeit | ✅ Startstadt-Wahl |
+| [travel.md](travel.md) | `F-TRV` | M2 (T-201, T-202, T-204) | ✅ Reisen, Kontrollen, Beschlagnahme; Fahrzeugkauf offen | ✅ Reise, Kontrolle, Countdown (T-303) |
+| [professions.md](professions.md) | `F-PRF` | M2 (T-205), M5 (T-505 Aufhol-XP) | ✅ Funktionen; Anzeige in der API offen | offen |
+| [money-laundering.md](money-laundering.md) | `F-ML` | M1 (T-120, T-121), M5 (W2 mit T-501) | ✅ W0/W1/W3/W4, Kredithai | offen (T-122) |
+| [combat.md](combat.md) | `F-CMB` | M4 (T-401, T-404) | offen (nur Ausrüstung lesen) | offen |
+| [clans.md](clans.md) | `F-CLN` | M4 (T-402, T-309) | offen (nur Clans lesen) | offen |
+| [real-estate.md](real-estate.md) | `F-RE` | M5 (T-501) | offen | offen |
+| [npc.md](npc.md) | `F-NPC` | M5 (T-506) | offen | offen |
+| [space.md](space.md) | `F-SPC` | M7 (T-701 – T-703) | offen | offen |
+
+Pflicht-Erweiterungen aus §1.1, die noch offen sind: Geldsenken und Aufhol-XP (T-505), Ranglisten nach Zuwachs
+(T-508). Großevents (T-129) wirken über das Ereignissystem (T-502) als Multiplikatoren auf Nachfrage (Agent 5) und
+Polizei (Agent 2); die Formel dazu folgt mit T-129 in [cities.md](cities.md).
