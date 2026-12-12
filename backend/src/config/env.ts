@@ -40,6 +40,24 @@ const envSchema = z.object({
 export const DEV_WORLD_EPOCH = '2026-01-01T00:00:00.000Z';
 export const DEV_GAME_SEED = 'dev-seed-not-secret-do-not-use-in-production';
 
+/** Placeholder of backend/.env.example; a copied .env must never reach production (T-111). */
+export const JWT_SECRET_PLACEHOLDER = 'change-me-to-a-long-random-secret-at-least-32-chars';
+/**
+ * Fewest distinct characters of a production JWT_SECRET. Catches "xxxx…" or "abab…"; a random
+ * `openssl rand -hex 32` (64 hex digits) falls below 10 with a chance of about 1e-12, below 16 in about
+ * every fourth draw, hence not 16.
+ */
+const JWT_SECRET_MIN_DISTINCT = 10;
+
+/** True for the .env.example placeholder, any "change-me" text or a secret with too few distinct characters. */
+export function isWeakJwtSecret(secret: string): boolean {
+  return (
+    secret === JWT_SECRET_PLACEHOLDER ||
+    secret.toLowerCase().includes('change-me') ||
+    new Set(secret).size < JWT_SECRET_MIN_DISTINCT
+  );
+}
+
 export type Env = Omit<z.infer<typeof envSchema>, 'WORLD_EPOCH' | 'GAME_SEED'> & {
   WORLD_EPOCH: string;
   GAME_SEED: string;
@@ -59,6 +77,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
       WORLD_EPOCH ? null : 'WORLD_EPOCH: required in production',
       GAME_SEED ? null : 'GAME_SEED: required in production',
       rest.DEV_TOOLS === 'on' ? 'DEV_TOOLS: must be off in production' : null,
+      isWeakJwtSecret(rest.JWT_SECRET) ? 'JWT_SECRET: placeholder or weak secret in production' : null,
     ].filter(Boolean);
     if (problems.length > 0) {
       throw new Error(`Invalid environment configuration:\n${problems.map((m) => `  ${m}`).join('\n')}`);
