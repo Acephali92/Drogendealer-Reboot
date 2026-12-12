@@ -46,7 +46,11 @@ Versteck um `businesses.autowerkstatt.hide_bonus` = 0,10.
 | $r_{bribe}$ | `travel.bribe_cost_rate` | 0,5 | Bestechungskosten |
 | – | `travel.bribe_base_success`, `travel.bribe_police_penalty` | 0,6 / 0,5 | Bestechungschance |
 
-Distanzen: `distances."<a>-<b>"` (alphabetisch sortiert), z. B. Berlin–Hamburg 289 km.
+Distanzen: `distances."<a>-<b>"` (alphabetisch sortiert), z. B. Berlin–Hamburg 289 km. Jedes der 120 Paare der
+16 Erdstädte ist eingetragen; fehlt eines, startet der Server nicht. **Herkunft:** Die 28 Paare der ersten 8 Städte sind
+gerundete Straßenentfernungen. Die 92 Paare mit den Städten aus T-127 sind Luftlinie (Großkreis) × Umwegfaktor 1,241,
+dem Median des Verhältnisses Straße/Luftlinie der 28 bestehenden Paare (Spanne 1,13–1,40), auf 5 km gerundet. **INV-18** prüft, dass alle Paare vorhanden sind und kein Umweg über eine dritte Stadt mehr
+als 5 % kürzer ist als die direkte Strecke (derzeit höchstens 3,0 %: Berlin → München → Mailand).
 
 ## 4. Formeln
 

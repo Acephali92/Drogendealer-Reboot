@@ -158,14 +158,14 @@ Gleichgewicht nach Einschwingen (alle Routen aller Städte gleichzeitig, kein Sp
 
 | | $k = 0$ | $k = 1$ |
 |---|---:|---:|
-| Bestand Rotterdam | **936,0** | **747,3** |
-| Bestand München | **691,2** | **1 003,2** |
-| Preis Rotterdam | **5 059,64 ct** | **5 662,62 ct** |
-| Preis München | **15 413,63 ct** | **12 794,23 ct** |
-| Preisverhältnis | **3,0464** | **2,2594** |
+| Bestand Rotterdam | **936,0** | **722,0** |
+| Bestand München | **691,2** | **1 031,2** |
+| Preis Rotterdam | **5 059,64 ct** | **5 760,70 ct** |
+| Preis München | **15 413,63 ct** | **12 619,48 ct** |
+| Preisverhältnis | **3,0464** | **2,1906** |
 
-Die NPCs dämpfen die Marge der besten Route spürbar (+205 % → +126 %), die Route bleibt aber deutlich profitabel
-(INV-14: ≈ 14 800 € pro Transporter-Fahrt statt ≈ 28 500 €). Mit der Mindestmarge 0,45 (P-12, Agent 5) greifen NPCs
+Die NPCs dämpfen die Marge der besten Route spürbar (+205 % → +119 %; mit 16 Städten, T-127), die Route bleibt aber deutlich profitabel
+(INV-14: ≈ 13 500 € pro Transporter-Fahrt statt ≈ 28 500 €). Mit der Mindestmarge 0,45 (P-12, Agent 5) greifen NPCs
 nur noch bei hohen Margen ein; mittlere Margen (40–80 %), von denen vorsichtige Spieler leben, bleiben unangetastet.
 Simulation (ADR-023-Werte, k = 1, 90 Tage): vorsichtige Spieler 4 %, Durchschnittsspieler 7 % unter Startkapital
 (mit θ₀ = 0,15 waren es 38 % / 20 %).

@@ -296,36 +296,210 @@ spaceport = false
 supply = { kokain = 2.5, heroin = 1.8 }
 demand = {}
 
+[city.mailand]
+name = "Mailand"
+pop = 1_370
+wealth = 1.5
+police = 0.7
+fuel_price = 185
+spaceport = false
+supply = {}
+demand = { kokain = 1.4, haschisch = 1.2 }
+
+[city.paris]
+name = "Paris"
+pop = 2_100
+wealth = 1.6
+police = 0.75
+fuel_price = 185
+spaceport = false
+supply = {}
+demand = { kokain = 1.4, haschisch = 1.3, ecstasy = 1.2 }
+
+[city.wien]
+name = "Wien"
+pop = 2_000
+wealth = 1.3
+police = 0.65
+fuel_price = 165
+spaceport = false
+supply = {}
+demand = { kokain = 1.2, speed = 1.2 }
+
+[city.barcelona]
+name = "Barcelona"
+pop = 1_650
+wealth = 1.1
+police = 0.5
+fuel_price = 160
+spaceport = false
+supply = { haschisch = 2.5, kokain = 1.5 }
+demand = { ecstasy = 1.3 }
+
+[city.antwerpen]
+name = "Antwerpen"
+pop = 540
+wealth = 1.1
+police = 0.5
+fuel_price = 180
+spaceport = false
+supply = { kokain = 2.0 }
+demand = {}
+
+[city.prag]
+name = "Prag"
+pop = 1_350
+wealth = 0.9
+police = 0.45
+fuel_price = 160
+spaceport = false
+supply = { speed = 2.0, pilze = 1.3 }
+demand = {}
+
+[city.lissabon]
+name = "Lissabon"
+pop = 550
+wealth = 0.9
+police = 0.3
+fuel_price = 175
+spaceport = false
+supply = { kokain = 1.8, haschisch = 1.5 }
+demand = {}
+
+[city.kopenhagen]
+name = "Kopenhagen"
+pop = 650
+wealth = 1.5
+police = 0.55
+fuel_price = 195
+spaceport = false
+supply = { haschisch = 1.5 }
+demand = { kokain = 1.3, gras = 1.2 }
+
 # Straßendistanzen in km (Schlüssel alphabetisch sortiert, "a-b") ------------
 [distances]
+# Straßenkilometer. Die 28 Paare der ersten 8 Städte sind gerundete Straßenentfernungen. Die 92 Paare mit den
+# Städten aus T-127 = Luftlinie (Großkreis) × Umwegfaktor 1,241 (Median der 28 Paare, Spanne 1,13–1,40), auf 5 km gerundet.
+"amsterdam-antwerpen" = 165
+"amsterdam-barcelona" = 1_535
 "amsterdam-berlin" = 655
 "amsterdam-frankfurt" = 440
 "amsterdam-hamburg" = 465
 "amsterdam-koeln" = 260
+"amsterdam-kopenhagen" = 770
 "amsterdam-leipzig" = 650
+"amsterdam-lissabon" = 2_310
+"amsterdam-mailand" = 1_030
 "amsterdam-muenchen" = 830
+"amsterdam-paris" = 535
+"amsterdam-prag" = 880
 "amsterdam-rotterdam" = 80
+"amsterdam-wien" = 1_160
+"antwerpen-barcelona" = 1_375
+"antwerpen-berlin" = 785
+"antwerpen-frankfurt" = 405
+"antwerpen-hamburg" = 570
+"antwerpen-koeln" = 225
+"antwerpen-kopenhagen" = 910
+"antwerpen-leipzig" = 690
+"antwerpen-lissabon" = 2_165
+"antwerpen-mailand" = 905
+"antwerpen-muenchen" = 770
+"antwerpen-paris" = 375
+"antwerpen-prag" = 890
+"antwerpen-rotterdam" = 95
+"antwerpen-wien" = 1_145
+"barcelona-berlin" = 1_860
+"barcelona-frankfurt" = 1_355
+"barcelona-hamburg" = 1_830
+"barcelona-koeln" = 1_395
+"barcelona-kopenhagen" = 2_185
+"barcelona-leipzig" = 1_680
+"barcelona-lissabon" = 1_250
+"barcelona-mailand" = 900
+"barcelona-muenchen" = 1_310
+"barcelona-paris" = 1_030
+"barcelona-prag" = 1_680
+"barcelona-rotterdam" = 1_470
+"barcelona-wien" = 1_675
 "berlin-frankfurt" = 545
 "berlin-hamburg" = 289
 "berlin-koeln" = 575
+"berlin-kopenhagen" = 440
 "berlin-leipzig" = 190
+"berlin-lissabon" = 2_870
+"berlin-mailand" = 1_045
 "berlin-muenchen" = 585
+"berlin-paris" = 1_090
+"berlin-prag" = 350
 "berlin-rotterdam" = 700
+"berlin-wien" = 650
 "frankfurt-hamburg" = 490
 "frankfurt-koeln" = 190
+"frankfurt-kopenhagen" = 835
 "frankfurt-leipzig" = 395
+"frankfurt-lissabon" = 2_345
+"frankfurt-mailand" = 645
 "frankfurt-muenchen" = 395
+"frankfurt-paris" = 595
+"frankfurt-prag" = 510
 "frankfurt-rotterdam" = 440
+"frankfurt-wien" = 740
 "hamburg-koeln" = 425
+"hamburg-kopenhagen" = 360
 "hamburg-leipzig" = 395
+"hamburg-lissabon" = 2_725
+"hamburg-mailand" = 1_120
 "hamburg-muenchen" = 775
+"hamburg-paris" = 925
+"hamburg-prag" = 610
 "hamburg-rotterdam" = 490
+"hamburg-wien" = 920
+"koeln-kopenhagen" = 800
 "koeln-leipzig" = 500
+"koeln-lissabon" = 2_295
+"koeln-mailand" = 785
 "koeln-muenchen" = 575
+"koeln-paris" = 500
+"koeln-prag" = 665
 "koeln-rotterdam" = 250
+"koeln-wien" = 920
+"kopenhagen-leipzig" = 600
+"kopenhagen-lissabon" = 3_075
+"kopenhagen-mailand" = 1_440
+"kopenhagen-muenchen" = 1_045
+"kopenhagen-paris" = 1_275
+"kopenhagen-prag" = 790
+"kopenhagen-rotterdam" = 835
+"kopenhagen-wien" = 1_080
+"leipzig-lissabon" = 2_710
+"leipzig-mailand" = 860
 "leipzig-muenchen" = 430
+"leipzig-paris" = 950
+"leipzig-prag" = 250
 "leipzig-rotterdam" = 680
+"leipzig-wien" = 560
+"lissabon-mailand" = 2_090
+"lissabon-muenchen" = 2_435
+"lissabon-paris" = 1_805
+"lissabon-prag" = 2_785
+"lissabon-rotterdam" = 2_240
+"lissabon-wien" = 2_850
+"mailand-muenchen" = 430
+"mailand-paris" = 795
+"mailand-prag" = 800
+"mailand-rotterdam" = 990
+"mailand-wien" = 775
+"muenchen-paris" = 850
+"muenchen-prag" = 370
 "muenchen-rotterdam" = 820
+"muenchen-wien" = 440
+"paris-prag" = 1_095
+"paris-rotterdam" = 465
+"paris-wien" = 1_280
+"prag-rotterdam" = 900
+"prag-wien" = 310
+"rotterdam-wien" = 1_170
 
 # -----------------------------------------------------------------------------
 # Reisen
