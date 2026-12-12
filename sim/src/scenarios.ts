@@ -229,6 +229,17 @@ export const EXPERIMENTS: Record<string, Experiment> = {
     overrides: { 'loan_shark.amount': 200_000 },
     hypothesis: 'Wie b13-loan2k, langfristig.',
   },
+  // ---------------------------------------------------------------- T-127: neue Städte (Diagnose Startstadt)
+  't127-start8': {
+    scenario: { ...sc('t127-start8', 'T-127: wie t120-final, Bots starten nur in den 8 bisherigen Städten (gepaart)', 90, 48, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1 }), seedPrefix: 't120-final', startCities: ['berlin', 'hamburg', 'muenchen', 'koeln', 'frankfurt', 'leipzig', 'amsterdam', 'rotterdam'] },
+    hypothesis: 'Mit 16 Städten steigt A unter Startkapital von 6 % auf 10 %, weil Bots auch in abgelegenen oder teuren neuen Städten starten. Starten sie nur in den bisherigen Städten, sinkt A wieder.',
+  },
+  // ---------------------------------------------------------------- T-129: Kalender-Events (Großevents)
+  // Erfordert [calendar_events.*] in den Parametern (Agent 2/5); gepaart mit t120-final-365 (gleiche Seeds).
+  't129-cal-365': {
+    scenario: { ...sc('t129-cal-365', 'T-129: wie t120-final-365, mit Kalender-Events ab 01.01.2027 (gepaart)', 365, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, calendarStart: '2027-01-01' }), seedPrefix: 't120-final-365' },
+    hypothesis: 'Großevents heben Nachfrage und Polizei in der Event-Stadt zeitweise; die Fairness-Ziele (A/B ≤ 10 %, P/P* im Korridor) bleiben erhalten.',
+  },
   // ---------------------------------------------------------------- B-2: Kokain-Dominanz
   // Basis = b11-theta45 (ADR-023-Empfehlung + NPC-Händler k = 1, θ₀ = 0,45); je eine Änderung.
   'b2-coke-cons': {

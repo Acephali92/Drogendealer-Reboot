@@ -25,6 +25,8 @@ export interface Scenario {
    * (gepaarter Vergleich, gemeinsame Zufallszahlen) – Unterschiede stammen dann nur aus der Änderung.
    */
   seedPrefix?: string;
+  /** Startstädte, aus denen die Bots zufällig ziehen (Standard: alle Erdstädte) – für Diagnosen zur Startstadt */
+  startCities?: string[];
   /** F-NPC-04: k täglich aus den Kennzahlen nachführen (setzt options.npc voraus) */
   handover?: boolean;
 }
@@ -81,6 +83,9 @@ export interface CrashInfo {
   /** Nettovermögen am Tag vor dem Absturz (€), null ohne Absturz */
   nwBeforeCrashEur: number | null;
   nwFinalEur: number;
+  /** Stadt am Laufende (Diagnose: wo bleiben Abgestürzte hängen?) */
+  cityEnd: string;
+  stuckDays: number;
 }
 
 export interface SeedResult {
@@ -115,7 +120,9 @@ export interface SeedResult {
 export function runSeed(p: Params, pr: Proposals, sc: Scenario, seed: string): SeedResult {
   const w = new World(p, pr, { ...sc.options, seed, days: sc.days });
   const cities = w.cities;
-  const startCity = (i: number) => cities[Math.floor(uniform(seed, 0, `start/${i}`) * cities.length)]!;
+  // Startstadt (T-125: freie Wahl unter allen Erdstädten); Bots ziehen zufällig, optional nur aus `startCities`
+  const starts = sc.startCities?.length ? sc.startCities : cities;
+  const startCity = (i: number) => starts[Math.floor(uniform(seed, 0, `start/${i}`) * starts.length)]!;
   const bg = backgroundProfiles(sc.background);
   bg.forEach((prof, i) => w.addPlayer(`bg${i}`, prof, false, startCity(i)));
   const tracked = sc.tracked.map((prof, i) => w.addPlayer(`tr${prof}${i}`, prof, true, startCity(1000 + i)));
@@ -234,7 +241,7 @@ export function runSeed(p: Params, pr: Proposals, sc: Scenario, seed: string): S
         const byControl = day !== null && pl.bustLog.some((b) => b.t >= (day - 2) * w.tpd && b.t < day * w.tpd);
         const hist = nwPrevDay.get(pl.id) ?? [];
         const nwBeforeCrashEur = day !== null && day >= 2 ? Math.round((hist[day - 2] ?? start) / 100) : day !== null ? start / 100 : null;
-        return { day, byControl, everBelow: everBelow.has(pl.id), maxBustShare, maxBustVehicle, nwBeforeCrashEur, nwFinalEur: Math.round(w.networth(pl) / 100) };
+        return { day, byControl, everBelow: everBelow.has(pl.id), maxBustShare, maxBustVehicle, nwBeforeCrashEur, nwFinalEur: Math.round(w.networth(pl) / 100), cityEnd: pl.trip ? pl.trip.to : pl.city, stuckDays: pl.stuckDays };
       }),
     },
     market: { dailyPriceRatio, dailyScarce, dailyVolumeCt, perMarket },

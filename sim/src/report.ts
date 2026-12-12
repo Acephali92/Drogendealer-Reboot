@@ -71,6 +71,8 @@ export interface Summary {
       nwFinalMedianEur: number;
       nwFinalP25Eur: number;
       nwFinalP75Eur: number;
+      /** dauerhaft Abgestürzte je Stadt am Laufende */
+      cityEnd: Record<string, number>;
     }
   >;
   market: { priceRatioMean: number; priceRatioMin: number; priceRatioMax: number; scarceShareMean: number; volumePerDayEur: number; topMarkets: Array<{ key: string; volumeEur: number; priceRatio: number; scarce: number }>; goodShare: Record<string, number> };
@@ -268,6 +270,9 @@ function crashStats(results: SeedResult[]): Summary['crashes'] {
       nwFinalMedianEur: crashed.length ? Math.round(quantile(crashed.map((c) => c.nwFinalEur), 0.5)) : 0,
       nwFinalP25Eur: crashed.length ? Math.round(quantile(crashed.map((c) => c.nwFinalEur), 0.25)) : 0,
       nwFinalP75Eur: crashed.length ? Math.round(quantile(crashed.map((c) => c.nwFinalEur), 0.75)) : 0,
+      cityEnd: Object.fromEntries(
+        Object.entries(crashed.reduce<Record<string, number>>((a, c) => ((a[c.cityEnd] = (a[c.cityEnd] ?? 0) + 1), a), {})).sort((x, y) => y[1] - x[1]),
+      ),
     };
   }
   return out;

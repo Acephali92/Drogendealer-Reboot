@@ -1,0 +1,77 @@
+/**
+ * T-129 Kalender-Events: Datumslogik und Wirkung in der Welt.
+ */
+import { describe, expect, it } from 'vitest';
+import { calendarEffects, type CalendarEvent, dateOfDay, easterSunday, isActive } from '../src/model/calendar.js';
+import { loadParams, loadProposals, paramsAvailable } from '../src/params.js';
+import { runSeed, type Scenario } from '../src/run.js';
+
+const d = (s: string) => dateOfDay(s, 0);
+
+describe('Kalender-Events (T-129)', () => {
+  it('Ostersonntag nach Gauß/Meeus', () => {
+    expect(easterSunday(2025)).toEqual({ month: 4, day: 20 });
+    expect(easterSunday(2026)).toEqual({ month: 4, day: 5 });
+    expect(easterSunday(2027)).toEqual({ month: 3, day: 28 });
+    expect(easterSunday(2028)).toEqual({ month: 4, day: 16 });
+  });
+
+  it('feste Termine inklusive, auch über den Jahreswechsel', () => {
+    const okt: CalendarEvent = { name: 'Oktoberfest', city: 'muenchen', anchor: 'fixed', from: '09-20', to: '10-05' };
+    expect(isActive(okt, d('2027-09-19'))).toBe(false);
+    expect(isActive(okt, d('2027-09-20'))).toBe(true);
+    expect(isActive(okt, d('2027-10-05'))).toBe(true);
+    expect(isActive(okt, d('2027-10-06'))).toBe(false);
+    const sil: CalendarEvent = { name: 'Silvester', city: 'berlin', anchor: 'fixed', from: '12-30', to: '01-01' };
+    expect(isActive(sil, d('2027-12-29'))).toBe(false);
+    expect(isActive(sil, d('2027-12-31'))).toBe(true);
+    expect(isActive(sil, d('2028-01-01'))).toBe(true);
+    expect(isActive(sil, d('2028-01-02'))).toBe(false);
+  });
+
+  it('Termine relativ zu Ostern (Kölner Straßenkarneval −52 … −47, Pfingsten +48 … +50)', () => {
+    const karneval: CalendarEvent = { name: 'Karneval', city: 'koeln', anchor: 'easter', from: -52, to: -47 };
+    // Ostern 2027: 28.03. → −52 = Weiberfastnacht 04.02., −48 = Rosenmontag 08.02., −47 = Fastnachtsdienstag 09.02.
+    expect(isActive(karneval, d('2027-02-03'))).toBe(false);
+    expect(isActive(karneval, d('2027-02-04'))).toBe(true);
+    expect(isActive(karneval, d('2027-02-08'))).toBe(true);
+    expect(isActive(karneval, d('2027-02-09'))).toBe(true);
+    expect(isActive(karneval, d('2027-02-10'))).toBe(false);
+    const pfingsten: CalendarEvent = { name: 'Karneval der Kulturen', city: 'berlin', anchor: 'easter', from: 48, to: 50 };
+    expect(isActive(pfingsten, d('2027-05-15'))).toBe(true); // Pfingstsamstag 2027
+    expect(isActive(pfingsten, d('2027-05-18'))).toBe(false);
+  });
+
+  it('gleichzeitige Events multiplizieren ihre Faktoren', () => {
+    const ev: Record<string, CalendarEvent> = {
+      a: { name: 'A', city: 'berlin', anchor: 'fixed', from: '12-30', to: '01-01', demand: { kokain: 1.4 }, police: 1.4 },
+      b: { name: 'B', city: 'berlin', anchor: 'fixed', from: '12-31', to: '12-31', demand: { kokain: 1.1 }, police: 1.1 },
+      c: { name: 'C', city: 'prag', anchor: 'fixed', from: '12-30', to: '01-01', police: 1.2 },
+    };
+    const e = calendarEffects(ev, d('2027-12-31'));
+    expect(e.active.sort()).toEqual(['a', 'b', 'c']);
+    expect(e.demand.get('berlin/kokain')).toBeCloseTo(1.54, 10);
+    expect(e.police.get('berlin')).toBeCloseTo(1.54, 10);
+    expect(e.police.get('prag')).toBeCloseTo(1.2, 10);
+  });
+
+  it.skipIf(!paramsAvailable())('ohne calendarStart bzw. ohne Events ändert sich nichts (gleicher Hash)', () => {
+    const p = loadParams().data;
+    const pr = loadProposals().data;
+    const sc: Scenario = { id: 'cal', title: 'cal', days: 3, seeds: 1, background: 10, tracked: ['A', 'B'], options: { economyExt: false, npc: true, npcIntensity: 1, safetyNet: false, adr023: true, laundering: true, loanShark: true }, checkpoints: [3] };
+    const base = runSeed(p, pr, sc, 'cal-1');
+    const withStart = runSeed(p, pr, { ...sc, options: { ...sc.options, calendarStart: '2027-01-01' } }, 'cal-1');
+    expect(withStart.stateHash).toBe(base.stateHash);
+  });
+
+  it.skipIf(!paramsAvailable())('ein aktives Event verändert die Welt (Nachfrage und Polizei wirken)', () => {
+    const p0 = loadParams().data;
+    const p = { ...p0, calendar_events: { test: { name: 'Test', city: 'muenchen', anchor: 'fixed', from: '01-01', to: '01-03', demand: { kokain: 1.6 }, police: 1.3 } } } as typeof p0;
+    const pr = loadProposals().data;
+    const sc: Scenario = { id: 'cal', title: 'cal', days: 3, seeds: 1, background: 10, tracked: ['A', 'B'], options: { economyExt: false, npc: true, npcIntensity: 1, safetyNet: false, adr023: true, laundering: true, loanShark: true, calendarStart: '2027-01-01' }, checkpoints: [3] };
+    const off = runSeed(p, pr, { ...sc, options: { ...sc.options, calendarStart: undefined } }, 'cal-2');
+    const on = runSeed(p, pr, sc, 'cal-2');
+    expect(on.stateHash).not.toBe(off.stateHash);
+    expect(on.invariantViolations).toEqual([]);
+  });
+});
