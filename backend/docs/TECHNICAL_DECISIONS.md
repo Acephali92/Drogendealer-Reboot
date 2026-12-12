@@ -409,3 +409,4 @@
 - **Konsequenzen:**
   - Neue Datensätze (z. B. EUDA, sobald die Lizenz belegt ist) brauchen ein eigenes Schema im Modul und eine Vertragsänderung.
   - Bei einem Container-Deployment muss `data/real-world/` mitkopiert werden, wie `parameters.toml`.
+  - Die Backend-CI läuft auch bei Änderungen an `data/real-world/**`. Eine fehlerhafte Datendatei fällt so schon im PR auf, nicht erst beim Serverstart.

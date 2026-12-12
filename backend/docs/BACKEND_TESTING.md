@@ -11,7 +11,7 @@
 | Statisch     | –                | –         | `npm run lint`, `npm run typecheck`, `npm run format:check`                  | Architekturregeln (Domain-Importsperre), Typen, Formatierung                                  |
 | Schema-Drift | –                | Shadow-DB | siehe [DATA_MODELS §5](DATA_MODELS.md#5-migrationen-erstellen-arbeitsablauf) | `schema.prisma` und Migrationen passen zusammen                                               |
 
-Die CI (`.github/workflows/backend.yml`) führt alles in dieser Reihenfolge aus: Format → Lint → Typecheck → Migrationen → Drift → Tests → Build.
+Die CI (`.github/workflows/backend.yml`) führt alles in dieser Reihenfolge aus: Format → Lint → Typecheck → Migrationen → Drift → Tests → Build. Sie startet bei Änderungen an `backend/**`, `parameters.toml`, `verify.py` und `data/real-world/**` (T-128).
 
 ## 2. Test-Datenbank
 
