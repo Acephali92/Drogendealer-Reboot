@@ -30,13 +30,11 @@
   - Preisjournal per DB-Trigger (T-105)
   - Handel mit Preisvorschau (T-106)
   - Bargeld/Bank, Geldwäsche W0/W1/W3/W4, Kredithai, Beschlagnahme (T-120, T-121, T-124)
-  - Parameter werden beim Start geladen und validiert (`backend/src/config/parameters.ts`); den Katalog erzeugt `backend/src/modules/catalog/catalog.ts` aus den Parametern. Die formale Abnahme von T-101 und T-102 steht noch aus.
+  - Parameter werden beim Start geladen und validiert (`backend/src/config/parameters.ts`); den Katalog erzeugt `backend/src/modules/catalog/catalog.ts` aus den Parametern. T-101 und T-102 sind abgenommen.
 - **Offen:**
-  - API-Abgleich mit dem Frontend (T-107)
-  - Schutz vor dem Platzhalter-Secret (T-111)
-  - Schlüssel nie in der UI (T-112)
-  - Wäsche-UI (T-122)
+  - Schutz vor dem Platzhalter-Secret in Produktion (T-111, Release-Blocker)
   - Umsetzung der Laderaum- und Clan-Rechte-Antworten (T-119)
+- **Abgenommen durch Agent 1 (2026-12-12):** T-101, T-102, T-107, T-112, T-122.
 - **Exit-Kriterien:**
   - Alle Formeln aus `economy.md`, `trade.md` und `money-laundering.md` (ohne W2) sind implementiert und gegen das Prüfskript getestet.
   - Das Preisänderungsjournal erklärt jeden Preis.
