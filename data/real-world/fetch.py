@@ -70,11 +70,12 @@ def get(url: str) -> bytes:
         return r.read()
 
 
-def meta(source: str, url: str, licence: str, licence_url: str, attribution: str, notes: str, raw: bytes) -> dict:
+def meta(source: str, url: str, licence: str, licence_name: str, licence_url: str, attribution: str, notes: str, raw: bytes) -> dict:
     return {
         "source": source,
         "url": url,
         "license": licence,
+        "license_name": licence_name,
         "license_url": licence_url,
         "attribution": attribution,
         "retrieved": dt.date.today().isoformat(),
@@ -106,6 +107,7 @@ def big_mac() -> dict:
             "The Economist, Big Mac index",
             "https://github.com/TheEconomist/big-mac-data",
             "CC BY 4.0 (Daten von The Economist); Software MIT",
+            "CC BY 4.0",
             "https://creativecommons.org/licenses/by/4.0/",
             "Quelle: The Economist, Big-Mac-Index (CC BY 4.0), Auszug und Rundung durch das Projekt",
             "Neuester Stand je Land. Euro-Länder stehen im Index nur als 'Euro area'. Übernommen sind nur von "
@@ -165,6 +167,7 @@ def city_population() -> dict:
             "Eurostat, Population on 1 January by age groups and sex – cities and greater cities (urb_cpop1)",
             "https://ec.europa.eu/eurostat/databrowser/view/urb_cpop1/default/table",
             "Wiederverwendung mit Quellenangabe erlaubt (Eurostat-Copyright, Beschluss 2011/833/EU)",
+            "Eurostat-Copyright",
             "https://ec.europa.eu/eurostat/web/main/help/copyright-notice",
             "Quelle: Eurostat (urb_cpop1), Auszug durch das Projekt",
             "Einwohner am 1. Januar, Indikator DE1001V, jeweils neuestes verfügbares Jahr ab 2018. "
