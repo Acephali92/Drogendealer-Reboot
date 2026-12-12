@@ -66,8 +66,8 @@ Beispiel-Schlüssel: `goods.kokain.base_price`, `goods.pilze.spoil_rate`, `goods
 | Festival | `events.party` | 0,0003 | 72 (12 h) | × 1,0 | 1,0 | 1,8 |
 
 Pro Markt ist höchstens ein Ereignis aktiv. Erwartete Ereignisse pro Markt und Tag:
-$144 \cdot (0{,}0005 + 0{,}0005 + 0{,}0003) = 0{,}187$ – bei 80 Märkten (8 Städte × 8 Waren auf der Erde)
-also ca. 15 Ereignisse pro Tag serverweit.
+$144 \cdot (0{,}0005 + 0{,}0005 + 0{,}0003) = 0{,}187$ – bei 128 Märkten (16 Städte × 8 Waren auf der Erde)
+also ca. 24 Ereignisse pro Tag serverweit.
 
 ## 4. Formeln
 

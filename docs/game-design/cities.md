@@ -31,6 +31,16 @@ Stadtattribute selbst sind **statisch** (nur durch Content-Updates änderbar).
 | Leipzig | 620 | 0,8 | 0,50 | 180 | – | Speed 2,5 | – |
 | Amsterdam | 900 | 1,3 | 0,30 | 200 | – | Cannabis · Haschisch · Psilocybin-Pilze 3,0 · Ecstasy 2,0 | – |
 | Rotterdam | 650 | 1,0 | 0,45 | 200 | – | Kokain 2,5 · Heroin 1,8 | – |
+| Mailand | 1 370 | 1,5 | 0,70 | 185 | – | – | Kokain 1,4 · Haschisch 1,2 |
+| Paris | 2 100 | 1,6 | 0,75 | 185 | – | – | Kokain 1,4 · Haschisch 1,3 · Ecstasy 1,2 |
+| Wien | 2 000 | 1,3 | 0,65 | 165 | – | – | Kokain 1,2 · Speed 1,2 |
+| Barcelona | 1 650 | 1,1 | 0,50 | 160 | – | Haschisch 2,5 · Kokain 1,5 | Ecstasy 1,3 |
+| Antwerpen | 540 | 1,1 | 0,50 | 180 | – | Kokain 2,0 | – |
+| Prag | 1 350 | 0,9 | 0,45 | 160 | – | Speed 2,0 · Psilocybin-Pilze 1,3 | – |
+| Lissabon | 550 | 0,9 | 0,30 | 175 | – | Kokain 1,8 · Haschisch 1,5 | – |
+| Kopenhagen | 650 | 1,5 | 0,55 | 195 | – | Haschisch 1,5 | Kokain 1,3 · Cannabis 1,2 |
+
+Die acht Städte ab Mailand kamen mit T-127 hinzu (vom PO bestätigt 2026-12-11; Angebot/Nachfrage: Agent 5).
 
 Beispiel-Schlüssel: `city.muenchen.police`, `city.amsterdam.supply.gras`, `city.frankfurt.spaceport`.
 
@@ -86,9 +96,23 @@ Erzeugt mit `python3 docs/game-design/tools/verify.py --price-table`.
 | Kokain | 80,00 | 59,75 | 154,14 | 82,32 | 110,65 | 74,82 | 86,55 | 50,60 |
 | Heroin | 60,00 | 51,74 | 69,09 | 61,74 | 59,43 | 56,11 | 64,91 | 44,72 |
 
+| Ware | Mailand | Paris | Wien | Barcelona | Antwerpen | Prag | Lissabon | Kopenhagen |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Cannabis | 11,29 | 11,51 | 10,82 | 10,29 | 10,29 | 9,69 | 9,69 | 12,37 |
+| Haschisch | 14,85 | 15,75 | 12,98 | 7,81 | 12,35 | 11,63 | 9,49 | 11,07 |
+| Psilocybin-Pilze | 16,94 | 17,27 | 16,23 | 15,44 | 15,44 | 12,75 | 14,53 | 16,94 |
+| Speed | 22,59 | 23,03 | 23,70 | 20,58 | 20,58 | 13,70 | 19,38 | 22,59 |
+| Ecstasy | 11,29 | 12,61 | 10,82 | 11,73 | 10,29 | 9,69 | 9,69 | 11,29 |
+| LSD | 16,94 | 17,27 | 16,23 | 15,44 | 15,44 | 14,53 | 14,53 | 16,94 |
+| Kokain | 106,90 | 108,99 | 94,81 | 67,21 | 58,21 | 77,51 | 57,77 | 103,01 |
+| Heroin | 67,76 | 69,09 | 64,91 | 61,74 | 61,74 | 58,13 | 58,13 | 67,76 |
+
 **Lesart:** Die besten Einkaufsorte sind Amsterdam (Cannabis, Haschisch, Psilocybin-Pilze, Ecstasy), Leipzig (Speed) und
 Rotterdam/Hamburg (Kokain, Heroin). Die besten Absatzorte sind München und Frankfurt. LSD hat keine
 Spezialisierung und dient als „Rauschware“ für Kurzstrecken-Spekulation.
+Mit T-127 kommen weitere Einkaufsorte hinzu: Antwerpen und Lissabon für Kokain, Barcelona für Haschisch, Prag für Speed.
+Neue Absatzorte sind Paris, Mailand und Kopenhagen (Kokain) sowie Wien (Speed). Die stärkste Route bleibt
+Rotterdam → Amsterdam; keine neue Route ist laut Simulation (Agent 5, T-127) profitabler.
 
 ## 6. Grenzwerte & Edge-Cases
 
