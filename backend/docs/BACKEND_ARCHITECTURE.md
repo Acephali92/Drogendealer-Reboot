@@ -56,14 +56,14 @@ backend/
 
 ## 4. Querschnittsthemen
 
-| Thema         | Umsetzung                                                                                                                                        | Datei                                 |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
-| Konfiguration | nur ENV, beim Start mit zod validiert; ungültige Werte brechen den Start ab                                                                      | `src/config/env.ts`, `.env.example`   |
-| Auth          | argon2id; Access-JWT (`sub`, `pid`, `role`); Refresh-Token opak, nur SHA-256 gespeichert, Rotation, Wiederverwendung → alle Sitzungen widerrufen | `src/modules/auth/auth.service.ts`    |
-| Rate-Limits   | `/auth/*` (ENV `AUTH_RATE_LIMIT_MAX`/Min), Export und Löschung des Kontos 5/Min                                                                  | `auth.routes.ts`, `account.routes.ts` |
-| Fehlerformat  | `{ error: { code, message, details? } }`, 404-Handler, Prisma P2002 → 409                                                                        | `src/plugins/errors.ts`               |
-| Geld          | ganzzahlige Cent (ADR-019), `BigInt` in DB und Domain, String im JSON; Rundung über `domain/money.ts`                                            | –                                     |
-| Datenschutz   | Datenexport, Konto löschen (ADR-015). Achtung: Die Löschung läuft noch per Cascade, siehe D-1                                                    | `src/modules/account/`                |
+| Thema         | Umsetzung                                                                                                                                                                                                                                                                                  | Datei                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
+| Konfiguration | nur ENV, beim Start mit zod validiert; ungültige Werte brechen den Start ab. In Produktion zusätzlich Pflicht: `WORLD_EPOCH`, `GAME_SEED`, `DEV_TOOLS=off` und ein starkes `JWT_SECRET` (kein Platzhalter aus `.env.example`, kein „change-me“, mindestens 10 verschiedene Zeichen, T-111) | `src/config/env.ts`, `.env.example`   |
+| Auth          | argon2id; Access-JWT (`sub`, `pid`, `role`); Refresh-Token opak, nur SHA-256 gespeichert, Rotation, Wiederverwendung → alle Sitzungen widerrufen                                                                                                                                           | `src/modules/auth/auth.service.ts`    |
+| Rate-Limits   | `/auth/*` (ENV `AUTH_RATE_LIMIT_MAX`/Min), Export und Löschung des Kontos 5/Min                                                                                                                                                                                                            | `auth.routes.ts`, `account.routes.ts` |
+| Fehlerformat  | `{ error: { code, message, details? } }`, 404-Handler, Prisma P2002 → 409                                                                                                                                                                                                                  | `src/plugins/errors.ts`               |
+| Geld          | ganzzahlige Cent (ADR-019), `BigInt` in DB und Domain, String im JSON; Rundung über `domain/money.ts`                                                                                                                                                                                      | –                                     |
+| Datenschutz   | Datenexport, Konto löschen (ADR-015). Achtung: Die Löschung läuft noch per Cascade, siehe D-1                                                                                                                                                                                              | `src/modules/account/`                |
 
 ## 5. Zeit- und Tick-Modell
 
