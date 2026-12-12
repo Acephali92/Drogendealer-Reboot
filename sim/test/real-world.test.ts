@@ -26,7 +26,7 @@ describe('reale Daten (ADR-025)', () => {
     expect(json.length).toBeGreaterThan(0);
     for (const f of json) {
       const d = JSON.parse(readFileSync(join(dir, f), 'utf8'));
-      for (const k of ['source', 'url', 'license', 'license_url', 'attribution', 'retrieved', 'data']) expect(d[k], `${f}: ${k}`).toBeTruthy();
+      for (const k of ['source', 'url', 'license', 'license_name', 'license_url', 'attribution', 'retrieved', 'data']) expect(d[k], `${f}: ${k}`).toBeTruthy();
       expect(d.game_mechanics, f).toBe(false);
     }
   });
