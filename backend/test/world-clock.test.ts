@@ -1,7 +1,8 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { DEV_GAME_SEED, DEV_WORLD_EPOCH, loadEnv } from '../src/config/env.js';
+import { DEV_GAME_SEED, DEV_WORLD_EPOCH, JWT_SECRET_PLACEHOLDER, loadEnv } from '../src/config/env.js';
 import { createTickClock, markets, marketTick, type MarketTickState } from '../src/domain/index.js';
 import { syncCatalog } from '../src/modules/catalog/catalog.js';
 import { exactFloat } from '../src/lib/float.js';
@@ -48,7 +49,8 @@ async function oneMarket(stock?: number) {
 }
 
 describe('configuration (TD-023)', () => {
-  const base = { DATABASE_URL: 'postgresql://x', JWT_SECRET: 'x'.repeat(40) };
+  // A strong secret, so that production checks only fail for the setting under test (T-111).
+  const base = { DATABASE_URL: 'postgresql://x', JWT_SECRET: randomBytes(32).toString('hex') };
 
   it('requires WORLD_EPOCH and GAME_SEED in production', () => {
     expect(() => loadEnv({ ...base, NODE_ENV: 'production' })).toThrow(/WORLD_EPOCH: required in production/);
@@ -64,6 +66,28 @@ describe('configuration (TD-023)', () => {
     expect(loadEnv(prod).DEV_TOOLS).toBe('off');
     expect(() => loadEnv({ ...prod, DEV_TOOLS: 'on' })).toThrow(/DEV_TOOLS: must be off in production/);
     expect(loadEnv({ ...base, DEV_TOOLS: 'on' }).DEV_TOOLS).toBe('on');
+  });
+
+  it('refuses the .env.example placeholder and weak JWT secrets in production only (T-111)', () => {
+    const prod = { ...base, NODE_ENV: 'production', WORLD_EPOCH: DEV_WORLD_EPOCH, GAME_SEED: 's'.repeat(40) };
+    const weak = /JWT_SECRET: placeholder or weak secret in production/;
+    const example = readFileSync(new URL('../.env.example', import.meta.url), 'utf8');
+    expect(example).toContain(`JWT_SECRET=${JWT_SECRET_PLACEHOLDER}\n`);
+    for (const secret of [
+      JWT_SECRET_PLACEHOLDER,
+      `prod-${JWT_SECRET_PLACEHOLDER}`,
+      'CHANGE-ME-0123456789abcdefghijklmnopqrstuvwxyz',
+      'x'.repeat(40),
+      'ab'.repeat(32),
+    ]) {
+      expect(() => loadEnv({ ...prod, JWT_SECRET: secret })).toThrow(weak);
+    }
+    for (let i = 0; i < 20; i++) {
+      const secret = randomBytes(32).toString('hex');
+      expect(loadEnv({ ...prod, JWT_SECRET: secret }).JWT_SECRET).toBe(secret);
+    }
+    expect(loadEnv({ ...base, JWT_SECRET: JWT_SECRET_PLACEHOLDER }).JWT_SECRET).toBe(JWT_SECRET_PLACEHOLDER);
+    expect(loadEnv({ ...base, NODE_ENV: 'test', JWT_SECRET: 'x'.repeat(40) }).NODE_ENV).toBe('test');
   });
 
   it('falls back to marked development defaults outside production', () => {

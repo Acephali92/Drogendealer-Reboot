@@ -378,3 +378,17 @@
 - **Konsequenzen:**
   - Nach dem Vorspulen liegen Zeitpunkte, die aus Ticks berechnet werden (`arrivesAt`, `tickStartedAt`), in der Zukunft der Wanduhr.
   - Eine vorgespulte Dev-DB lässt sich nicht zurückdrehen. Zum Neuanfang dient eine neue Datenbank, nie `migrate reset` durch Agenten.
+
+## TD-029 – Starkes `JWT_SECRET` in Produktion, neue Städte ohne Migration (T-111, T-127)
+
+- **Kontext:**
+  - T-111 (Release-Blocker): Eine aus `.env.example` kopierte `.env` würde in Produktion mit dem Platzhalter-Secret starten. Dann ließen sich JWTs fälschen.
+  - T-127: 8 neue Städte kommen per Parameter-PR in eine bereits laufende Welt. Zu prüfen war, ob Katalog-Sync und Markt-Anlage das ohne Migration korrekt tun.
+- **Entscheidung:**
+  - Mit `NODE_ENV=production` verweigert `loadEnv` den Start, wenn `JWT_SECRET` dem Platzhalter entspricht, „change-me“ enthält (Groß-/Kleinschreibung egal) oder weniger als 10 verschiedene Zeichen hat. Fehlertext: `JWT_SECRET: placeholder or weak secret in production`. Gleiches fail-closed-Muster wie `WORLD_EPOCH`, `GAME_SEED`, `DEV_TOOLS`.
+  - Schwelle 10 statt 16: Ein zufälliges `openssl rand -hex 32` hat in etwa jedem vierten Fall weniger als 16 verschiedene Hex-Ziffern. Unter 10 fällt es nur mit einer Wahrscheinlichkeit von etwa 1e-12.
+  - Außerhalb von Produktion bleibt jedes Secret ab 32 Zeichen erlaubt (Entwicklung, Tests, CI).
+  - Neue Städte: kein Code- und kein Schemawechsel nötig. Ablauf in [DATA_MODELS.md §5.1](DATA_MODELS.md#51-neue-stadt-hinzufügen-t-127), abgesichert durch `test/new-city.test.ts`.
+- **Konsequenzen:**
+  - Wer in Produktion ein schwaches Secret gesetzt hat, muss es vor dem nächsten Start ersetzen. Laufende Access-Tokens werden dadurch ungültig. Clients holen sich per Refresh-Token neue; Refresh-Tokens sind opak und hängen nicht am Secret.
+  - Ein Schlüssel einer Stadt lässt sich weiterhin nicht entfernen oder umbenennen (Restrict, Startabbruch); dafür bräuchte es eine Daten-Migration.

@@ -29,12 +29,13 @@ export interface CheckResult {
 export const CHECK_SCENARIO = 't120-final';
 export const CHECK_SEEDS = 24;
 
-const lossShare = (id: string) => (s: Summary) => s.allPlayers[id]?.lossShare ?? Number.NaN;
+/** B-14 ausgenommen (PO 2026-12-12): Spieler in der Schuldenfalle zählen nicht, sie können neu starten. */
+const lossShare = (id: string) => (s: Summary) => s.allPlayers[id]?.lossShareExDebtTrap ?? s.allPlayers[id]?.lossShare ?? Number.NaN;
 
 export const TARGETS: CheckTarget[] = [
   { id: 'invariants', title: 'Invariantenverletzungen (I-1 … I-5)', source: 'GAME_BALANCING §8', value: (s) => s.invariantViolations, max: 0 },
-  { id: 'loss-B', title: 'Durchschnittsspieler B unter Startkapital nach 90 Tagen', source: 'ADR-023 (Ziel ≤ 10 %)', value: lossShare('B'), max: 0.1 },
-  { id: 'loss-A', title: 'Vorsichtige Spieler A unter Startkapital nach 90 Tagen', source: 'B-11 (Ziel ≤ 10 %)', value: lossShare('A'), max: 0.1 },
+  { id: 'loss-B', title: 'Durchschnittsspieler B unter Startkapital nach 90 Tagen (ohne Schuldenfalle)', source: 'ADR-023 (Ziel ≤ 10 %); B-14 ausgenommen (PO 2026-12-12)', value: lossShare('B'), max: 0.1 },
+  { id: 'loss-A', title: 'Vorsichtige Spieler A unter Startkapital nach 90 Tagen (ohne Schuldenfalle)', source: 'B-11 (Ziel ≤ 10 %); B-14 ausgenommen (PO 2026-12-12)', value: lossShare('A'), max: 0.1 },
   { id: 'price-min', title: 'Preisniveau P/P*, niedrigstes Tagesmittel', source: 'GAME_ECONOMY ECO-T7 [0,85; 1,15]', value: (s) => s.market.priceRatioMin, min: 0.85 },
   { id: 'price-max', title: 'Preisniveau P/P*, höchstes Tagesmittel', source: 'GAME_ECONOMY ECO-T7 [0,85; 1,15]', value: (s) => s.market.priceRatioMax, max: 1.15 },
 ];
@@ -69,6 +70,15 @@ export function checkMarkdown(s: Summary, results: CheckResult[]): string {
     '| Prüfung | Wert | Ziel | Quelle | Ergebnis |',
     '|---|---:|---|---|---|',
     ...results.map((r) => `| ${r.title} | ${fmtValue(r.id, r.value)} | ${fmtLimit(r)} | ${r.source} | ${r.ok ? '✅' : '❌'} |`),
+    '',
+    'Info ohne Grenze (Rohwerte inkl. Schuldenfalle B-14): ' +
+      ['A', 'B']
+        .map((id) => {
+          const a = s.allPlayers[id];
+          return a ? `${id} ${(a.lossShare * 100).toFixed(1)} % unter Startkapital, davon ${((a.debtTrapShare ?? 0) * 100).toFixed(1)} % in der Schuldenfalle` : `${id} –`;
+        })
+        .join('; ') +
+      '.',
     '',
   ];
   return L.join('\n');
