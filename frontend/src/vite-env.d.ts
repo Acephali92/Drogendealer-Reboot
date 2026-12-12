@@ -28,6 +28,7 @@ declare module 'virtual:real-world' {
     source: string;
     url: string;
     license: string;
+    license_name?: string;
     license_url: string;
     attribution: string;
     retrieved: string;

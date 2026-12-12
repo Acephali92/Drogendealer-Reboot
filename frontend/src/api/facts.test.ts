@@ -4,7 +4,8 @@ import { formatIsoDate } from '@/lib/time';
 
 const source: FactSourceDto = {
   attribution: 'Quelle: Test',
-  license: 'CC BY 4.0',
+  license: 'CC BY 4.0 (Daten von The Economist); Software MIT',
+  licenseName: 'CC BY 4.0',
   licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
   url: 'https://example.org/daten',
   retrieved: '2026-12-11',
@@ -46,6 +47,11 @@ describe('Reale Daten (T-128)', () => {
     expect(bad.bigMac).toBeNull();
     expect(bad.population!.source.url).toBeNull();
     expect(bad.population!.source.licenseUrl).toBe(source.licenseUrl);
+    expect(bad.population!.source.licenseName).toBe('CC BY 4.0');
+    const noName = toCityFacts(
+      dto({ population: { value: 1, year: 2025, label: 'X', source: { ...source, licenseName: null } } }),
+    );
+    expect(noName.population!.source.licenseName).toBeNull();
   });
 
   it('formatiert ISO-Daten deutsch', () => {

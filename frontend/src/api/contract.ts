@@ -436,7 +436,10 @@ export interface LoanSharkDto {
 export interface FactSourceDto {
   /** Anzeigetext, ungekürzt zu zeigen (data/real-world/README.md) */
   attribution: string;
+  /** Ausführlicher Lizenztext */
   license: string;
+  /** Kurzname als Linktext, z. B. "CC BY 4.0"; null, solange die Datendatei keinen hat */
+  licenseName: string | null;
   licenseUrl: string;
   url: string;
   /** Abrufdatum YYYY-MM-DD */

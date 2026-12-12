@@ -211,6 +211,7 @@ export function safeHttpsUrl(u: unknown): string | null {
 const toFactSource = (s: C.FactSourceDto): UI.FactSource => ({
   attribution: s.attribution,
   license: s.license,
+  licenseName: typeof s.licenseName === 'string' && s.licenseName.trim() ? s.licenseName : null,
   licenseUrl: safeHttpsUrl(s.licenseUrl),
   url: safeHttpsUrl(s.url),
   retrieved: s.retrieved,

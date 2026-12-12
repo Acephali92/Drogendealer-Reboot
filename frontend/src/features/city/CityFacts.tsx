@@ -41,7 +41,7 @@ function Source({ source }: { source: FactSource }) {
         <>
           {' · '}
           <ExtLink href={source.licenseUrl} title={source.license}>
-            {t('facts.license')}
+            {source.licenseName ?? t('facts.license')}
           </ExtLink>
         </>
       )}

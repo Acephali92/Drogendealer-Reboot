@@ -63,7 +63,8 @@ Eine Sammel-Vorschau aller Verbindungen gibt es vorerst nicht; der Dialog lädt 
 ### Reale Daten zur Stadt (T-128, Entwurf mit Agent 3)
 
 `GET /cities/:slug/facts` (angemeldet) → `{ city, notice, facts: { population, bigMac } }`. Jeder Fakt ist `null`,
-wenn es keine Daten gibt, und trägt eine `source { attribution, license, licenseUrl, url, retrieved }`.
+wenn es keine Daten gibt, und trägt eine `source { attribution, license, licenseName, licenseUrl, url, retrieved }`; `licenseName` ist der Kurzname für den Linktext
+(`null`, solange die Datendatei keinen hat, dann zeigt das UI „Lizenz“).
 
 - `population { value, year, label }`: Einwohnerzahl laut Eurostat, `label` ist das Gebiet der Statistik.
 - `bigMac { dollarPrice, eurRawValuation, date, indexEntity }`: `dollarPrice` und `eurRawValuation` als

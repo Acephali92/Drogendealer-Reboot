@@ -923,6 +923,7 @@ export function cityFacts(slug: string): C.CityFactsDto {
   const src = (f: (typeof realWorld)['population'] | (typeof realWorld)['bigMac']): C.FactSourceDto => ({
     attribution: f.attribution,
     license: f.license,
+    licenseName: f.license_name ?? null,
     licenseUrl: f.license_url,
     url: f.url,
     retrieved: f.retrieved,

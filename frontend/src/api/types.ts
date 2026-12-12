@@ -337,6 +337,7 @@ export type {
 export interface FactSource {
   attribution: string;
   license: string;
+  licenseName: string | null;
   /** Nur gesetzt, wenn es ein https-Link ist */
   licenseUrl: string | null;
   url: string | null;
