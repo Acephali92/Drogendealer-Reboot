@@ -1,6 +1,6 @@
 # PROJECT.md – Drogendealer-Reboot
 
-> Gepflegt von Agent 1 (Project Director). Stand: 2026-11-08, Revision 2.
+> Gepflegt von Agent 1 (Project Director). Stand: 2026-12-12, Revision 3 (Umfang nach ADR-016 bis ADR-025).
 > Revision 2 ersetzt das ursprüngliche Single-Player-Platzhalterkonzept: Der Product Owner hat
 > gegenüber Agent 2 und Agent 3 ein **Echtzeit-Mehrspieler-Browsergame** festgelegt (siehe ADR-006).
 
@@ -38,21 +38,27 @@ Einloggen ─► Markt in aktueller Stadt prüfen ─► Kaufen / Verkaufen
 ## 4. Scope
 
 ### MVP (Meilenstein M3, siehe [ROADMAP.md](ROADMAP.md))
-- Registrierung/Login, Spielerprofil
-- Städte, Waren, Marktpreise mit Tick-Aktualisierung und Preis-Historie
-- Kaufen/Verkaufen, Inventar mit Kapazität
-- Reisen mit Fahrzeugen (Echtzeit-Timer)
-- Rangliste (Vermögen)
+- Registrierung/Login mit Altersbestätigung, Spielerprofil, Konto löschen und Datenexport (ADR-013, ADR-015, ADR-017)
+- Einmalige freie Wahl der Startstadt unter den Erdstädten (T-125)
+- Echte europäische Städte, Waren, Marktpreise mit Tick-Aktualisierung und Preis-Historie (ADR-025)
+- Kaufen/Verkaufen, Laderaum in Volumeneinheiten (Rucksack + Fahrzeug)
+- Reisen mit Fahrzeugen (Echtzeit-Timer), Polizeikontrollen mit Bestechen/Kooperieren und Beschlagnahme der Ware (ADR-023)
+- Schwarz- und Weißgeld getrennt, Bankkonto, Geldwäsche ohne Betriebe (W0/W1/W3/W4), Kredithai als Notanker
+- Berufs-XP der fünf Betätigungsfelder (keine Klassen)
+- Rangliste (Nettovermögen), Impressum/Datenschutz
 
 ### Danach
-- Kampf zwischen Spielern, Ausrüstung
-- Clans, Nachrichten, soziale Funktionen
-- Immobilien, Bank
-- Spielereignisse, Balancing-Werkzeuge, Admin-Werkzeuge
+- **M4:** Kampf zwischen Spielern, Ausrüstung und Crew; Clans mit fünf Rängen, gemeinsamer Kasse, Paten-Wahl und Misstrauensvotum, Gebieten und Kriegen; Nachrichten; Neulingsschutz
+- **M5:** Immobilien und Betriebe (inkl. Geldwäsche über Betriebe), NPC-Händler/-Kuriere/-Banden mit Rückbau bei wachsender Spielerzahl, Spielereignisse, vermögensabhängige Geldsenken und Aufhol-XP, Ranglisten nach Zuwachs, Archivierung der Journale
+- **W (parallel):** weitere echte Städte (T-127: 8 neue, dann 16), reale Daten als Info mit Quellenangabe (T-128), echte Großevents mit Spielwirkung (T-129)
+- **M6:** Betrieb auf eigenem VPS, Admin-Werkzeuge
+- **M7 (nach Release):** Weltraum als Endgame (Raumhäfen, Schiffe, besondere Waren)
 
 ### Nicht-Ziele (vorerst)
 - Native Apps, Echtgeld-Monetarisierung, Werbung (nicht kommerzielles Projekt, ADR-015)
-- Realistische Darstellung oder Verherrlichung von Drogenkonsum; echte Städte und reale Personen (ADR-013)
+- Realistische Darstellung oder Verherrlichung von Drogenkonsum; reale Personen und Marken (ADR-025; echte Städte und Events sind erlaubt)
+- Reale Daten als Spielwerte: reale Zahlen erscheinen nur als Information, Spielwerte stehen ausschließlich in `parameters.toml` (ADR-025)
+- Welt-Resets und Saisons (ADR-016)
 - Übernahme geschützter Inhalte aus bestehenden Spielen
 
 ## 5. Rollenmodell (Agenten)
@@ -101,7 +107,7 @@ Agent 1 implementiert **keine größeren Features** selbstständig, ohne die zus
 | Q1 | Spielkonzept | alles | ✅ geklärt: Echtzeit-Mehrspieler-Browsergame (ADR-006) |
 | Q2 | Setting & Tonalität | Content, UI-Stil | ✅ ursprünglich satirisch-fiktiv (ADR-013); seit 2026-12-11 echte Namen, Städte und Events, reale Daten als Info (ADR-025) |
 | Q3 | Zeitmodell | Backend, Game Design | ✅ geklärt: Echtzeit-Ticks (Länge per Parameter) |
-| Q4 | Umfang Städte/Waren im MVP | Content | delegiert an Agent 2 |
+| Q4 | Umfang Städte/Waren im MVP | Content | ✅ 8 echte Erdstädte im MVP (Agent 2, ADR-025); 8 weitere vom PO bestätigt (T-127) |
 | Q5 | Weitere Agenten-Rollen | Task-Zuweisung | ✅ geklärt: Agenten 2–6 |
 | Q6 | Zielgruppe / Altersfreigabe, Jugendschutz | Content, Texte, Rechtliches | ✅ ab 18, Altersbestätigung + Alterskennzeichnung (ADR-013) |
 | Q7 | Sprache der Oberfläche | UI, i18n | ✅ Deutsch, i18n-vorbereitet |

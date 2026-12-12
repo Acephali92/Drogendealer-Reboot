@@ -1,6 +1,7 @@
 # TASKS.md – Aufgaben-Board
 
-> Gepflegt von Agent 1. Revision 2 (2026-11-08): neu aufgesetzt für Echtzeit-Mehrspieler (ADR-006).
+> Gepflegt von Agent 1. Revision 3 (2026-12-12): Status und Umfang nachgezogen, neue Tasks T-205 und T-701–T-703, siehe [ROADMAP.md](ROADMAP.md).
+> Revision 2 (2026-11-08): neu aufgesetzt für Echtzeit-Mehrspieler (ADR-006).
 > Die Tasks T-001 bis T-017 aus Revision 1 (Single-Player) sind **verworfen**; T-010 (UI-Technik) ist durch ADR-008 erledigt.
 > Agenten übernehmen Tasks, indem sie Status und Zuständigkeit setzen. Neue Tasks nur nach Abstimmung mit Agent 1.
 
@@ -27,8 +28,8 @@
 
 | ID | Titel | Zuständig | Status | Abhängig von |
 |----|-------|-----------|--------|--------------|
-| T-101 | Parameterdatei im Backend laden und beim Start validieren | A3 | todo | T-003, T-004 |
-| T-102 | Seed-Daten: Städte, Verbindungen, Waren aus Parametern | A3 | todo | T-101 |
+| T-101 | Parameterdatei im Backend laden und beim Start validieren | A3 | review: umgesetzt in `backend/src/config/parameters.ts` (fail-fast), Abnahme A1 offen | T-003, T-004 |
+| T-102 | Seed-Daten: Städte, Verbindungen, Waren aus Parametern | A3 | review: Katalog aus Parametern in `backend/src/modules/catalog/catalog.ts`, Abnahme A1 offen | T-101 |
 | T-103 | Preisformeln als reine Funktionen + Tests gegen Prüfskript | A3 (Review A2) | done ([#39](https://github.com/Acephali92/Drogendealer-Reboot/pull/39), 547 Tests); Nachtrag `ev_d`-Golden-Fälle (TD-021) erledigt in #44 | T-003 |
 | T-104 | Markt-Tick-Job (idempotent, Tick-Nummer), Weltuhr und `WorldTick` (TD-023) | A3 | done ([#47](https://github.com/Acephali92/Drogendealer-Reboot/pull/47); nachträglich von A1 auf `main` geprüft: 567 Tests, Migration ohne Drift) | T-103, T-105 |
 | T-105 | Preisänderungsjournal mit Ursache, per DB-Trigger | A3 | done (Review über [#40](https://github.com/Acephali92/Drogendealer-Reboot/pull/40)/[#44](https://github.com/Acephali92/Drogendealer-Reboot/pull/44): fail-closed, Version) | T-005 |
@@ -56,10 +57,11 @@
 
 | ID | Titel | Zuständig | Status | Abhängig von |
 |----|-------|-----------|--------|--------------|
-| T-201 | Reiseregeln und Fahrzeugwerte | A2 | todo | T-003 |
+| T-201 | Reiseregeln und Fahrzeugwerte | A2 | done ([#73](https://github.com/Acephali92/Drogendealer-Reboot/pull/73), Schmuggel-XP bei Abfahrt [#76](https://github.com/Acephali92/Drogendealer-Reboot/pull/76)) | T-003 |
 | T-202 | Reise-Endpunkte + lazy Auflösung + Tick-Auflösung | A3 | done ([#65](https://github.com/Acephali92/Drogendealer-Reboot/pull/65) Formeln, [#71](https://github.com/Acephali92/Drogendealer-Reboot/pull/71) Endpunkte: Reisen mit Polizeikontrolle, Bestechung, Beschlagnahme; 629 Tests, Migration ohne Drift) | T-201, T-106 |
 | T-203 | Spielerstatus-Übergänge (IDLE, TRAVELING, …) | A3 (Review A2) | todo | T-202 |
-| T-204 | Fahrzeugkauf | A3 | todo | T-201 |
+| T-204 | Fahrzeugkauf und -verkauf (bisher nur `GET /vehicles`, `GET /vehicle-types`) | A3 → A4 | todo | T-201 |
+| T-205 | Berufe: XP und Stufen der fünf Betätigungsfelder (F-PRF-01..03) in API und Oberfläche anzeigen; Domain-Funktionen in `backend/src/domain/professions.ts` vorhanden | A3 → A4 | todo | T-121 |
 
 ## M3 – MVP spielbar
 
@@ -69,27 +71,27 @@
 | T-302 | Markt- und Handelsseite | A4 | done ([#72](https://github.com/Acephali92/Drogendealer-Reboot/pull/72)); Ende-zu-Ende-Test gegen das echte Backend läuft mit T-301/T-303 | T-106 |
 | T-303 | Reise- und Statusanzeige mit Countdown | A4 | review: Oberfläche und API-Anbindung fertig ([#80](https://github.com/Acephali92/Drogendealer-Reboot/pull/80): Reisevorschau, Polizeikontrolle mit Bestechen/Kooperieren, Countdown; 59 Tests); Ende-zu-Ende-Test gegen das echte Backend wartet auf T-125 | T-202 |
 | T-125 | Startstadt-Wahl im Backend (Endpunkt, Regel laut Game Design) und Anbindung in der Oberfläche; ohne sie bekommt ein neues Konto keine Stadt und kann nicht handeln oder reisen (`NOT_IN_CITY`) | A2 (Regel) → A3 → A4 | done ([#84](https://github.com/Acephali92/Drogendealer-Reboot/pull/84): einmal frei unter den Erdstädten wählbar, Weltraum ausgeschlossen; per API gegen das echte Backend geprüft; Frontend angebunden [#82](https://github.com/Acephali92/Drogendealer-Reboot/pull/82)) | T-106, T-202 |
-| T-126 | Echte Namen in `parameters.toml` (Städte, Drogen, Waffen, Rüstung, Crew, Fahrzeuge), ohne Marken und reale Personen (ADR-025) | A2 → A4 (UI-Texte mit alten Namen anpassen) | review ([#85](https://github.com/Acephali92/Drogendealer-Reboot/pull/85)); wartet auf A3-Testanpassung (fest eingetragener Name „Pleitenberg“); danach A4 Frontend-Texte | – |
-| T-127 | Neue europäische Städte: Vorschlagsliste (Events, Datenlage), Bestätigung durch PO, dann Parameter (Entfernungen, Märkte, Polizei) und Balancing | A2 → PO → A2 + A5 → A3 (Schema ADR-024) | in progress: Städteliste vom PO bestätigt (2026-12-11): **Mailand, Paris, Wien, Barcelona, Antwerpen, Prag, Lissabon, Kopenhagen**; Parameter-PR (Polizei, Treibstoff, Distanzen A2; Angebot/Nachfrage A5) folgt | T-126 |
+| T-126 | Echte Namen in `parameters.toml` (Städte, Drogen, Waffen, Rüstung, Crew, Fahrzeuge), ohne Marken und reale Personen (ADR-025) | A2 → A4 (UI-Texte mit alten Namen anpassen) | done ([#85](https://github.com/Acephali92/Drogendealer-Reboot/pull/85); Tests [#88](https://github.com/Acephali92/Drogendealer-Reboot/pull/88), Frontend-Texte [#87](https://github.com/Acephali92/Drogendealer-Reboot/pull/87)) | – |
+| T-127 | Neue europäische Städte: Vorschlagsliste (Events, Datenlage), Bestätigung durch PO, dann Parameter (Entfernungen, Märkte, Polizei) und Balancing | A2 → PO → A2 + A5 → A3 (Schema ADR-024) | in progress: Städteliste vom PO bestätigt (2026-12-11): **Mailand, Paris, Wien, Barcelona, Antwerpen, Prag, Lissabon, Kopenhagen** (dann 16 Erdstädte, 120 Entfernungspaare); Entwurf A2 (Polizei, Treibstoff, 92 neue Distanzen: Luftlinie × 1,241, kalibriert an den 28 bestehenden Paaren) liegt bei A5 für Angebot/Nachfrage und Simulation; danach Parameter-PR | T-126 |
 | T-128 | Reale Daten als Info: `data/real-world/` mit Abruf-Skript, Quelle, Abrufdatum, Lizenz (EUDA, Big-Mac-Index); API-Endpunkt; Anzeige mit Quelle im Spiel | A5 (Daten) → A3 (API) → A4 (UI); Lizenzprüfung A1 | todo | – |
-| T-129 | Echte Großevents: Kalender mit realen Terminen im Repo, Spielwirkung über das Ereignissystem (Nachfrage A5, Polizei A2), Simulationsnachweis; Anzeige aktiver Events | A2 + A5 → A3 → A4 | todo | T-127 |
-| T-304 | Rangliste (Vermögen) – Endpunkt + Seite | A3 + A4 | todo | T-106 |
+| T-129 | Echte Großevents: Kalender mit realen Terminen im Repo, Spielwirkung über das Ereignissystem (Nachfrage A5, Polizei A2), Simulationsnachweis; Anzeige aktiver Events | A2 + A5 → A3 → A4 | todo (Struktur abgestimmt: Stadt, Zeitraum, Nachfrage-Multiplikator A5, Polizei-Multiplikator A2) | T-127, T-502 |
+| T-304 | Rangliste (Vermögen) – Endpunkt + Seite | A3 + A4 | in progress: `GET /rankings` vorhanden, sortiert aber nach Bargeld + Bank statt Nettovermögen laut `docs/game-design/README.md` §7; Seite offen | T-106 |
 | T-305 | Altersbestätigung bei Registrierung (Pflichtfeld, Zeitpunkt speichern) + `age-de.xml` (ADR-013) | A3 ✅ Backend (lokal) · A4 UI + age-de.xml offen | review | T-004 |
 | T-306 | Konto löschen und Datenexport durch den Spieler (ADR-015) | A3 Backend (lokal) · A4 UI offen | changes requested: Löschung per Cascade entfernt Journalzeilen (verstößt gegen ADR-010), siehe ADR-017 | T-004 |
 | T-307 | Seiten Impressum/Datenschutz mit Platzhalter-Konfiguration, keine echten Daten im Repo (ADR-015) | A4 | todo | T-006 |
-| T-308 | Satirischer Ton: Namensliste Städte/Waren/Ereignisse (ADR-013) | A2 | todo | T-003 |
+| T-308 | ~~Satirischer Ton: Namensliste Städte/Waren/Ereignisse (ADR-013)~~ | A2 | verworfen: ersetzt durch echte Namen (ADR-025, T-126) | – |
 | T-309 | Clan-Kasse mit Journal + Wahl eines neuen Paten (ADR-018): Wahlregeln A2, Schema + API A3, UI A4 | A2 → A3 → A4 | todo | T-306 |
 
-## M4 – M6 (Grobplanung, wird bei Erreichen von M3 verfeinert)
+## M4 – M7 (Grobplanung, wird bei Erreichen von M3 verfeinert)
 
 | ID | Titel | Zuständig | MS |
 |----|-------|-----------|----|
-| T-401 | Kampfregeln + Ausrüstung | A2 → A3 → A4 | M4 |
-| T-402 | Clans (Gründen, Einladen, Rollen, Clan-Kasse) | A2 → A3 → A4 | M4 |
+| T-401 | Kampf, Ausrüstung, Crew inkl. Beute-Tageslimit und Vermögensband (`combat.md`; Regeln spezifiziert) | A2 → A3 → A4 | M4 |
+| T-402 | Clans (Gründen, Einladen, fünf Ränge, Rechte-Matrix, Gebiete, Kriege, Abgaben; `clans.md`, Regeln spezifiziert); Kasse und Paten-Wahl in T-309 | A2 → A3 → A4 | M4 |
 | T-403 | Nachrichten | A3 → A4 | M4 |
 | T-404 | Missbrauchs- und Neulingsschutz | A2 + A3 | M4 |
-| T-501 | Immobilien | A2 → A3 → A4 | M5 |
-| T-502 | Spielereignisse | A2 → A3 | M5 |
+| T-501 | Immobilien und Betriebe inkl. Geldwäsche W2 (`real-estate.md`, `money-laundering.md`) | A2 → A3 → A4 | M5 |
+| T-502 | Spielereignisse (Ereignissystem; Grundlage für T-129) | A2 → A3 | M5 |
 | T-503 | Sim-Engine Phasen P0–P5 laut `docs/balancing/MARKET_SIMULATION.md` §8 (ADR-012), inkl. CI `sim-fast` und nächtlichem `balance-check` | A5 | ab M1 (Start ab T-103) · Stand: Simulation nutzt die Backend-Domain; nächtlicher `balance-check` aktiv ([#61](https://github.com/Acephali92/Drogendealer-Reboot/pull/61)) |
 | T-504 | Balancing-Bericht und Parameteranpassung | A5 + A2 | M5 |
 | T-505 | Vermögensabhängige Geldsenken und Aufhol-Mechaniken (ADR-016) | A2 → A5 → A3 | M1/M5 |
@@ -101,6 +103,9 @@
 | T-603 | Impressum- und Datenschutz-Texte mit eigenen Angaben ausfüllen, kurze rechtliche Prüfung (Jugendschutz) | Product Owner | M6 |
 | T-604 | Sicherheits-Review | A1 | M6 |
 | T-605 | Löschfristen umsetzen (ADR-015, Nachtrag 2026-12-10): IP/User-Agent 7 Tage Klartext, danach nur HMAC-Hash 30 Tage, bei Kontolöschung sofort alles; Datenschutzerklärung ergänzen – **Release-Blocker** | A3 (Entwurf: DB-Reviewer) | todo (Fristen entschieden) | M6 |
+| T-701 | Weltraum: Regeln und Parameter überprüfen (`space.md`, Raumhäfen, Schiffe, besondere Waren), Sim-Nachweis mit A5 | A2 + A5 | M7 |
+| T-702 | Weltraum: Backend (Raumhafen-Reisen, Orte im Weltraum, Schiffe) | A3 | M7 |
+| T-703 | Weltraum: Oberfläche | A4 | M7 |
 
 ---
 
