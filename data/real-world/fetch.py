@@ -35,14 +35,14 @@ CITIES = [
     ("leipzig", "Leipzig", "DE", "DE008C", False),
     ("amsterdam", "Amsterdam", "NL", "NL001C", False),
     ("rotterdam", "Rotterdam", "NL", "NL037C", False),
-    ("mailand", "Mailand", "IT", "IT002C", True),
-    ("paris", "Paris", "FR", "FR001C", True),
-    ("wien", "Wien", "AT", "AT001C", True),
-    ("barcelona", "Barcelona", "ES", "ES002C", True),
-    ("antwerpen", "Antwerpen", "BE", "BE002C", True),
-    ("prag", "Prag", "CZ", "CZ001C", True),
-    ("lissabon", "Lissabon", "PT", "PT001C", True),
-    ("kopenhagen", "Kopenhagen", "DK", "DK001C", True),
+    ("mailand", "Mailand", "IT", "IT002C", False),
+    ("paris", "Paris", "FR", "FR001C", False),
+    ("wien", "Wien", "AT", "AT001C", False),
+    ("barcelona", "Barcelona", "ES", "ES002C", False),
+    ("antwerpen", "Antwerpen", "BE", "BE002C", False),
+    ("prag", "Prag", "CZ", "CZ001C", False),
+    ("lissabon", "Lissabon", "PT", "PT001C", False),
+    ("kopenhagen", "Kopenhagen", "DK", "DK001C", False),
 ]
 
 EURO_AREA = {"DE", "NL", "IT", "FR", "AT", "ES", "BE", "PT"}

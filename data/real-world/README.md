@@ -19,7 +19,7 @@ Das Skript nutzt nur die Python-Standardbibliothek. Für den Abruf müssen die H
 
 Jede Datei enthält `source`, `url`, `license` (ausführlich), `license_name` (Kurzname als Linktext für die UI, z. B. „CC BY 4.0“), `license_url`, `attribution` (Text für die Anzeige), `retrieved` (Abrufdatum), `raw_sha256` (Prüfsumme der Rohdaten), `notes`, `game_mechanics: false` und `data`.
 
-**Schlüssel:** Die Städte tragen die Schlüssel aus `parameters.toml` (`berlin`, `muenchen` …). Die acht neuen Städte aus T-127 (Mailand, Paris, Wien, Barcelona, Antwerpen, Prag, Lissabon, Kopenhagen) haben **vorläufige** Schlüssel (`provisional_key: true`). Sie werden mit dem T-127-PR an die endgültigen Schlüssel angeglichen.
+**Schlüssel:** Die Städte tragen die Schlüssel aus `parameters.toml` (`berlin`, `muenchen` …). Die acht Städte aus T-127 (Mailand, Paris, Wien, Barcelona, Antwerpen, Prag, Lissabon, Kopenhagen) tragen seit T-127 ihre endgültigen Schlüssel (`provisional_key: false`).
 
 ## Anzeige im Spiel (Hinweis für Agent 3 und Agent 4)
 

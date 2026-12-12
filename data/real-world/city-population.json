@@ -94,7 +94,7 @@
     "mailand": {
       "name": "Mailand",
       "country": "IT",
-      "provisional_key": true,
+      "provisional_key": false,
       "population": 3565055,
       "year": 2025,
       "eurostat_dataset": "urb_cpop1",
@@ -104,7 +104,7 @@
     "paris": {
       "name": "Paris",
       "country": "FR",
-      "provisional_key": true,
+      "provisional_key": false,
       "population": 10159710,
       "year": 2023,
       "eurostat_dataset": "urb_cpop1",
@@ -114,7 +114,7 @@
     "wien": {
       "name": "Wien",
       "country": "AT",
-      "provisional_key": true,
+      "provisional_key": false,
       "population": 2028289,
       "year": 2025,
       "eurostat_dataset": "demo_r_pjanaggr3",
@@ -124,7 +124,7 @@
     "barcelona": {
       "name": "Barcelona",
       "country": "ES",
-      "provisional_key": true,
+      "provisional_key": false,
       "population": 2658830,
       "year": 2024,
       "eurostat_dataset": "urb_cpop1",
@@ -134,7 +134,7 @@
     "antwerpen": {
       "name": "Antwerpen",
       "country": "BE",
-      "provisional_key": true,
+      "provisional_key": false,
       "population": 554407,
       "year": 2025,
       "eurostat_dataset": "urb_cpop1",
@@ -144,7 +144,7 @@
     "prag": {
       "name": "Prag",
       "country": "CZ",
-      "provisional_key": true,
+      "provisional_key": false,
       "population": 1275406,
       "year": 2022,
       "eurostat_dataset": "urb_cpop1",
@@ -154,7 +154,7 @@
     "lissabon": {
       "name": "Lissabon",
       "country": "PT",
-      "provisional_key": true,
+      "provisional_key": false,
       "population": 1965363,
       "year": 2025,
       "eurostat_dataset": "urb_cpop1",
@@ -164,7 +164,7 @@
     "kopenhagen": {
       "name": "Kopenhagen",
       "country": "DK",
-      "provisional_key": true,
+      "provisional_key": false,
       "population": 831423,
       "year": 2025,
       "eurostat_dataset": "demo_r_pjanaggr3",
