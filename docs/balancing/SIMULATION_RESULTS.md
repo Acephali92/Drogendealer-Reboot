@@ -1251,6 +1251,12 @@ Alle Werte ohne Abzug der Schuldenfalle, 0 Invariantenverletzungen. D bleibt der
 
 **Diagnose zu A:** Mit 16 Städten liegen vorsichtige Spieler nach 90 Tagen knapp über 10 %. Die Ursache ist **nicht** die Startstadt, denn mit Start nur in den alten Städten sind es 10,7 %. Auch die Werte für Wien und Lissabon sind es nicht, beide Varianten liegen in der Streuung. Die abgestürzten A stehen am Ende meist in den alten Städten (Rotterdam, Frankfurt, Amsterdam, Berlin, Köln) mit offener Kredithai-Schuld: Sie haben den Notkredit genommen, danach erneut verloren und sitzen fest (B-14). Die Sackgassen-Tage von A steigen von 0,6 auf 5,9.
 
+**balance-check (90 Tage × 24 Seeds) [gemessen]:**
+- **16 Städte:** ✅. Ohne Schuldenfalle A 3,5 %, B 0,0 %. Roh A 10,9 % (davon 7,7 % in der Schuldenfalle), B 5,6 % (alle in der Schuldenfalle). P/P* 0,991–1,03. Laufzeit 898 s mit 4 Kernen.
+- **8 Städte (main):** ✅. Ohne Schuldenfalle A 2,3 %, B 0,5 %.
+
+Das Zeitlimit des Workflows ist deshalb von 30 auf 60 Minuten angehoben.
+
 **Bewertung:** Mit der PO-Entscheidung zu B-14 (siehe §7.3) sind die neuen Städte fair: B, C und E liegen klar im Ziel, ebenso das Preisniveau, und es gibt keine neue Dominanz-Route. Die Werte gehen wie in §8.1 an Agent 2 für den Parameter-PR.
 
 ## 9. Großevents (T-129, ADR-025)
