@@ -81,6 +81,63 @@ Spieler sehen nicht den exakten Bestand, sondern eine Stufe aus $v = S / S_{ref}
 |---|---|---|---|---|---|
 | Anzeige | knapp | gering | normal | gut | reichlich |
 
+**F-CTY-04 – Kalender-Ereignisse (echte Großevents, T-129, ADR-025)**
+
+Jährlich wiederkehrende Großevents aus `[calendar_events.<key>]`. Maßgeblich ist das **Kalenderdatum in
+Europe/Berlin zum Tick-Beginn** (einheitliche Serverzeit, unabhängig von der Zeitzone der Stadt).
+
+```math
+\text{aktiv}(e, \text{Datum}) =
+\begin{cases}
+\text{from} \le \text{MM-DD} \le \text{to} & \text{anchor = fixed},\ \text{from} \le \text{to}\\
+\text{MM-DD} \ge \text{from} \ \lor\ \text{MM-DD} \le \text{to} & \text{anchor = fixed},\ \text{to} < \text{from (Jahreswechsel)}\\
+\text{from} \le (\text{Datum} - \text{Ostersonntag}) \le \text{to} & \text{anchor = easter (Tage)}
+\end{cases}
+```
+
+Ostersonntag nach dem anonymen Algorithmus von Gauß/Meeus/Jones/Butcher (bewegliche Feste wie Karneval und
+Pfingsten brauchen dadurch keine jährliche Pflege). Solange Events $e$ einer Stadt aktiv sind:
+
+```math
+M_d \leftarrow M_d \cdot \prod_e f_{e,g}, \qquad \pi_{eff} = \min\Big(1;\ \pi \cdot \prod_e \text{police}_e\Big)
+```
+
+- $f_{e,g}$ = `calendar_events.<key>.demand.<ware>` (Agent 5), fehlend = 1. Wirkt in F-ECO-01/03/06 zusätzlich zu einem
+  zufälligen Ereignis (F-ECO-09), das unabhängig weiterläuft; die Faktoren werden multipliziert, die Preisgrenzen
+  ($0{,}25$–$4{,}0 \cdot P_{base}$) gelten weiter.
+- $\pi_{eff}$ ersetzt $\pi$ in F-CTY-01 (Heat-Zerfall), F-CTY-02 und damit F-TRV-04 (Kontrollen) und F-RE-05
+  (Razzien). Für eine Reise zählt der **Abfahrts-Tick** (dort wird der Kontrollplan gewürfelt), für $\bar\pi$ in
+  Start- und Zielstadt.
+- Die Polizei wirkt vor allem erzählerisch und erhöht das Totalverlust-Risiko; laut Simulation gleicht sie die höhere
+  Nachfrage um höchstens ≈ 4 % aus. Den Ausgleich tragen die Nachfrage-Faktoren: Die beste Route in eine Event-Stadt
+  bringt während des Events höchstens ≈ 1,5-mal ihren Normalgewinn (Agent 5, `docs/balancing/SIMULATION_RESULTS.md` §9).
+
+| Event | Stadt | Termin | Nachfrage | Polizei |
+|---|---|---|---|---:|
+| Silvester am Brandenburger Tor | Berlin | 30.12.–01.01. | Kokain 1,4 · Ecstasy 1,5 · Speed 1,3 | 1,4 |
+| Karneval der Kulturen | Berlin | Ostern +48 … +50 (Pfingstsamstag–Pfingstmontag) | Cannabis 1,3 · Ecstasy 1,3 | 1,2 |
+| Hafengeburtstag | Hamburg | 08.–10.05. | Kokain 1,2 · Cannabis 1,2 | 1,2 |
+| Oktoberfest | München | 20.09.–05.10. | Kokain 1,3 · Speed 1,2 · Cannabis 1,2 | 1,3 |
+| Straßenkarneval | Köln | Ostern −52 … −47 (Weiberfastnacht–Fastnachtsdienstag) | Kokain 1,3 · Speed 1,3 · Cannabis 1,3 | 1,3 |
+| Museumsuferfest | Frankfurt | 22.–24.08. | Cannabis 1,2 | 1,1 |
+| Leipziger Stadtfest | Leipzig | 05.–07.06. | Cannabis 1,2 | 1,1 |
+| Koningsdag | Amsterdam | 26.–27.04. | Ecstasy 1,5 · Cannabis 1,3 | 1,2 |
+| Zomercarnaval | Rotterdam | 24.–26.07. | Cannabis 1,2 · Ecstasy 1,2 | 1,1 |
+| Modewoche | Mailand | 23.–29.09. | Kokain 1,4 | 1,2 |
+| Fête de la Musique | Paris | 21.06. | Cannabis 1,4 · Ecstasy 1,3 | 1,3 |
+| Donauinselfest | Wien | 20.–22.06. | Cannabis 1,3 · Ecstasy 1,3 | 1,2 |
+| La Mercè | Barcelona | 20.–24.09. | Ecstasy 1,3 · Cannabis 1,2 | 1,1 |
+| Pride | Antwerpen | 06.–10.08. | Ecstasy 1,4 · Kokain 1,2 | 1,1 |
+| Silvester | Prag | 30.12.–01.01. | Ecstasy 1,4 · Speed 1,3 | 1,2 |
+| Santo António | Lissabon | 12.–13.06. | Cannabis 1,2 | 1,1 |
+| Pride | Kopenhagen | 12.–17.08. | Ecstasy 1,4 · Kokain 1,2 | 1,2 |
+
+Termine sind Näherungen des realen Kalenders (öffentliche Feste, keine Marken, ADR-025). Koningsdag hat bewusst
+keinen Kokain-Faktor, weil er die ohnehin stärkste Route Rotterdam → Amsterdam weiter heben würde.
+**INV-19** prüft: Erdstadt, nur Erdwaren mit Faktor in $[1{,}0; 1{,}6]$, Polizei in $[1{,}0; 1{,}5]$, jedes Event
+1–31 Tage pro Jahr aktiv und höchstens ein Event je Stadt und Tag (2027–2060). Beispiel-Schlüssel:
+`calendar_events.oktoberfest.police`, `calendar_events.koningsdag.demand.ecstasy`.
+
 ## 5. Gleichgewichtspreise (F-ECO-07, in €)
 
 Erzeugt mit `python3 docs/game-design/tools/verify.py --price-table`.
@@ -140,6 +197,20 @@ Startwert $H = 50$, 144 Ticks:
 **EX-CTY-03 – Verfügbarkeit nach dem Großeinkauf aus EX-TRD-01**
 
 $v = 736 / 374{,}4 =$ **1,9658** → Anzeige **„gut“** (vorher 2,5 = „reichlich“).
+
+**EX-CTY-04 – Oktoberfest: Polizei gedeckelt**
+
+Am 25.09.2027 ist das Oktoberfest aktiv: $\pi_{eff} = \min(1;\ 0{,}8 \cdot 1{,}3) = \min(1;\ 1{,}04) =$ **1,0**,
+Nachfrage Kokain $M_d = $ **1,3**. Am 06.10.2027 ist es vorbei: $\pi_{eff} =$ **0,8**.
+
+**EX-CTY-05 – Silvester über den Jahreswechsel**
+
+`from` = 12-30 > `to` = 01-01: aktiv am 30.12., 31.12. und 01.01. (**ja**), nicht am 29.12. und 02.01. (**nein**).
+
+**EX-CTY-06 – Bewegliche Feste 2027**
+
+Ostersonntag 2027 = **2027-03-28** (2028: **2028-04-16**). Straßenkarneval Köln (−52 … −47): **2027-02-04** bis
+**2027-02-09**. Karneval der Kulturen (+48 … +50): **2027-05-15** bis **2027-05-17**.
 
 ## 8. Balancing-Ziele
 
