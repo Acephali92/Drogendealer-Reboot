@@ -237,6 +237,9 @@ Status-Werte: `Vorgeschlagen` · `Akzeptiert` · `Abgelehnt` · `Ersetzt durch A
   - **Folge für die Abnahme:** In den Zielen „A bzw. B ≤ 10 % unter Startkapital“ zählen Spieler in der Schuldenfalle nicht mit, also mit offener Kredithai-Schuld und negativem Nettovermögen am Ende ([#99](https://github.com/Acephali92/Drogendealer-Reboot/pull/99), `sim/src/check.ts`). Der Rohwert und der Anteil in der Schuldenfalle stehen weiter im Bericht.
   - **Prüfpflicht:** Steigt dieser Anteil deutlich, z. B. nach einer Parameteränderung, meldet Agent 5 das als Befund, auch wenn der Check grün bleibt.
   - **Neustart (PO 2026-12-12):** Es gibt **keine eigene Neustart-Funktion**. Neu anfangen geht über Kontolöschung und Neuregistrierung (ADR-017). Wer in der Schuldenfalle steckt, bekommt nur einen **dezenten, humorvollen Hinweis** darauf (T-130).
+  - **2026-12-13:**
+    - Der PO hat beide Hinweistexte von Agent 2 freigegeben; sie erscheinen im Wechsel.
+    - Befund von Agent 5: Mit 16 Städten steigt der Anteil in der Schuldenfalle bei A von 3,2 % auf 7,7 % und bei B von 4,6 % auf 5,6 % (SIMULATION_RESULTS §8). Entscheidung des PO: **so lassen**. Die Werte sind die Vergleichsbasis für spätere Parameteränderungen.
 - **Konsequenzen:** `money-laundering.md`, die Kontrollregeln und `parameters.toml` werden überarbeitet (T-120); die Simulation bekommt ein neues Szenario mit Totalbeschlagnahme und Wäsche-Progression. Agent 3 trennt im Datenmodell Bargeld (schwarz) und Bankkonto (weiß) und journalisiert jede Wäsche und jede Beschlagnahme (ADR-010). Agent 4 zeigt beide Geldarten und das Kontrollrisiko deutlich an.
 
 ## ADR-024 – Parameteränderungen samt Schema in einem PR; CI nur einmal pro Änderung
