@@ -1253,7 +1253,10 @@ Alle Werte ohne Abzug der Schuldenfalle, 0 Invariantenverletzungen. D bleibt der
 
 **balance-check (90 Tage × 24 Seeds) [gemessen]:**
 - **16 Städte:** ✅. Ohne Schuldenfalle A 3,5 %, B 0,0 %. Roh A 10,9 % (davon 7,7 % in der Schuldenfalle), B 5,6 % (alle in der Schuldenfalle). P/P* 0,991–1,03. Laufzeit 898 s mit 4 Kernen.
-- **8 Städte (main):** ✅. Ohne Schuldenfalle A 2,3 %, B 0,5 %.
+- **8 Städte (main):** ✅. Ohne Schuldenfalle A 2,3 %, B 0,5 %. Roh A 5,4 % (davon 3,2 % in der Schuldenfalle), B 5,1 % (davon 4,6 % in der Schuldenfalle). P/P* 0,977–1,041.
+- **Kontrolllauf nach dem Merge von #102 (16 Städte in main, 2026-12-13):** ✅. Die Werte sind identisch mit dem Lauf „16 Städte“ oben. Die Laufzeit liegt seit #104 bei 478 s statt 898 s.
+
+**Befund zur Prüfpflicht Schuldenfalle (Nachtrag ADR-023) [gemessen]:** Mit 16 Städten steigt der Anteil der Spieler in der Schuldenfalle bei A von 3,2 % auf 7,7 %, also mehr als das Doppelte. Bei B steigt er von 4,6 % auf 5,6 %. Ohne Schuldenfalle bleiben beide Profile im Ziel (A 2,3 → 3,5 %, B 0,5 → 0,0 %). Der Anstieg kommt also fast vollständig aus B-14. Die Ursache steht in der Diagnose oben: Notkredit, danach erneuter Verlust, Sackgassen-Tage bei A steigen von 0,6 auf 5,9. Nach der PO-Entscheidung vom 2026-12-12 gibt es keine Gegenmaßnahme. Der Befund ist hier festgehalten, damit spätere Parameteränderungen gegen 7,7 % (A) bzw. 5,6 % (B) verglichen werden.
 
 Das Zeitlimit des Workflows ist deshalb von 30 auf 60 Minuten angehoben.
 
