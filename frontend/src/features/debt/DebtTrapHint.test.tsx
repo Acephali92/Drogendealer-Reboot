@@ -1,0 +1,55 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { DebtTrapHint } from './DebtTrapHint';
+
+const state = {
+  inTrap: true,
+};
+vi.mock('@/api/queries', () => ({
+  useMe: () => ({ data: { id: 'p1' } }),
+  useLoanShark: () => ({
+    data: {
+      name: 'Kredithai Kalle',
+      openLoan: state.inTrap ? { outstanding: '1' } : null,
+      conditions: { assets: { ok: true }, inCity: { ok: true } },
+    },
+  }),
+  useInventory: () => ({ data: { items: [] } }),
+}));
+
+const view = () =>
+  render(
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <DebtTrapHint />
+    </MemoryRouter>,
+  );
+
+describe('DebtTrapHint', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    state.inTrap = true;
+  });
+
+  it('zeigt den Hinweis mit Namen des Kredithais, Link zum Konto und lässt sich schließen', () => {
+    view();
+    const note = screen.getByRole('complementary', { name: 'Hinweis' });
+    expect(note).toHaveTextContent('Kredithai Kalle');
+    expect(screen.getByRole('link', { name: 'Zum Konto' })).toHaveAttribute('href', '/konto#konto-loeschen');
+    fireEvent.click(screen.getByRole('button', { name: 'Hinweis schließen' }));
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(localStorage.getItem('dd-debt-hint:p1')).not.toBeNull();
+  });
+
+  it('zeigt ihn innerhalb von 7 Tagen nicht erneut', () => {
+    localStorage.setItem('dd-debt-hint:p1', String(Date.now() - 60_000));
+    view();
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+  });
+
+  it('zeigt nichts ohne Schuldenfalle', () => {
+    state.inTrap = false;
+    view();
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(localStorage.getItem('dd-debt-hint:p1')).toBeNull();
+  });
+});

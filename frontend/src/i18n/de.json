@@ -532,5 +532,12 @@
     "loanTaken": "{{amount}} geliehen. Der Kredithai vergisst nichts.",
     "loanOpen": "Du stehst bei ihm in der Kreide.",
     "loanOutstanding": "Zurückgezahlt"
+  },
+  "debtHint": {
+    "label": "Hinweis",
+    "textA": "[Entwurf A] Pleite, kein Stoff und {{kredithai}} wartet noch auf sein Geld? Manchmal ist ein Neuanfang die beste Strategie: Konto löschen, neu registrieren.",
+    "textB": "[Entwurf B] {{kredithai}} hat Geduld, deine Taschen sind leer. Wer neu anfangen will: Konto löschen und frisch registrieren.",
+    "toAccount": "Zum Konto",
+    "close": "Hinweis schließen"
   }
 }

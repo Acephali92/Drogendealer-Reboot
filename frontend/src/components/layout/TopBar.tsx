@@ -9,6 +9,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Avatar } from '@/components/ui/Avatar';
 import { formatVolume } from '@/lib/money';
 import { cn } from '@/lib/cn';
+import { DebtTrapHint } from '@/features/debt/DebtTrapHint';
 import { Logo } from './Logo';
 
 function heatTone(h: number) {
@@ -164,6 +165,7 @@ export function TopBar() {
           </span>
         </div>
       )}
+      <DebtTrapHint />
     </header>
   );
 }

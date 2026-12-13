@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Download, ShieldCheck, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -24,6 +24,13 @@ export function PrivacyPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const keyword = t('account.deleteKeyword');
+  const { hash } = useLocation();
+  const deleteRef = useRef<HTMLDivElement>(null);
+
+  // Sprungziel aus dem Schuldenfalle-Hinweis (T-130); der Router scrollt nicht von selbst zu Ankern.
+  useEffect(() => {
+    if (hash === '#konto-loeschen') deleteRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [hash]);
 
   async function doExport() {
     setExporting(true);
@@ -80,7 +87,11 @@ export function PrivacyPanel() {
             {t('account.export')}
           </Button>
         </div>
-        <div className="space-y-2 border-t border-line/10 pt-4">
+        <div
+          id="konto-loeschen"
+          ref={deleteRef}
+          className="scroll-mt-28 space-y-2 border-t border-line/10 pt-4"
+        >
           <p className="text-ink-muted">{t('account.deleteText')}</p>
           <Button size="sm" variant="danger" onClick={() => setOpen(true)}>
             <Trash2 className="h-4 w-4" />

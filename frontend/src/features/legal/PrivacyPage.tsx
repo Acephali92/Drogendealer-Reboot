@@ -63,6 +63,11 @@ export function PrivacyPage() {
               den Dienst technisch unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Beim Abmelden wird der
               Eintrag gelöscht.
             </p>
+            <p>
+              Steckst du im Spiel in der Schuldenfalle, zeigt das Spiel höchstens einmal pro Woche einen
+              kurzen Hinweis. Damit das klappt, merkt es sich im lokalen Speicher nur den Zeitpunkt der
+              letzten Anzeige. Dieser Eintrag verlässt deinen Browser nicht und enthält keine weiteren Daten.
+            </p>
           </Section>
           <Section title="6. Speicherdauer">
             <p>
