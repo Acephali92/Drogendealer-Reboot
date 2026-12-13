@@ -22,3 +22,32 @@ declare module 'virtual:game-params' {
 declare module 'virtual:game-labels' {
   export const eventNames: Record<string, string>;
 }
+/** Aus data/real-world/*.json (ADR-025, T-128). Nur für den Mock-Server. */
+declare module 'virtual:real-world' {
+  interface RealWorldFile<T> {
+    source: string;
+    url: string;
+    license: string;
+    license_name?: string;
+    license_url: string;
+    attribution: string;
+    retrieved: string;
+    data: Record<string, T>;
+  }
+  const realWorld: {
+    population: RealWorldFile<{
+      name: string;
+      country: string;
+      population: number;
+      year: number;
+      eurostat_label: string;
+    }>;
+    bigMac: RealWorldFile<{
+      index_entity: string;
+      date: string;
+      dollar_price: number;
+      eur_raw_valuation: number;
+    }>;
+  };
+  export default realWorld;
+}

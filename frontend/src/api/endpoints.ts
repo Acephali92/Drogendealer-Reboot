@@ -3,7 +3,7 @@
  * Antworten werden über api/adapters.ts in UI-Modelle übersetzt.
  * Mit (draft) markierte Endpunkte sind im Backend noch nicht implementiert und laufen über den Mock.
  */
-import { api, del, download, get, post } from './client';
+import { api, ApiError, del, download, get, post } from './client';
 import type * as C from './contract';
 import * as A from './adapters';
 import type { RankingType, TradeSide, TravelMode } from './types';
@@ -51,6 +51,15 @@ export const worldApi = {
     ),
   market: async (slug: string) =>
     A.toMarket(await get<C.MarketDto>(`/cities/${encodeURIComponent(slug)}/market`)),
+  /** Reale Daten (T-128). Unbekannte Stadt oder noch kein Endpunkt → null statt Fehler. */
+  facts: async (slug: string) => {
+    try {
+      return A.toCityFacts(await get<C.CityFactsDto>(`/cities/${encodeURIComponent(slug)}/facts`));
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
+  },
   overview: async () => A.toOverview(await get<C.OverviewDto>('/market/overview')),
   ticker: async () => (await get<{ events: C.TickerEventDto[] }>('/ticker?limit=30')).events.map(A.toTicker),
 };

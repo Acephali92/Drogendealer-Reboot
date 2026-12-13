@@ -198,6 +198,49 @@ export const toTicker = (e: C.TickerEventDto): UI.TickerEvent => ({
   createdAt: e.createdAt,
 });
 
+/** Externe Links nur über https, damit aus Daten nie ein javascript:- oder data:-Link wird. */
+export function safeHttpsUrl(u: unknown): string | null {
+  if (typeof u !== 'string') return null;
+  try {
+    return new URL(u).protocol === 'https:' ? u : null;
+  } catch {
+    return null;
+  }
+}
+
+const toFactSource = (s: C.FactSourceDto): UI.FactSource => ({
+  attribution: s.attribution,
+  license: s.license,
+  licenseName: typeof s.licenseName === 'string' && s.licenseName.trim() ? s.licenseName : null,
+  licenseUrl: safeHttpsUrl(s.licenseUrl),
+  url: safeHttpsUrl(s.url),
+  retrieved: s.retrieved,
+});
+
+const finiteOrNull = (v: unknown): number | null => {
+  const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : null;
+};
+
+export function toCityFacts(d: C.CityFactsDto): UI.CityFacts {
+  const { population: p, bigMac: b } = d.facts;
+  const price = b ? finiteOrNull(b.dollarPrice) : null;
+  return {
+    population: p && Number.isFinite(p.value) ? { ...p, source: toFactSource(p.source) } : null,
+    bigMac:
+      b && price !== null
+        ? {
+            dollarPrice: price,
+            eurValuation: finiteOrNull(b.eurRawValuation),
+            euroArea: b.indexEntity === 'Euro area',
+            indexEntity: b.indexEntity,
+            date: b.date,
+            source: toFactSource(b.source),
+          }
+        : null,
+  };
+}
+
 export const toTransaction = (t: C.MoneyTransactionDto): UI.MoneyTransaction => ({
   id: t.id,
   account: t.account,

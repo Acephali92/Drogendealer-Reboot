@@ -354,3 +354,23 @@ describe('Mock-Engine (Vertragsformat)', () => {
     expect(r.loanRepayment).toBe(q.loanRepayment);
   });
 });
+
+describe('Mock-Engine: reale Daten (T-128)', () => {
+  it('liefert Fakten im Vertragsformat aus data/real-world', () => {
+    const r = E.cityFacts('berlin');
+    expect(r.city).toBe('berlin');
+    expect(r.facts.population).toMatchObject({ year: expect.any(Number), label: 'Berlin' });
+    expect(r.facts.population!.value).toBeGreaterThan(1_000_000);
+    expect(r.facts.bigMac).toMatchObject({
+      indexEntity: 'Euro area',
+      dollarPrice: expect.stringMatching(/^\d+\.\d\d$/),
+    });
+    expect(r.facts.bigMac!.source.licenseUrl).toMatch(/^https:\/\//);
+  });
+
+  it('meldet unbekannte Städte mit 404', () => {
+    expect(() => E.cityFacts('atlantis')).toThrow(
+      expect.objectContaining({ status: 404, code: 'CITY_NOT_FOUND' }),
+    );
+  });
+});

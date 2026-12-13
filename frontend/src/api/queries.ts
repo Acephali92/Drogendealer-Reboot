@@ -22,6 +22,7 @@ export const qk = {
   online: ['online'] as const,
   cities: ['cities'] as const,
   city: (slug: string) => ['cities', slug] as const,
+  facts: (slug: string) => ['facts', slug] as const,
   market: (slug: string) => ['market', slug] as const,
   overview: ['market', 'overview'] as const,
   ticker: ['ticker'] as const,
@@ -59,6 +60,16 @@ export const useCities = () =>
 
 export function useCity(slug: string | undefined) {
   return useQuery({ queryKey: qk.city(slug ?? ''), queryFn: () => worldApi.city(slug!), enabled: !!slug });
+}
+
+/** Reale Daten (T-128): ändern sich selten, Fehler bleiben still (reine Zusatzinfo). */
+export function useCityFacts(slug: string | undefined) {
+  return useQuery({
+    queryKey: qk.facts(slug ?? ''),
+    queryFn: () => worldApi.facts(slug!),
+    enabled: !!slug,
+    staleTime: 60 * 60_000,
+  });
 }
 
 export function useMarket(slug: string | undefined) {

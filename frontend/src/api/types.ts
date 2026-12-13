@@ -333,5 +333,29 @@ export type {
   LoanSharkDto as LoanShark,
 } from './contract';
 
+/* Reale Daten (T-128) */
+export interface FactSource {
+  attribution: string;
+  license: string;
+  licenseName: string | null;
+  /** Nur gesetzt, wenn es ein https-Link ist */
+  licenseUrl: string | null;
+  url: string | null;
+  retrieved: string;
+}
+export interface CityFacts {
+  population: { value: number; year: number; label: string; source: FactSource } | null;
+  bigMac: {
+    dollarPrice: number;
+    /** Anteil, z. B. -0.23; null, wenn der Wert fehlt oder unlesbar ist */
+    eurValuation: number | null;
+    /** Wert gilt für den ganzen Euroraum */
+    euroArea: boolean;
+    indexEntity: string;
+    date: string;
+    source: FactSource;
+  } | null;
+}
+
 /* Handel (T-106): Vorschau entspricht dem Vertrag 1:1 */
 export type { QuoteDto as Quote, TradeLimitDto as TradeLimit } from './contract';
