@@ -211,6 +211,167 @@ supply_mult = 1.0
 demand_mult = 1.8
 
 # -----------------------------------------------------------------------------
+# Kalender-Events (T-129, ADR-025): echte Großevents, jährlich wiederkehrend (F-CTY-04)
+# anchor = "fixed": from/to als "MM-DD", inklusive; to < from heißt über den Jahreswechsel.
+# anchor = "easter": from/to als ganze Tage Versatz zum Ostersonntag (Gauß/Meeus).
+# Datum eines Ticks = Kalenderdatum in Europe/Berlin zum Tick-Beginn.
+# demand: Faktor auf M_d (Agent 5); police: π_eff = min(1, π · police) (Agent 2).
+# Termine sind Näherungen des realen Kalenders; nur öffentliche Feste, keine Marken (ADR-025).
+# -----------------------------------------------------------------------------
+[calendar_events.silvester_berlin]
+name = "Silvester am Brandenburger Tor"
+city = "berlin"
+anchor = "fixed"
+from = "12-30"
+to = "01-01"
+demand = { kokain = 1.4, ecstasy = 1.5, speed = 1.3 }
+police = 1.4
+
+[calendar_events.karneval_der_kulturen]
+name = "Karneval der Kulturen"
+city = "berlin"
+anchor = "easter"
+from = 48
+to = 50                        # Pfingstsamstag bis Pfingstmontag
+demand = { gras = 1.3, ecstasy = 1.3 }
+police = 1.2
+
+[calendar_events.hafengeburtstag]
+name = "Hafengeburtstag"
+city = "hamburg"
+anchor = "fixed"
+from = "05-08"
+to = "05-10"
+demand = { kokain = 1.2, gras = 1.2 }
+police = 1.2
+
+[calendar_events.oktoberfest]
+name = "Oktoberfest"
+city = "muenchen"
+anchor = "fixed"
+from = "09-20"
+to = "10-05"
+demand = { kokain = 1.3, speed = 1.2, gras = 1.2 }
+police = 1.3                      # π_eff = min(1; 0,8 · 1,3) = 1,0
+
+[calendar_events.karneval_koeln]
+name = "Straßenkarneval"
+city = "koeln"
+anchor = "easter"
+from = -52
+to = -47                        # Weiberfastnacht bis Fastnachtsdienstag
+demand = { kokain = 1.3, speed = 1.3, gras = 1.3 }
+police = 1.3
+
+[calendar_events.museumsuferfest]
+name = "Museumsuferfest"
+city = "frankfurt"
+anchor = "fixed"
+from = "08-22"
+to = "08-24"
+demand = { gras = 1.2 }
+police = 1.1
+
+[calendar_events.stadtfest_leipzig]
+name = "Leipziger Stadtfest"
+city = "leipzig"
+anchor = "fixed"
+from = "06-05"
+to = "06-07"
+demand = { gras = 1.2 }
+police = 1.1
+
+[calendar_events.koningsdag]
+name = "Koningsdag"
+city = "amsterdam"
+anchor = "fixed"
+from = "04-26"
+to = "04-27"
+demand = { ecstasy = 1.5, gras = 1.3 }
+police = 1.2
+
+[calendar_events.zomercarnaval]
+name = "Zomercarnaval"
+city = "rotterdam"
+anchor = "fixed"
+from = "07-24"
+to = "07-26"
+demand = { gras = 1.2, ecstasy = 1.2 }
+police = 1.1
+
+[calendar_events.modewoche_mailand]
+name = "Modewoche"
+city = "mailand"
+anchor = "fixed"
+from = "09-23"
+to = "09-29"
+demand = { kokain = 1.4 }
+police = 1.2
+
+[calendar_events.fete_de_la_musique]
+name = "Fête de la Musique"
+city = "paris"
+anchor = "fixed"
+from = "06-21"
+to = "06-21"
+demand = { gras = 1.4, ecstasy = 1.3 }
+police = 1.3
+
+[calendar_events.donauinselfest]
+name = "Donauinselfest"
+city = "wien"
+anchor = "fixed"
+from = "06-20"
+to = "06-22"
+demand = { gras = 1.3, ecstasy = 1.3 }
+police = 1.2
+
+[calendar_events.la_merce]
+name = "La Mercè"
+city = "barcelona"
+anchor = "fixed"
+from = "09-20"
+to = "09-24"
+demand = { ecstasy = 1.3, gras = 1.2 }
+police = 1.1
+
+[calendar_events.pride_antwerpen]
+name = "Pride"
+city = "antwerpen"
+anchor = "fixed"
+from = "08-06"
+to = "08-10"
+demand = { ecstasy = 1.4, kokain = 1.2 }
+police = 1.1
+
+[calendar_events.silvester_prag]
+name = "Silvester"
+city = "prag"
+anchor = "fixed"
+from = "12-30"
+to = "01-01"
+demand = { ecstasy = 1.4, speed = 1.3 }
+police = 1.2
+
+[calendar_events.santo_antonio]
+name = "Santo António"
+city = "lissabon"
+anchor = "fixed"
+from = "06-12"
+to = "06-13"
+demand = { gras = 1.2 }
+police = 1.1
+
+[calendar_events.pride_kopenhagen]
+name = "Pride"
+city = "kopenhagen"
+anchor = "fixed"
+from = "08-12"
+to = "08-17"
+demand = { ecstasy = 1.4, kokain = 1.2 }
+police = 1.2
+
+# -----------------------------------------------------------------------------
 # Städte (Erde)
 # Anzeigenamen (name) sind echte Bezeichnungen (ADR-025); die Schlüssel bleiben technisch stabil (ADR-021).
 # supply/demand: Multiplikatoren m_s / m_d je Ware, fehlend = 1.0 für Erdwaren.
