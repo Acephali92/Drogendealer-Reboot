@@ -162,6 +162,18 @@ Was dabei passiert (ADR-017, Details in `docs/database/DATA_MODEL.md` §5):
     - `date` (Stand des Index) ist ein ISO-Datum `YYYY-MM-DD`.
   - Ohne Daten ist das jeweilige Feld `null` (Block ausblenden), für Weltraumorte immer.
   - Ausgegeben werden nur Schlüssel aus `parameters.toml`. Unbekannter Slug: `404 CITY_NOT_FOUND`.
+- **GET `/calendar-events?days&city`** (neu mit T-131, additiv): echte Großevents (F-CTY-04), die heute aktiv sind oder in den nächsten `days` Tagen beginnen. Antwort:
+  ```
+  { today, events: [{ key, name, city: { id, slug, name }, from, to, active, demandGoods, morePolice }] }
+  ```
+  - `today` ist das Kalenderdatum des aktuellen Ticks in Europe/Berlin (ISO `YYYY-MM-DD`), also auch beim Zeitraffer der Spieltag.
+  - `from` und `to` sind konkrete ISO-Daten, beide inklusiv. Osterversatz und Jahreswechsel sind aufgelöst. Ein Event über Silvester hat z. B. `from: "2026-12-30", to: "2027-01-01"` und ist am 01.01. noch `active`.
+  - `demandGoods`: Slugs der Waren, nach denen während des Events mehr gefragt ist (Faktor > 1). Die Reihenfolge ist ohne Bedeutung; Anzeigenamen kommen aus dem Warenkatalog.
+  - `morePolice`: `true`, wenn das Event mehr Polizei bringt.
+  - **Keine Faktoren und kein π_eff in der API** (Anzeige-Regel von Agent 2, F-CTY-04): Die Wirkung ist nur qualitativ sichtbar. Spürbar ist sie über Preise (`/market/quote`) und das Kontrollrisiko (`/travel/quote`).
+  - `days`: 1–366, Standard 30. Mit `city=<slug>` kommen nur die Events dieses Ortes; ein unbekannter Slug ergibt `404 CITY_NOT_FOUND`, ein Ort ohne Events eine leere Liste.
+  - Sortierung: aktive Events zuerst, dann nach `from`, dann nach `key`.
+  - Jeder Eintrag ist eine konkrete Ausgabe eines Events. Bei großem `days` kann dasselbe `key` zweimal vorkommen: die laufende Ausgabe und die nächste im Folgejahr (z. B. Silvester am 01.01. mit `days=366`).
 - **GET `/market/overview`**: Antwort `{ commodities: [{ commodity, lowestPrice: { city, referencePrice }, highestPrice: { city, referencePrice } }] }`.
 - **GET `/world/clock`** (neu mit T-104, additiv): Antwort `{ tick, lastProcessedTick, tickStartedAt, nextTickAt, tickMinutes }`.
   - `tick` ist der Tick der Weltuhr (vor dem Weltbeginn `null`), `lastProcessedTick` der zuletzt verarbeitete Tick oder `null`.
@@ -202,6 +214,7 @@ Was dabei passiert (ADR-017, Details in `docs/database/DATA_MODEL.md` §5):
     - `bribePaid` ist immer ein Cent-String, `"0"` ohne Bestechung (nie `null`).
     - `confiscated` ist `{ cash, goods }` oder `null`; Format wie bei `POST /travel/control`.
 - **GET `/ticker?limit`**: Antwort `{ events: [{ id, type, message, data, createdAt }] }`. Standard sind 50 Einträge, höchstens 100. Die neuesten kommen zuerst.
+  - Typ `CALENDAR_EVENT_STARTED` (T-131): einmal pro Großevent am ersten Tick seines ersten Tages, z. B. `message: "Oktoberfest in München hat begonnen."`. `data`: `{ key, city, from, to }` (`city` ist der Slug, Daten wie bei `/calendar-events`). `createdAt` ist der Beginn dieses Ticks.
 
 ## Handel (T-106)
 

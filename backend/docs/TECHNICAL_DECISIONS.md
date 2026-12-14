@@ -410,3 +410,20 @@
   - Neue Datensätze (z. B. EUDA, sobald die Lizenz belegt ist) brauchen ein eigenes Schema im Modul und eine Vertragsänderung.
   - Bei einem Container-Deployment muss `data/real-world/` mitkopiert werden, wie `parameters.toml`.
   - Die Backend-CI läuft auch bei Änderungen an `data/real-world/**`. Eine fehlerhafte Datendatei fällt so schon im PR auf, nicht erst beim Serverstart.
+
+## TD-031 – Kalender-Events: Wirkung ohne gespeicherten Zustand (T-131)
+
+- **Kontext:** F-CTY-04 (T-129) bringt 17 echte Großevents mit festen oder an Ostern gebundenen Terminen. Solange ein Event läuft, steigen in seiner Stadt die Nachfrage einzelner Waren (M_d) und die Polizeipräsenz (π_eff = min(1, π · ∏ police)). Maßgeblich ist das Datum in Europe/Berlin zum Tick-Beginn. Die Simulation (Agent 5) rechnet dasselbe in `sim/src/model/calendar.ts`.
+- **Entscheidung:**
+  - Reines Domain-Modul `src/domain/calendar.ts`, 1:1 aus verify.py: `easterSunday`, `berlinDate`/`tickDate`, `calendarActive`, `calendarEffects`, `policeEff`, dazu konkrete Termine für die Anzeige (`occurrenceInYear`, `upcomingOccurrences`, `startedCalendarEvents`). Die Simulation kann es importieren (ADR-012).
+  - Faktoren gleichzeitiger Events werden in TOML-Reihenfolge ab 1 multipliziert, wie verify.py und die Simulation. Float-Multiplikation ist nicht assoziativ; ein künstlicher Golden-Fall mit drei überlappenden Events nagelt die Reihenfolge fest.
+  - Das Datum kommt aus `Intl.DateTimeFormat` mit `Europe/Berlin`, also aus der Zeitzonendatenbank von Node, inklusive Sommerzeit. Eine eigene Sommerzeitregel gibt es nicht.
+  - **Kein gespeicherter Zustand, keine Migration.** Die Wirkung hängt nur vom Datum des Ticks ab:
+    - Handel (`trade.service`): `M_d = (Marktereignis.demand_mult ?? 1) · ∏ f_{e,g}` des aktuellen Ticks, in Kurs-Vorschau und Order. Reihenfolge wie in der Simulation (erst Ereignis, dann Kalender). Das Journal der Order (`MarketStateChange` TRADE) trägt `calendar_demand`, solange der Faktor ≠ 1 ist, damit sich der Preis nachrechnen lässt. M_d wirkt nur auf den Preis (S_ref), nicht auf den Tick-Zustand der Märkte; P* (F-ECO-07, Anzeige) bleibt ohne Kalender.
+    - Kontrollen: `controlProbability` hat einen optionalen, additiven Parameter `policeOf(cid)`. `travel.service` übergibt π_eff des aktuellen Ticks bei Vorschau und Abfahrt. Das Ergebnis (`pSeg`, `policeAvg`) wird wie bisher bei der Abfahrt in `Travel` gespeichert; damit gilt der Abfahrts-Tick auch für die Bestechung. Die Begrenzung auf 1 gilt je Stadt vor der Mittelung (wie in der Simulation).
+  - Ticker: Im Tick-Schritt 1 schreibt `calendarStep` für jedes Event, das an Tick t aktiv ist und an Tick t−1 nicht, einen `TickerEvent` vom Typ `CALENDAR_EVENT_STARTED`. Die ID `calendar-<key>-<Startdatum>` und `createMany` mit `skipDuplicates` verhindern Doppelmeldungen, auch beim Aufholen.
+  - `GET /calendar-events` zeigt aktive und kommende Events. Die Wirkung erscheint nur qualitativ (`demandGoods`, `morePolice`), ohne Faktoren und ohne π_eff (Anzeige-Regel von Agent 2).
+- **Konsequenzen:**
+  - Die Dev-Welt beginnt am 01.01.2026 und damit mitten in „Silvester am Brandenburger Tor“. Tests rechnen ihre Erwartungen deshalb mit π_eff des Ticks, nicht mit π.
+  - Heat-Zerfall (F-CTY-01) und Razzien (F-RE-05) nutzen π_eff, sobald es sie gibt: `policeEff` ist dafür vorbereitet (Heat-Zerfall T-133, Razzien T-501).
+  - Ändert sich die Sommerzeitregel, folgt das Datum automatisch der Zeitzonendatenbank der Node-Version.

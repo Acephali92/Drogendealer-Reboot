@@ -16,6 +16,9 @@
 import { randomUUID } from 'node:crypto';
 import type { ControlOutcome, Prisma, PrismaClient, TravelMode } from '@prisma/client';
 import {
+  calendarEffects,
+  policeEff,
+  tickDate,
   bribeEntity,
   bust,
   carryCapacity,
@@ -86,6 +89,14 @@ interface TripPlanInput {
   readonly volume: number;
   readonly startHeat: number;
   readonly lSchmuggel: number;
+  /** π_eff per city at the departure tick (F-CTY-04). */
+  readonly police: (cid: string) => number;
+}
+
+/** π_eff of every city on the date of `tick` (F-CTY-04: calendar events raise police presence). */
+function policeAt(params: GameParameters, world: WorldRuntime, tick: number): (cid: string) => number {
+  const effects = calendarEffects(params, tickDate(world.clock, tick));
+  return (cid) => policeEff(params, cid, effects);
 }
 
 /** Everything about a trip that follows from the rules, without randomness. */
@@ -95,7 +106,16 @@ function tripTerms(params: GameParameters, i: TripPlanInput) {
   const vehicle = i.mode === 'VEHICLE' ? i.vehicle : null;
   const { ticks, cost } = tripCost(params, d, vehicle, i.from);
   const hide = vehicle === null ? 0 : params.vehicles[vehicle]!.hide;
-  const control = controlProbability(params, i.from, i.to, i.cargo, i.startHeat, hide, i.lSchmuggel);
+  const control = controlProbability(
+    params,
+    i.from,
+    i.to,
+    i.cargo,
+    i.startHeat,
+    hide,
+    i.lSchmuggel,
+    i.police,
+  );
   const capacity = carryCapacity(params, vehicle);
   return { d, ticks, cost, hide, control, capacity, fits: i.volume <= capacity };
 }
@@ -134,6 +154,7 @@ export async function quoteTravel(
     volume,
     startHeat,
     lSchmuggel: level(params, xp),
+    police: policeAt(params, world, tick),
   };
   const modes: TravelMode[] = vehicle ? ['TRAIN', 'VEHICLE'] : ['TRAIN'];
   const options = modes.map((mode) => {
@@ -195,6 +216,7 @@ export async function depart(
     volume,
     startHeat,
     lSchmuggel,
+    police: policeAt(params, world, tick),
   });
   if (!t.fits)
     throw new AppError(422, 'CARGO_TOO_LARGE', 'Your cargo does not fit', {
