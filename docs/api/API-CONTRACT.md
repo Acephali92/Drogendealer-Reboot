@@ -173,6 +173,7 @@ Was dabei passiert (ADR-017, Details in `docs/database/DATA_MODEL.md` §5):
   - **Keine Faktoren und kein π_eff in der API** (Anzeige-Regel von Agent 2, F-CTY-04): Die Wirkung ist nur qualitativ sichtbar. Spürbar ist sie über Preise (`/market/quote`) und das Kontrollrisiko (`/travel/quote`).
   - `days`: 1–366, Standard 30. Mit `city=<slug>` kommen nur die Events dieses Ortes; ein unbekannter Slug ergibt `404 CITY_NOT_FOUND`, ein Ort ohne Events eine leere Liste.
   - Sortierung: aktive Events zuerst, dann nach `from`, dann nach `key`.
+  - Jeder Eintrag ist eine konkrete Ausgabe eines Events. Bei großem `days` kann dasselbe `key` zweimal vorkommen: die laufende Ausgabe und die nächste im Folgejahr (z. B. Silvester am 01.01. mit `days=366`).
 - **GET `/market/overview`**: Antwort `{ commodities: [{ commodity, lowestPrice: { city, referencePrice }, highestPrice: { city, referencePrice } }] }`.
 - **GET `/world/clock`** (neu mit T-104, additiv): Antwort `{ tick, lastProcessedTick, tickStartedAt, nextTickAt, tickMinutes }`.
   - `tick` ist der Tick der Weltuhr (vor dem Weltbeginn `null`), `lastProcessedTick` der zuletzt verarbeitete Tick oder `null`.
