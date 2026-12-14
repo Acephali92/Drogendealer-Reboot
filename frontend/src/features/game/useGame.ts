@@ -50,6 +50,9 @@ export function useArrivalRefresh() {
         qc.invalidateQueries({ queryKey: qk.notifications }),
         qc.invalidateQueries({ queryKey: qk.ticker }),
         qc.invalidateQueries({ queryKey: ['cities'] }),
+        // F-ML-11: nach der Ankunft (ggf. mit Beschlagnahme) Schuldenfalle-Daten neu laden
+        qc.invalidateQueries({ queryKey: qk.loanShark }),
+        qc.invalidateQueries({ queryKey: qk.inventory }),
       ]);
       if (cityName) toast.success(t('travel.arrived', { city: cityName }));
     },

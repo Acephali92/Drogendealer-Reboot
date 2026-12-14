@@ -143,6 +143,8 @@ export function useTrade() {
       void qc.invalidateQueries({ queryKey: ['market'] });
       void qc.invalidateQueries({ queryKey: ['rankings'] });
       void qc.invalidateQueries({ queryKey: qk.transactions });
+      // F-ML-11: Tilgung und Vermögen ändern die Schuldenfalle-Bedingung
+      void qc.invalidateQueries({ queryKey: qk.loanShark });
     },
   });
 }
@@ -294,6 +296,7 @@ export function useTakeLoan() {
       void qc.invalidateQueries({ queryKey: qk.me });
       void qc.invalidateQueries({ queryKey: qk.transactions });
       void qc.invalidateQueries({ queryKey: qk.laundering });
+      void qc.invalidateQueries({ queryKey: qk.inventory });
     },
   });
 }
@@ -333,6 +336,7 @@ export function useTravelControl() {
       void qc.invalidateQueries({ queryKey: qk.inventory });
       void qc.invalidateQueries({ queryKey: qk.transactions });
       void qc.invalidateQueries({ queryKey: qk.notifications });
+      void qc.invalidateQueries({ queryKey: qk.loanShark });
     },
   });
 }

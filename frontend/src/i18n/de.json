@@ -535,9 +535,9 @@
   },
   "debtHint": {
     "label": "Hinweis",
-    "textA": "[Entwurf A] Pleite, kein Stoff und {{kredithai}} wartet noch auf sein Geld? Manchmal ist ein Neuanfang die beste Strategie: Konto löschen, neu registrieren.",
-    "textB": "[Entwurf B] {{kredithai}} hat Geduld, deine Taschen sind leer. Wer neu anfangen will: Konto löschen und frisch registrieren.",
+    "textA": "{{kredithai}} schaut schon etwas schief, und in deinen Taschen weht nur noch der Wind. Manchmal ist ein Neuanfang die eleganteste Geschäftsidee: Konto löschen und unter neuem Namen frisch durchstarten.",
+    "textB": "Kein Geld, keine Ware, aber Schulden – die Straße hat dir eine Lektion erteilt. Du kannst weitermachen und auf bessere Zeiten hoffen, oder ganz von vorn anfangen: Konto löschen, neu registrieren.",
     "toAccount": "Zum Konto",
-    "close": "Hinweis schließen"
+    "close": "Schließen"
   }
 }

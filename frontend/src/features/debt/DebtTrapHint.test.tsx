@@ -30,14 +30,25 @@ describe('DebtTrapHint', () => {
     state.inTrap = true;
   });
 
-  it('zeigt den Hinweis mit Namen des Kredithais, Link zum Konto und lässt sich schließen', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('zeigt Variante A mit Namen des Kredithais, Link zum Konto und lässt sich schließen', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.1);
     view();
     const note = screen.getByRole('complementary', { name: 'Hinweis' });
-    expect(note).toHaveTextContent('Kredithai Kalle');
+    expect(note).toHaveTextContent('Kredithai Kalle schaut schon etwas schief');
     expect(screen.getByRole('link', { name: 'Zum Konto' })).toHaveAttribute('href', '/konto#konto-loeschen');
-    fireEvent.click(screen.getByRole('button', { name: 'Hinweis schließen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Schließen' }));
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
     expect(localStorage.getItem('dd-debt-hint:p1')).not.toBeNull();
+  });
+
+  it('zeigt Variante B', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.9);
+    view();
+    expect(screen.getByRole('complementary', { name: 'Hinweis' })).toHaveTextContent(
+      'Kein Geld, keine Ware, aber Schulden',
+    );
   });
 
   it('zeigt ihn innerhalb von 7 Tagen nicht erneut', () => {
