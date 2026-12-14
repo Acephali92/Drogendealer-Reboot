@@ -202,6 +202,45 @@ $K = \text{amount} \cdot \text{repay\_factor}$, getilgt automatisch aus jedem Ve
 
 Ein neuer Kredit ist erst nach vollständiger Tilgung möglich. Bei Kontolöschung verfällt der Rest (ADR-017).
 
+**F-ML-11 – Hinweis bei Schuldenfalle (T-130, B-14)**
+
+Wer nach dem Notkredit erneut alles verliert, steckt fest (Schuldenfalle B-14). Dafür gibt es **keine eigene
+Spielmechanik und keine Neustart-Funktion** (PO 2026-12-12), nur einen dezenten Hinweis auf den Neuanfang über
+Kontolöschung und Neuregistrierung (ADR-017). Ein Spieler steckt in der Schuldenfalle, wenn **alle** Punkte gelten:
+
+```math
+\text{Falle} = \text{Kredit offen} \;\land\; (B + W) < \text{max\_assets} \;\land\; \sum q_i = 0 \;\land\; \text{Status} = \text{IDLE}
+```
+
+| Bedingung | Bedeutung | API-Feld (ohne neues Feld, geprüft von Agent 3) |
+|---|---|---|
+| Kredit offen | kein neuer Notkredit möglich | `GET /loan-shark` → `openLoan != null` |
+| $(B + W) <$ `loan_shark.max_assets` = 200 € | kein Geld für einen Handel; dieselbe Schwelle wie beim Kredithai | `GET /loan-shark` → `conditions.assets.ok` |
+| keine Ware | nichts mehr zu verkaufen (Verderb ist bereits eingerechnet) | `GET /inventory` → `items` leer |
+| in einer Stadt | nicht auf Reise, nicht in einer offenen Kontrolle | `GET /loan-shark` → `conditions.inCity.ok` |
+
+Fahrzeuge zählen nicht mit, weil sie sich noch nicht verkaufen lassen (T-204). Kommt der Verkauf, kann Agent 3 ein
+serverseitiges Feld `debtTrap` ergänzen, damit die Regel an einer Stelle liegt.
+
+**Anzeige (nur Oberfläche):**
+
+- Der Hinweis erscheint beim Übergang „nicht in der Falle“ → „in der Falle“, sofern der letzte Hinweis mindestens
+  7 Tage zurückliegt. Er ist wegklickbar, kein Banner, kein Druck. Der Zeitpunkt wird nur lokal im Browser gemerkt.
+- Nach Handel, Kredit und Ankunft die Abfragen `/loan-shark` und `/inventory` neu laden, sonst erscheint der Hinweis
+  verspätet.
+- Bei jedem Erscheinen wird zufällig eine der beiden Varianten gewählt (PO-Freigabe 2026-12-13). `{kredithai}` ist
+  `name` aus `GET /loan-shark`, nie fest eingetragen:
+
+> **A:** „{kredithai} schaut schon etwas schief, und in deinen Taschen weht nur noch der Wind. Manchmal ist ein
+> Neuanfang die eleganteste Geschäftsidee: Konto löschen und unter neuem Namen frisch durchstarten.“
+>
+> **B:** „Kein Geld, keine Ware, aber Schulden – die Straße hat dir eine Lektion erteilt. Du kannst weitermachen und
+> auf bessere Zeiten hoffen, oder ganz von vorn anfangen: Konto löschen, neu registrieren.“
+
+Was der Neuanfang bewirkt: E-Mail und Benutzername werden bei der Löschung frei, die offene Schuld bleibt beim
+pseudonymisierten Spieler, das neue Konto startet schuldenfrei mit `player.start_cash_black`. Der höhere Anteil der
+vorsichtigen Spieler in der Schuldenfalle mit 16 Städten (3,2 → 7,7 %, Agent 5) bleibt so (PO 2026-12-13).
+
 ## 5. Ablauf pro Tick
 
 ```text
@@ -225,6 +264,7 @@ Der Spieler stellt pro Betrieb einen Betrag pro Tick ein; die UI zeigt Gebühr u
 - Geschlossene Betriebe waschen nicht; das Journal wird nach der Beschlagnahme geleert.
 - Negatives Weißgeld (Schuld) sperrt Käufe mit Weißgeld, bis die Schuld getilgt ist.
 - Gewaschenes Geld zählt nicht als Clan-Steuerbasis (nur Umsatz und Verkaufserlöse).
+- Hinweis bei Schuldenfalle (F-ML-11): reiner Text, keine Spielwirkung; Fahrzeuge zählen erst mit dem Verkauf (T-204).
 
 ## 7. Beispielrechnungen
 
@@ -294,6 +334,16 @@ $p = 0{,}002$ pro Tag → über ein Jahr $1 - 0{,}998^{365} =$ **0,5184**. Hat e
 
 Auszahlung **200 000 ct**. Erster Verkauf über 1 000 €: Tilgung **50 000 ct**, an den Spieler **50 000 ct**,
 Rest **150 000 ct**.
+
+**EX-ML-09 – Hinweis bei Schuldenfalle**
+
+| Lage (Kredit offen) | Falle |
+|---|---|
+| 150 € Bargeld, keine Ware, in der Stadt | **True** |
+| wie oben, aber 5 Einheiten Cannabis | **False** |
+| wie oben ohne Ware, aber auf Reise | **False** |
+| 150 € Bargeld + 50 € Konto (= 200 €), keine Ware | **False** |
+| kein offener Kredit, 0 €, keine Ware | **False** (dann hilft der Kredithai, F-ML-10) |
 
 ## 8. Balancing-Ziele & Exploit-Analyse
 

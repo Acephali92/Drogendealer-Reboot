@@ -213,6 +213,13 @@
       "repay": 50000,
       "to_player": 50000
     },
+    "EX-ML-09": {
+      "at_threshold": false,
+      "no_loan": false,
+      "trap": true,
+      "traveling": false,
+      "with_goods": false
+    },
     "EX-NPC-01": {
       "P_mue_k0": 15413.63,
       "P_mue_k1": 12619.48,
@@ -56558,6 +56565,6 @@
   ],
   "sources": {
     "parameters.toml": "12f23594d9d70e33950759dc920f0ac1558ede8083f32a960141d5c90e1b51b6",
-    "verify.py": "8dffcce8b0521dbebee462bcd9d63b23ff0f017f50eff880b2b215f9da4e7bf9"
+    "verify.py": "a93cbe9fa2f6dd84bde4a234347383516b81c37fc496fa1bf2b336b75c4f71d7"
   }
 }
