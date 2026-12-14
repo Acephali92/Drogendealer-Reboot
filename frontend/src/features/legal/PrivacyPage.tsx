@@ -65,8 +65,9 @@ export function PrivacyPage() {
             </p>
             <p>
               Steckst du im Spiel in der Schuldenfalle, zeigt das Spiel höchstens einmal pro Woche einen
-              kurzen Hinweis. Damit das klappt, merkt es sich im lokalen Speicher nur den Zeitpunkt der
-              letzten Anzeige. Dieser Eintrag verlässt deinen Browser nicht und enthält keine weiteren Daten.
+              kurzen Hinweis. Damit das klappt, speichert es im lokalen Speicher den Zeitpunkt der letzten
+              Anzeige zu deiner Spieler-ID. Dieser Eintrag verlässt deinen Browser nicht und enthält keine
+              weiteren Daten.
             </p>
           </Section>
           <Section title="6. Speicherdauer">
