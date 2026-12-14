@@ -33,7 +33,7 @@ const tradeRoutes: FastifyPluginAsync = async (app) => {
     const { slug } = slugParamSchema.parse(request.params);
     const q = quoteQuerySchema.parse(request.query);
     return serialize(
-      await quoteTrade(app.prisma, app.gameParams, request.user.pid, {
+      await quoteTrade(app.prisma, app.gameParams, app.world, request.user.pid, {
         citySlug: slug,
         commodityId: q.commodityId,
         side: q.side,
@@ -55,7 +55,7 @@ const tradeRoutes: FastifyPluginAsync = async (app) => {
       async (tx) => ({
         statusCode: 200,
         body: serialize(
-          await executeTrade(tx, app.gameParams, request.user.pid, {
+          await executeTrade(tx, app.gameParams, app.world, request.user.pid, {
             cityId: body.cityId,
             commodityId: body.commodityId,
             side: body.side,

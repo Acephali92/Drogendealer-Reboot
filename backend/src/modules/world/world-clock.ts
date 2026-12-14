@@ -7,7 +7,7 @@
  * - Tick 0 is the world creation and is never processed. Journal rows between two ticks carry the last
  *   started tick (currentTick).
  * - Steps of a tick follow the order of the game design README §4. Implemented so far: 1 events and
- *   2 markets (economy.md §5), 3 travel (T-202). NPC flows, businesses, laundering, clans and player state follow
+ *   2 markets (economy.md §5), 3 travel (T-202), calendar event messages (F-CTY-04, T-131) in step 1. NPC flows, businesses, laundering, clans and player state follow
  *   with their tasks and hook in here in that order.
  */
 import { createHash, randomUUID } from 'node:crypto';
@@ -16,11 +16,14 @@ import type { FastifyBaseLogger } from 'fastify';
 import {
   createTickClock,
   dueTicks,
+  isoDate,
   markets,
   marketTickSteps,
   msUntilNextTick,
+  startedCalendarEvents,
   targetStock,
   tickAt,
+  tickStartMs,
   type GameParameters,
   type TickClock,
 } from '../../domain/index.js';
@@ -188,6 +191,9 @@ export async function processTick(
       if (started === 0) return false;
       await setJournalContext(tx, { tick, actor: { type: 'SYSTEM' }, correlationId: randomUUID() });
 
+      // Step 1: calendar events (F-CTY-04, T-131) – ticker message when an event starts. Their effects
+      // need no state: trade and travel read them from the date of the tick.
+      await calendarStep(tx, params, world, tick);
       // Steps 1 and 2: market events (F-ECO-09) and markets (F-ECO-04/05/06).
       await tickMarkets(tx, params, world, tick);
       // Step 3: travel – controls past their decision window and arrivals (F-TRV-04/06, T-202).
@@ -200,6 +206,39 @@ export async function processTick(
     },
     { timeout: 60_000, maxWait: 10_000 },
   );
+}
+
+/** Ticker type of a calendar event that starts with this tick (API-CONTRACT). */
+export const CALENDAR_EVENT_STARTED = 'CALENDAR_EVENT_STARTED';
+
+/**
+ * One ticker message per occurrence of a calendar event, on the first tick of its first day. The id
+ * is derived from the event and its start date, so catching up or repeating a tick writes nothing twice.
+ */
+async function calendarStep(
+  tx: Prisma.TransactionClient,
+  params: GameParameters,
+  world: WorldRuntime,
+  tick: number,
+) {
+  const started = startedCalendarEvents(params, world.clock, tick);
+  if (started.length === 0) return;
+  const createdAt = new Date(tickStartMs(world.clock, tick));
+  await tx.tickerEvent.createMany({
+    data: started.map((o) => {
+      const ev = params.calendar_events![o.key]!;
+      const city = params.city[ev.city]!;
+      const from = isoDate(o.from);
+      return {
+        id: `calendar-${o.key}-${from}`,
+        type: CALENDAR_EVENT_STARTED,
+        message: `${ev.name} in ${city.name} hat begonnen.`,
+        data: { key: o.key, city: ev.city, from, to: isoDate(o.to) },
+        createdAt,
+      };
+    }),
+    skipDuplicates: true,
+  });
 }
 
 async function tickMarkets(
