@@ -13,25 +13,30 @@ import {
 } from './debtHint';
 
 /**
- * Dezente Notiz unter der Kopfleiste, bei Geld und Konto (T-130). Kein Banner:
- * Sie wird nur einmal beim Betreten des Spiels geprüft, ist wegklickbar und erscheint höchstens alle 7 Tage.
+ * Dezente Notiz unter der Kopfleiste, bei Geld und Konto (T-130, F-ML-11). Kein Banner:
+ * Sie erscheint beim Übergang „nicht in der Falle“ → „in der Falle“ (Betreten des Spiels in der Falle zählt
+ * als Übergang), ist wegklickbar und erscheint höchstens alle 7 Tage.
  */
 export function DebtTrapHint() {
   const { t } = useTranslation();
-  const player = useMe().data;
+  const playerId = useMe().data?.id;
   const loanShark = useLoanShark();
   const inventory = useInventory();
-  const decided = useRef(false);
+  /** Letzter bekannter Zustand; null = noch nicht geprüft */
+  const wasInTrap = useRef<boolean | null>(null);
   const [variant, setVariant] = useState<DebtHintVariant | null>(null);
 
   useEffect(() => {
-    if (decided.current || !player || !loanShark.data || !inventory.data) return;
-    decided.current = true;
+    if (!playerId || !loanShark.data || !inventory.data) return;
+    const inTrap = isInDebtTrap(loanShark.data, inventory.data);
+    const entered = inTrap && wasInTrap.current !== true;
+    wasInTrap.current = inTrap;
+    if (!entered) return;
     const now = Date.now();
-    if (!isInDebtTrap(loanShark.data, inventory.data) || !isDue(readLastShown(player.id), now)) return;
-    writeLastShown(player.id, now);
+    if (!isDue(readLastShown(playerId), now)) return;
+    writeLastShown(playerId, now);
     setVariant(pickVariant());
-  }, [player, loanShark.data, inventory.data]);
+  }, [playerId, loanShark.data, inventory.data]);
 
   if (!variant || !loanShark.data) return null;
   const close = () => setVariant(null);

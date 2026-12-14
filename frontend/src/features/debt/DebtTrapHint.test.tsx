@@ -57,6 +57,19 @@ describe('DebtTrapHint', () => {
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
   });
 
+  it('erscheint beim Übergang in die Schuldenfalle während des Spiels (F-ML-11)', () => {
+    state.inTrap = false;
+    const { rerender } = view();
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    state.inTrap = true;
+    rerender(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <DebtTrapHint />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('complementary', { name: 'Hinweis' })).toBeInTheDocument();
+  });
+
   it('zeigt nichts ohne Schuldenfalle', () => {
     state.inTrap = false;
     view();
