@@ -97,7 +97,8 @@ n = \lceil d / d_{seg} \rceil, \qquad p_{Reise} = 1 - (1 - p_{seg})^n
 ```
 
 - $\bar\pi$ = Mittel der Polizeistärke von Start- und Zielstadt, $\Pi$ nach F-CTY-02 mit dem Heat des Spielers
-  in der **Startstadt**.
+  in der **Startstadt**. Während eines Kalender-Events gilt in der betroffenen Stadt $\pi_{eff}$ (F-CTY-04), maßgeblich
+  ist der Abfahrts-Tick.
 - $b_{Schmuggel} = \min(0{,}5;\; 0{,}025 \cdot L_{Schmuggel})$ (F-PRF-03).
 - Bei Abfahrt wird für jedes Segment $j = 1 \dots n$ mit $U(\text{seed}, t_{Abfahrt}, \texttt{trip/<id>}, j) < p_{seg}$
   gewürfelt. Es gibt **höchstens eine Kontrolle je Reise**: das erste getroffene Segment $j$, beim Tick

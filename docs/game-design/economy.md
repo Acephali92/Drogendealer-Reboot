@@ -155,6 +155,8 @@ t_{1/2} = \frac{\ln 0{,}5}{\ln(1-\lambda)}
   party) aufeinanderfolgende Intervalle der Länge $p$. Implementierungen müssen diese Reihenfolge beim Einlesen erhalten.
 - Bei Eintritt: $S \leftarrow S \cdot \text{stock\_shock}$, Restdauer $r = \text{duration}$.
 - Solange aktiv: $M_s = \text{supply\_mult}$ in F-ECO-03, $M_d = \text{demand\_mult}$ in F-ECO-01.
+- Kalender-Events (F-CTY-04) wirken unabhängig davon als zusätzlicher Faktor auf $M_d$; treffen beide zusammen, werden
+  die Faktoren multipliziert.
 - Pro Tick $r \leftarrow r - 1$; bei $r = 0$ endet das Ereignis, $S$ kehrt per F-ECO-04 zurück.
 
 ## 5. Tick-Algorithmus (pro Markt)

@@ -369,3 +369,78 @@ describe('display names on weapons, armor and crew (T-117)', () => {
     );
   });
 });
+
+describe('calendar events (T-129, F-CTY-04)', () => {
+  it('loads the real calendar with fixed and Easter-anchored events', () => {
+    const p = parseGameParameters(PARAMETERS_TOML);
+    const events = Object.values(p.calendar_events ?? {});
+    expect(events.length).toBeGreaterThan(0);
+    expect(events.some((e) => e.anchor === 'fixed')).toBe(true);
+    expect(events.some((e) => e.anchor === 'easter')).toBe(true);
+    for (const e of events) expect(p.city[e.city]).toBeDefined();
+  });
+
+  it('still loads without any calendar events (optional section)', () => {
+    const r = raw();
+    delete r.calendar_events;
+    expect(validateGameParameters(r).ok).toBe(true);
+  });
+
+  const firstFixed = (r: Raw) =>
+    Object.keys(section(r, 'calendar_events')).find(
+      (k) => section(r, 'calendar_events', k).anchor === 'fixed',
+    )!;
+  const firstEaster = (r: Raw) =>
+    Object.keys(section(r, 'calendar_events')).find(
+      (k) => section(r, 'calendar_events', k).anchor === 'easter',
+    )!;
+
+  it('rejects invalid calendar days, including 02-29', () => {
+    for (const bad of ['13-01', '02-29', '04-31', '1-05', 'xx-yy']) {
+      const paths = issuesFor((r) => (section(r, 'calendar_events', firstFixed(r)).from = bad)).map(
+        (i) => i.path,
+      );
+      expect(paths.some((path) => path.startsWith('calendar_events.') && path.endsWith('.from'))).toBe(true);
+    }
+  });
+
+  it('rejects Easter offsets out of range or in the wrong order', () => {
+    expect(
+      issuesFor((r) => (section(r, 'calendar_events', firstEaster(r)).from = 100n)).some((i) =>
+        i.path.endsWith('.from'),
+      ),
+    ).toBe(true);
+    expect(
+      issuesFor((r) => {
+        const e = section(r, 'calendar_events', firstEaster(r));
+        e.from = 5n;
+        e.to = 1n;
+      }).some((i) => i.path.endsWith('.to')),
+    ).toBe(true);
+  });
+
+  it('rejects a police factor below 1 and unknown fields', () => {
+    expect(
+      issuesFor((r) => (section(r, 'calendar_events', firstFixed(r)).police = 0.9)).length,
+    ).toBeGreaterThan(0);
+    expect(
+      issuesFor((r) => (section(r, 'calendar_events', firstFixed(r)).polize = 1.2)).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('cross-checks city and goods (earth goods only)', () => {
+    const cityIssues = issuesFor((r) => (section(r, 'calendar_events', firstFixed(r)).city = 'atlantis'));
+    expect(cityIssues.some((i) => i.message.includes('unknown city'))).toBe(true);
+    const goodIssues = issuesFor(
+      (r) => (section(r, 'calendar_events', firstFixed(r)).demand = { einhorn: 1.2 }),
+    );
+    expect(goodIssues.some((i) => i.message.includes('unknown good'))).toBe(true);
+    const spaceGood = Object.entries(parseGameParameters(PARAMETERS_TOML).goods).find(
+      ([, g]) => g.realm === 'space',
+    )![0];
+    const spaceIssues = issuesFor(
+      (r) => (section(r, 'calendar_events', firstFixed(r)).demand = { [spaceGood]: 1.2 }),
+    );
+    expect(spaceIssues.some((i) => i.message.includes('only earth goods'))).toBe(true);
+  });
+});

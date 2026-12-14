@@ -90,6 +90,32 @@
       "label": "gut",
       "v": 1.9658
     },
+    "EX-CTY-04": {
+      "M_d_kokain": 1.3,
+      "factor": 1.3,
+      "pi": 0.8,
+      "pi_eff": 1.0,
+      "pi_eff_after": 0.8
+    },
+    "EX-CTY-05": {
+      "01-01": true,
+      "01-02": false,
+      "12-29": false,
+      "12-30": true,
+      "12-31": true
+    },
+    "EX-CTY-06": {
+      "easter_2027": "2027-03-28",
+      "easter_2028": "2028-04-16",
+      "karneval_der_kulturen": [
+        "2027-05-15",
+        "2027-05-17"
+      ],
+      "karneval_koeln": [
+        "2027-02-04",
+        "2027-02-09"
+      ]
+    },
     "EX-ECO-01": {
       "P_amsterdam": 624.63,
       "P_muenchen": 1486.48,
@@ -49997,6 +50023,211 @@
         "wash_fee": 0.2
       }
     },
+    "calendar_events": {
+      "donauinselfest": {
+        "anchor": "fixed",
+        "city": "wien",
+        "demand": {
+          "ecstasy": 1.3,
+          "gras": 1.3
+        },
+        "from": "06-20",
+        "name": "Donauinselfest",
+        "police": 1.2,
+        "to": "06-22"
+      },
+      "fete_de_la_musique": {
+        "anchor": "fixed",
+        "city": "paris",
+        "demand": {
+          "ecstasy": 1.3,
+          "gras": 1.4
+        },
+        "from": "06-21",
+        "name": "Fête de la Musique",
+        "police": 1.3,
+        "to": "06-21"
+      },
+      "hafengeburtstag": {
+        "anchor": "fixed",
+        "city": "hamburg",
+        "demand": {
+          "gras": 1.2,
+          "kokain": 1.2
+        },
+        "from": "05-08",
+        "name": "Hafengeburtstag",
+        "police": 1.2,
+        "to": "05-10"
+      },
+      "karneval_der_kulturen": {
+        "anchor": "easter",
+        "city": "berlin",
+        "demand": {
+          "ecstasy": 1.3,
+          "gras": 1.3
+        },
+        "from": 48,
+        "name": "Karneval der Kulturen",
+        "police": 1.2,
+        "to": 50
+      },
+      "karneval_koeln": {
+        "anchor": "easter",
+        "city": "koeln",
+        "demand": {
+          "gras": 1.3,
+          "kokain": 1.3,
+          "speed": 1.3
+        },
+        "from": -52,
+        "name": "Straßenkarneval",
+        "police": 1.3,
+        "to": -47
+      },
+      "koningsdag": {
+        "anchor": "fixed",
+        "city": "amsterdam",
+        "demand": {
+          "ecstasy": 1.5,
+          "gras": 1.3
+        },
+        "from": "04-26",
+        "name": "Koningsdag",
+        "police": 1.2,
+        "to": "04-27"
+      },
+      "la_merce": {
+        "anchor": "fixed",
+        "city": "barcelona",
+        "demand": {
+          "ecstasy": 1.3,
+          "gras": 1.2
+        },
+        "from": "09-20",
+        "name": "La Mercè",
+        "police": 1.1,
+        "to": "09-24"
+      },
+      "modewoche_mailand": {
+        "anchor": "fixed",
+        "city": "mailand",
+        "demand": {
+          "kokain": 1.4
+        },
+        "from": "09-23",
+        "name": "Modewoche",
+        "police": 1.2,
+        "to": "09-29"
+      },
+      "museumsuferfest": {
+        "anchor": "fixed",
+        "city": "frankfurt",
+        "demand": {
+          "gras": 1.2
+        },
+        "from": "08-22",
+        "name": "Museumsuferfest",
+        "police": 1.1,
+        "to": "08-24"
+      },
+      "oktoberfest": {
+        "anchor": "fixed",
+        "city": "muenchen",
+        "demand": {
+          "gras": 1.2,
+          "kokain": 1.3,
+          "speed": 1.2
+        },
+        "from": "09-20",
+        "name": "Oktoberfest",
+        "police": 1.3,
+        "to": "10-05"
+      },
+      "pride_antwerpen": {
+        "anchor": "fixed",
+        "city": "antwerpen",
+        "demand": {
+          "ecstasy": 1.4,
+          "kokain": 1.2
+        },
+        "from": "08-06",
+        "name": "Pride",
+        "police": 1.1,
+        "to": "08-10"
+      },
+      "pride_kopenhagen": {
+        "anchor": "fixed",
+        "city": "kopenhagen",
+        "demand": {
+          "ecstasy": 1.4,
+          "kokain": 1.2
+        },
+        "from": "08-12",
+        "name": "Pride",
+        "police": 1.2,
+        "to": "08-17"
+      },
+      "santo_antonio": {
+        "anchor": "fixed",
+        "city": "lissabon",
+        "demand": {
+          "gras": 1.2
+        },
+        "from": "06-12",
+        "name": "Santo António",
+        "police": 1.1,
+        "to": "06-13"
+      },
+      "silvester_berlin": {
+        "anchor": "fixed",
+        "city": "berlin",
+        "demand": {
+          "ecstasy": 1.5,
+          "kokain": 1.4,
+          "speed": 1.3
+        },
+        "from": "12-30",
+        "name": "Silvester am Brandenburger Tor",
+        "police": 1.4,
+        "to": "01-01"
+      },
+      "silvester_prag": {
+        "anchor": "fixed",
+        "city": "prag",
+        "demand": {
+          "ecstasy": 1.4,
+          "speed": 1.3
+        },
+        "from": "12-30",
+        "name": "Silvester",
+        "police": 1.2,
+        "to": "01-01"
+      },
+      "stadtfest_leipzig": {
+        "anchor": "fixed",
+        "city": "leipzig",
+        "demand": {
+          "gras": 1.2
+        },
+        "from": "06-05",
+        "name": "Leipziger Stadtfest",
+        "police": 1.1,
+        "to": "06-07"
+      },
+      "zomercarnaval": {
+        "anchor": "fixed",
+        "city": "rotterdam",
+        "demand": {
+          "ecstasy": 1.2,
+          "gras": 1.2
+        },
+        "from": "07-24",
+        "name": "Zomercarnaval",
+        "police": 1.1,
+        "to": "07-26"
+      }
+    },
     "cities": {
       "demand_wealth_exponent": 1.0
     },
@@ -51612,7 +51843,7 @@
     }
   ],
   "sources": {
-    "parameters.toml": "45572ebb8d67e0cd77e0e3c289e91e8b9cbd21f40c47a6eeaf37e65c8a273045",
-    "verify.py": "64268053778c7dbc9a6782420a4bf00afcf2f96c654e71454ff57a6fdc60e4c5"
+    "parameters.toml": "12f23594d9d70e33950759dc920f0ac1558ede8083f32a960141d5c90e1b51b6",
+    "verify.py": "a93cbe9fa2f6dd84bde4a234347383516b81c37fc496fa1bf2b336b75c4f71d7"
   }
 }
