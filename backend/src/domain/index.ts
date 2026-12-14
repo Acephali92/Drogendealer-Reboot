@@ -14,4 +14,5 @@ export * from './trade.js';
 export * from './laundering.js';
 export * from './professions.js';
 export * from './travel.js';
+export * from './calendar.js';
 export * from './parameters/index.js';

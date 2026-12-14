@@ -82,6 +82,7 @@ export interface GoldenFormulas {
   stock_after: Array<{ S0: number; S_target: number; ticks: number; S: number }>;
   laundering: GoldenLaundering;
   travel: GoldenTravel;
+  calendar: GoldenCalendar;
   ticks: {
     seed: string;
     count: number;
@@ -172,4 +173,19 @@ export interface GoldenTravel {
   }>;
   police_pressure: Array<{ police: number; H: number; value: number }>;
   xp_schmuggel: Array<{ km: number; hv: number; xp: number }>;
+}
+
+export interface GoldenCalendarFactors {
+  date: string;
+  city: string;
+  demand: Record<string, number>;
+  police: number;
+  police_eff: number;
+}
+
+export interface GoldenCalendar {
+  easter: Array<{ year: number; date: string }>;
+  active_days: { years: [number, number]; events: Record<string, string[]> };
+  factors: GoldenCalendarFactors[];
+  synthetic: { events: Record<string, unknown>; factors: GoldenCalendarFactors[] };
 }
