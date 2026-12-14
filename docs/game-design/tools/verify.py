@@ -699,6 +699,11 @@ def papers_event(credits_lookback: int) -> dict:
             "confiscated": ceil_ct(t["papers_confiscation_rate"] * credits_lookback)}
 
 
+def debt_trap(open_loan: bool, cash_black: int, cash_white: int, goods_qty: int, idle: bool) -> bool:
+    """F-ML-11: Schuldenfalle = Kredit offen ∧ Geld < max_assets ∧ keine Ware ∧ in der Stadt (nur Hinweis, T-130)."""
+    return open_loan and cash_black + cash_white < P["loan_shark"]["max_assets"] and goods_qty == 0 and idle
+
+
 def loan_shark_eligible(vehicles: int, weapons: int, cash_black: int, cash_white: int, open_loan: bool) -> bool:
     """F-ML-10 (a): Kredithai nur, wenn ≤ 1 Fahrzeug, keine Waffe, Schwarz- + Weißgeld < Schwelle, kein offener Kredit."""
     k = P["loan_shark"]
@@ -1211,6 +1216,12 @@ def ex_ml_07():
     return {"p_day": pe["p_day"], "p_year": r(pe["p_year"]), "confiscated": pe["confiscated"]}
 
 
+def ex_ml_09():
+    return {"trap": debt_trap(True, 15_000, 0, 0, True), "with_goods": debt_trap(True, 15_000, 0, 5, True),
+            "traveling": debt_trap(True, 15_000, 0, 0, False), "at_threshold": debt_trap(True, 15_000, 5_000, 0, True),
+            "no_loan": debt_trap(False, 0, 0, 0, True)}
+
+
 def ex_ml_08():
     k = P["loan_shark"]
     a = loan_shark_repay(100_000, round_half_up(k["amount"] * k["repay_factor"]))
@@ -1334,7 +1345,7 @@ EXAMPLES = {
     "EX-CLN-01": ex_cln_01, "EX-CLN-02": ex_cln_02, "EX-CLN-03": ex_cln_03, "EX-CLN-04": ex_cln_04,
     "EX-CLN-05": ex_cln_05, "EX-CLN-06": ex_cln_06,
     "EX-ML-01": ex_ml_01, "EX-ML-02": ex_ml_02, "EX-ML-03": ex_ml_03, "EX-ML-04": ex_ml_04,
-    "EX-ML-05": ex_ml_05, "EX-ML-06": ex_ml_06, "EX-ML-07": ex_ml_07, "EX-ML-08": ex_ml_08,
+    "EX-ML-05": ex_ml_05, "EX-ML-06": ex_ml_06, "EX-ML-07": ex_ml_07, "EX-ML-08": ex_ml_08, "EX-ML-09": ex_ml_09,
     "EX-RE-01": ex_re_01, "EX-RE-02": ex_re_02, "EX-RE-03": ex_re_03, "EX-RE-04": ex_re_04,
     "EX-SPC-01": ex_spc_01, "EX-SPC-02": ex_spc_02, "EX-SPC-03": ex_spc_03, "EX-SPC-04": ex_spc_04,
     "EX-SPC-05": ex_spc_05,
@@ -1388,6 +1399,7 @@ EXPECTED: dict[str, dict] = {
     'EX-ML-06': {'L0': 'gambling', 'L2': 'gambling,strawman', 'L10': 'gambling,strawman,shell', 'L15': 'gambling,strawman,shell,foundation', 'shell_1m': 92000000, 'shell_50k': 'unter Mindestbetrag', 'foundation_5m': 475000000, 'foundation_L12': 'Level zu niedrig'},
     'EX-ML-07': {'p_day': 0.002, 'p_year': 0.5184, 'confiscated': 237500000},
     'EX-ML-08': {'eligible_ok': True, 'eligible_2_vehicles': False, 'eligible_weapon': False, 'eligible_rich': False, 'amount': 200000, 'repay': 50000, 'to_player': 50000, 'outstanding': 150000},
+    'EX-ML-09': {'trap': True, 'with_goods': False, 'traveling': False, 'at_threshold': False, 'no_loan': False},
     'EX-RE-01': {'R': 17708, 'U': 6600, 'net_day': 1599552, 'invest': 80000000, 'payback_days': 50.01},
     'EX-RE-02': {'waschsalon': 69.44, 'bar': 80.13, 'spielhalle': 74.4, 'bordell': 77.16, 'autowerkstatt': 92.59},
     'EX-RE-03': {'p_tick': 0.0004, 'p_day': 0.056},
