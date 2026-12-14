@@ -91,7 +91,7 @@ Ohne Waschnutzen gerechnet; der eigentliche Wert vieler Betriebe liegt in der Wa
 p_{Razzia} = r_{typ} \cdot \Pi(\pi, H) \text{ pro Tick}
 ```
 
-$\Pi$ nach F-CTY-02 mit dem Heat des Besitzers in der Stadt. Folgen: Strafe $\lceil 0{,}05 \cdot \text{Kaufpreis} \rceil$,
+$\Pi$ nach F-CTY-02 mit dem Heat des Besitzers in der Stadt; während eines Kalender-Events gilt $\pi_{eff}$ (F-CTY-04). Folgen: Strafe $\lceil 0{,}05 \cdot \text{Kaufpreis} \rceil$,
 Schließung 72 Ticks, bei Labor/Plantage Verlust der nicht eingesammelten Produktion.
 
 **F-RE-06 – Produktion (Labor, Plantage)**

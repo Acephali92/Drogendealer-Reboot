@@ -106,6 +106,16 @@ export function crossCheck(p: GameParameters): ParameterIssue[] {
     checkGoodRefs(`space_location.${key}.demand`, loc.demand, goods, issues);
   }
   checkDistances('distances', p.distances, Object.keys(p.city), issues);
+  for (const [key, ev] of Object.entries(p.calendar_events ?? {})) {
+    if (!Object.prototype.hasOwnProperty.call(p.city, ev.city))
+      issues.push({ path: `calendar_events.${key}.city`, message: `unknown city "${ev.city}"` });
+    checkGoodRefs(`calendar_events.${key}.demand`, ev.demand, goods, issues);
+    for (const g of Object.keys(ev.demand)) {
+      if (Object.prototype.hasOwnProperty.call(p.goods, g) && p.goods[g]!.realm !== 'earth') {
+        issues.push({ path: `calendar_events.${key}.demand.${g}`, message: 'only earth goods allowed' });
+      }
+    }
+  }
   checkDistances('space_distances', p.space_distances, Object.keys(p.space_location), issues);
 
   const fields = new Set(p.professions.fields);

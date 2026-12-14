@@ -141,6 +141,33 @@ const marketEvent = z
   })
   .strict();
 
+/** Calendar day "MM-DD" of a fixed calendar event (no 02-29, so every year has the day). */
+const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const monthDay = z
+  .string()
+  .regex(/^\d{2}-\d{2}$/, 'must be "MM-DD"')
+  .refine((s) => {
+    const [m, d] = s.split('-').map(Number) as [number, number];
+    return m >= 1 && m <= 12 && d >= 1 && d <= (DAYS_IN_MONTH[m - 1] ?? 0);
+  }, 'must be a valid calendar day (not 02-29)');
+/** Day offset to Easter Sunday for movable feasts (carnival, Pentecost). */
+const easterOffset = int.pipe(z.number().min(-70, 'must be in [-70, 70]').max(70, 'must be in [-70, 70]'));
+
+/** Real-world calendar events (T-129, F-CTY-04): demand factors (Agent 5) and police factor (Agent 2). */
+const calendarEventBase = {
+  name,
+  city: z.string().regex(KEY),
+  demand: multipliers,
+  police: real.pipe(z.number().min(1, 'must be at least 1')),
+};
+const calendarEvent = z.discriminatedUnion('anchor', [
+  z.object({ ...calendarEventBase, anchor: z.literal('fixed'), from: monthDay, to: monthDay }).strict(),
+  z
+    .object({ ...calendarEventBase, anchor: z.literal('easter'), from: easterOffset, to: easterOffset })
+    .strict()
+    .refine((e) => e.from <= e.to, { message: 'from must not be after to', path: ['to'] }),
+]);
+
 const city = z
   .object({
     name,
@@ -551,6 +578,7 @@ export const gameParametersSchema = z
     cities,
     goods: catalog(good),
     events: catalog(marketEvent),
+    calendar_events: catalog(calendarEvent).optional(),
     city: catalog(city),
     distances: distanceTable,
     travel,

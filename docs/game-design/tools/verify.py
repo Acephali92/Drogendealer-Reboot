@@ -21,6 +21,7 @@ import math
 import re
 import sys
 import tomllib
+from datetime import date, timedelta
 from pathlib import Path
 
 DOC_DIR = Path(__file__).resolve().parent.parent
@@ -296,6 +297,50 @@ def availability(S: float, S_ref: float) -> str:
     if v <= 2.0:
         return "gut"
     return "reichlich"
+
+# --- Kalender-Events (F-CTY-04, T-129) ---------------------------------------
+CAL = P.get("calendar_events", {})
+
+
+def easter_sunday(year: int) -> date:
+    """Ostersonntag (gregorianisch), anonymer Algorithmus nach Gauß/Meeus/Jones/Butcher."""
+    a, b, c = year % 19, year // 100, year % 100
+    d, e = b // 4, b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    month = (h + l - 7 * m + 114) // 31
+    day = (h + l - 7 * m + 114) % 31 + 1
+    return date(year, month, day)
+
+
+def calendar_active(ev: dict, day: date) -> bool:
+    """F-CTY-04: Ist das Event am Kalendertag `day` (Europe/Berlin zum Tick-Beginn) aktiv?"""
+    if ev["anchor"] == "fixed":
+        today = f"{day.month:02d}-{day.day:02d}"
+        lo, hi = ev["from"], ev["to"]
+        return lo <= today <= hi if lo <= hi else (today >= lo or today <= hi)
+    offset = (day - easter_sunday(day.year)).days
+    return ev["from"] <= offset <= ev["to"]
+
+
+def calendar_factors(city: str, day: date) -> tuple[dict, float]:
+    """Produkt der Nachfrage-Faktoren je Ware und der Polizei-Faktoren aller aktiven Events einer Stadt."""
+    demand, police = {}, 1.0
+    for ev in CAL.values():
+        if ev["city"] == city and calendar_active(ev, day):
+            for g, f in ev.get("demand", {}).items():
+                demand[g] = demand.get(g, 1.0) * f
+            police *= ev["police"]
+    return demand, police
+
+
+def police_eff(city: str, day: date) -> float:
+    """F-CTY-04: π_eff = min(1, π · Π police) – ersetzt π in F-CTY-01/02, F-TRV-04, F-RE-05."""
+    return min(1.0, P["city"][city]["police"] * calendar_factors(city, day)[1])
 
 
 # =============================================================================
@@ -654,6 +699,11 @@ def papers_event(credits_lookback: int) -> dict:
             "confiscated": ceil_ct(t["papers_confiscation_rate"] * credits_lookback)}
 
 
+def debt_trap(open_loan: bool, cash_black: int, cash_white: int, goods_qty: int, idle: bool) -> bool:
+    """F-ML-11: Schuldenfalle = Kredit offen ∧ Geld < max_assets ∧ keine Ware ∧ in der Stadt (nur Hinweis, T-130)."""
+    return open_loan and cash_black + cash_white < P["loan_shark"]["max_assets"] and goods_qty == 0 and idle
+
+
 def loan_shark_eligible(vehicles: int, weapons: int, cash_black: int, cash_white: int, open_loan: bool) -> bool:
     """F-ML-10 (a): Kredithai nur, wenn ≤ 1 Fahrzeug, keine Waffe, Schwarz- + Weißgeld < Schwelle, kein offener Kredit."""
     k = P["loan_shark"]
@@ -943,6 +993,26 @@ def ex_cty_03():
     return {"v": r(S / ref_stock(c, g)), "label": availability(S, ref_stock(c, g))}
 
 
+def ex_cty_04():
+    d = date(2027, 9, 25)
+    return {"pi": P["city"]["muenchen"]["police"], "factor": calendar_factors("muenchen", d)[1],
+            "pi_eff": r(police_eff("muenchen", d)), "M_d_kokain": calendar_factors("muenchen", d)[0]["kokain"],
+            "pi_eff_after": r(police_eff("muenchen", date(2027, 10, 6)))}
+
+
+def ex_cty_05():
+    ev = CAL["silvester_berlin"]
+    return {f"{m:02d}-{t:02d}": calendar_active(ev, date(y, m, t))
+            for y, m, t in [(2027, 12, 29), (2027, 12, 30), (2027, 12, 31), (2028, 1, 1), (2028, 1, 2)]}
+
+
+def ex_cty_06():
+    e = easter_sunday(2027)
+    days = lambda key: [str(e + timedelta(days=o)) for o in (CAL[key]["from"], CAL[key]["to"])]
+    return {"easter_2027": str(e), "easter_2028": str(easter_sunday(2028)),
+            "karneval_koeln": days("karneval_koeln"), "karneval_der_kulturen": days("karneval_der_kulturen")}
+
+
 def ex_trv_01():
     d = distance("berlin", "hamburg")
     return {"T_car": travel_ticks(d, P["vehicles"]["kleinwagen"]["speed"]),
@@ -1146,6 +1216,12 @@ def ex_ml_07():
     return {"p_day": pe["p_day"], "p_year": r(pe["p_year"]), "confiscated": pe["confiscated"]}
 
 
+def ex_ml_09():
+    return {"trap": debt_trap(True, 15_000, 0, 0, True), "with_goods": debt_trap(True, 15_000, 0, 5, True),
+            "traveling": debt_trap(True, 15_000, 0, 0, False), "at_threshold": debt_trap(True, 15_000, 5_000, 0, True),
+            "no_loan": debt_trap(False, 0, 0, 0, True)}
+
+
 def ex_ml_08():
     k = P["loan_shark"]
     a = loan_shark_repay(100_000, round_half_up(k["amount"] * k["repay_factor"]))
@@ -1262,13 +1338,14 @@ EXAMPLES = {
     "EX-TRD-01": ex_trd_01, "EX-TRD-02": ex_trd_02, "EX-TRD-03": ex_trd_03,
     "EX-TRD-04": ex_trd_04, "EX-TRD-05": ex_trd_05, "EX-TRD-06": ex_trd_06,
     "EX-CTY-01": ex_cty_01, "EX-CTY-02": ex_cty_02, "EX-CTY-03": ex_cty_03,
+    "EX-CTY-04": ex_cty_04, "EX-CTY-05": ex_cty_05, "EX-CTY-06": ex_cty_06,
     "EX-TRV-01": ex_trv_01, "EX-TRV-02": ex_trv_02, "EX-TRV-03": ex_trv_03, "EX-TRV-04": ex_trv_04,
     "EX-PRF-01": ex_prf_01, "EX-PRF-02": ex_prf_02, "EX-PRF-03": ex_prf_03,
     "EX-CMB-01": ex_cmb_01, "EX-CMB-02": ex_cmb_02, "EX-CMB-03": ex_cmb_03,
     "EX-CLN-01": ex_cln_01, "EX-CLN-02": ex_cln_02, "EX-CLN-03": ex_cln_03, "EX-CLN-04": ex_cln_04,
     "EX-CLN-05": ex_cln_05, "EX-CLN-06": ex_cln_06,
     "EX-ML-01": ex_ml_01, "EX-ML-02": ex_ml_02, "EX-ML-03": ex_ml_03, "EX-ML-04": ex_ml_04,
-    "EX-ML-05": ex_ml_05, "EX-ML-06": ex_ml_06, "EX-ML-07": ex_ml_07, "EX-ML-08": ex_ml_08,
+    "EX-ML-05": ex_ml_05, "EX-ML-06": ex_ml_06, "EX-ML-07": ex_ml_07, "EX-ML-08": ex_ml_08, "EX-ML-09": ex_ml_09,
     "EX-RE-01": ex_re_01, "EX-RE-02": ex_re_02, "EX-RE-03": ex_re_03, "EX-RE-04": ex_re_04,
     "EX-SPC-01": ex_spc_01, "EX-SPC-02": ex_spc_02, "EX-SPC-03": ex_spc_03, "EX-SPC-04": ex_spc_04,
     "EX-SPC-05": ex_spc_05,
@@ -1294,6 +1371,10 @@ EXPECTED: dict[str, dict] = {
     'EX-CTY-01': {'D': 47.36, 'S_ref': 6819.84, 'S_target': 6393.6, 'P_eq': 1032.8},
     'EX-CTY-02': {'H_muenchen': 21.02, 'H_amsterdam': 14.63},
     'EX-CTY-03': {'v': 1.9658, 'label': 'gut'},
+    'EX-CTY-04': {'pi': 0.8, 'factor': 1.3, 'pi_eff': 1.0, 'M_d_kokain': 1.3, 'pi_eff_after': 0.8},
+    'EX-CTY-05': {'12-29': False, '12-30': True, '12-31': True, '01-01': True, '01-02': False},
+    'EX-CTY-06': {'easter_2027': '2027-03-28', 'easter_2028': '2028-04-16', 'karneval_koeln': ['2027-02-04', '2027-02-09'],
+                  'karneval_der_kulturen': ['2027-05-15', '2027-05-17']},
     'EX-TRV-01': {'T_car': 18, 'fuel': 3208, 'T_train': 15, 'train': 4335},
     'EX-TRV-02': {'n': 9, 'police_avg': 0.625, 'hv': 24.0, 'g': 1.324324, 'p_seg': 0.016389, 'p_total': 0.138188},
     'EX-TRV-03': {'cargo_base_value': 1600000, 'bribe_cost': 1300000, 'bribe_chance': 0.3475, 'bribe_possible_500k': False, 'confiscated_cash_500k': 500000, 'bribe_possible_2m': True, 'cash_after_bribe_2m': 700000},
@@ -1318,6 +1399,7 @@ EXPECTED: dict[str, dict] = {
     'EX-ML-06': {'L0': 'gambling', 'L2': 'gambling,strawman', 'L10': 'gambling,strawman,shell', 'L15': 'gambling,strawman,shell,foundation', 'shell_1m': 92000000, 'shell_50k': 'unter Mindestbetrag', 'foundation_5m': 475000000, 'foundation_L12': 'Level zu niedrig'},
     'EX-ML-07': {'p_day': 0.002, 'p_year': 0.5184, 'confiscated': 237500000},
     'EX-ML-08': {'eligible_ok': True, 'eligible_2_vehicles': False, 'eligible_weapon': False, 'eligible_rich': False, 'amount': 200000, 'repay': 50000, 'to_player': 50000, 'outstanding': 150000},
+    'EX-ML-09': {'trap': True, 'with_goods': False, 'traveling': False, 'at_threshold': False, 'no_loan': False},
     'EX-RE-01': {'R': 17708, 'U': 6600, 'net_day': 1599552, 'invest': 80000000, 'payback_days': 50.01},
     'EX-RE-02': {'waschsalon': 69.44, 'bar': 80.13, 'spielhalle': 74.4, 'bordell': 77.16, 'autowerkstatt': 92.59},
     'EX-RE-03': {'p_tick': 0.0004, 'p_day': 0.056},
@@ -1579,6 +1661,33 @@ def inv_distances():
     return worst <= 1.05, f"{len(P['distances'])} Paare; größter Umweg-Vorteil {worst - 1:.1%} ({where})"
 
 
+def inv_calendar():
+    """Kalender-Events plausibel: Erdstadt, Erdwaren, Faktoren in Grenzen, 1–31 Tage pro Jahr, höchstens
+    ein Event je Stadt und Tag (geprüft für 2027–2060)."""
+    earth = {g for g, v in GOODS.items() if v["realm"] == "earth"}
+    for k, ev in CAL.items():
+        if ev["city"] not in P["city"]:
+            return False, f"{k}: keine Erdstadt"
+        if not all(g in earth and 1.0 <= f <= 1.6 for g, f in ev.get("demand", {}).items()):
+            return False, f"{k}: demand außerhalb [1,0; 1,6] oder keine Erdware"
+        if not 1.0 <= ev["police"] <= 1.5:
+            return False, f"{k}: police außerhalb [1,0; 1,5]"
+    longest = 0
+    for year in range(2027, 2061):
+        days, per_city = [date(year, 1, 1) + timedelta(days=i) for i in range(365 + (year % 4 == 0))], {}
+        for k, ev in CAL.items():
+            n = sum(calendar_active(ev, d) for d in days)
+            if not 1 <= n <= 31:
+                return False, f"{k} {year}: {n} Tage aktiv"
+            longest = max(longest, n)
+            for d in days:
+                if calendar_active(ev, d):
+                    if (ev["city"], d) in per_city:
+                        return False, f"{k} überschneidet {per_city[ev['city'], d]} am {d}"
+                    per_city[ev["city"], d] = k
+    return True, f"{len(CAL)} Events, 2027–2060 ohne Überschneidung, längstes {longest} Tage"
+
+
 def inv_loan_shark():
     k = P["loan_shark"]
     ok = (loan_shark_eligible(1, 0, 0, 0, False) and not loan_shark_eligible(2, 0, 0, 0, False)
@@ -1611,6 +1720,7 @@ INVARIANTS = {
     "INV-16 Waschstufen-Progression": inv_tier_progression,
     "INV-17 Kredithai": inv_loan_shark,
     "INV-18 Distanzen": inv_distances,
+    "INV-19 Kalender-Events": inv_calendar,
     "INV-10 Freischaltungen": inv_unlocks_reachable,
     "INV-11 Weltraumroute": inv_space_route,
     "INV-12 Beute-Tageslimit": inv_loot_cap,
