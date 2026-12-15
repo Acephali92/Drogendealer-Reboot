@@ -13,7 +13,9 @@ import type { Prisma } from '@prisma/client';
 import { papersEvent, uniform, type GameParameters } from '../../domain/index.js';
 import { setJournalContext } from '../journal/context.js';
 import { bookMoney } from '../money/ledger.js';
-import { addHeat, recordGameEvent } from './control.service.js';
+import { addHeat } from '../player/heat.js';
+import type { WorldRuntime } from '../world/world-clock.js';
+import { recordGameEvent } from './control.service.js';
 
 /** True for the tick that starts a new game day (tick 0 = world creation is never processed). */
 export const isDayStart = (params: GameParameters, tick: number) => tick % params.meta.ticks_per_day === 0;
@@ -21,7 +23,7 @@ export const isDayStart = (params: GameParameters, tick: number) => tick % param
 export async function papersStep(
   tx: Prisma.TransactionClient,
   params: GameParameters,
-  seed: string,
+  world: Pick<WorldRuntime, 'seed' | 'clock'>,
   tick: number,
 ): Promise<{ rolled: number; revealed: number }> {
   const t = params.laundering.tiers.foundation;
@@ -47,7 +49,7 @@ export async function papersStep(
     const heatCityId = player.currentCityId ?? player.travels[0]?.toCityId ?? null;
     const due = papersEvent(params, c.credits).confiscated;
     const confiscated = player.bank < due ? player.bank : due;
-    const roll = uniform(seed, tick, `papers/${c.playerId}`, 0);
+    const roll = uniform(world.seed, tick, `papers/${c.playerId}`, 0);
     const event = await recordGameEvent(tx, {
       type: 'PAPERS',
       playerId: c.playerId,
@@ -68,7 +70,7 @@ export async function papersStep(
       reason: 'CONFISCATION',
       refId: event.id,
     });
-    if (heatCityId) await addHeat(tx, params, c.playerId, heatCityId, t.papers_heat);
+    if (heatCityId) await addHeat(tx, params, world.clock, tick, c.playerId, heatCityId, t.papers_heat);
   }
   return { rolled: candidates.length, revealed };
 }

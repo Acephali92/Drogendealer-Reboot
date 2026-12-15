@@ -1,16 +1,17 @@
 /**
  * Building blocks for random events with journal (G-4) and police controls (F-TRV-06, ADR-023), T-121.
  * Called by later tasks: travel (T-202) resolves a control with resolvePoliceControl; the tick job uses
- * recordGameEvent and addHeat for "Papers" (F-ML-09). Every random decision is stored with its
+ * recordGameEvent and addHeat (player/heat.ts) for "Papers" (F-ML-09). Every random decision is stored with its
  * probability p and draw U (GameEvent, CHECK occurred = U < p).
  */
 import { randomUUID } from 'node:crypto';
 import type { GameEventType, Prisma } from '@prisma/client';
-import { bust, type GameParameters } from '../../domain/index.js';
+import { bust, type GameParameters, type TickClock } from '../../domain/index.js';
 import { AppError } from '../../lib/errors.js';
 import { exactFloat } from '../../lib/float.js';
 import { contextTick } from '../journal/context.js';
 import { bookMoney } from '../money/ledger.js';
+import { addHeat } from '../player/heat.js';
 import { effectiveQuantity, playerLots, removeAllLots } from '../trade/lots.js';
 
 type Detail = Record<string, string | number | boolean | null | Record<string, number>>;
@@ -38,24 +39,6 @@ export async function recordGameEvent(
   return { id, occurred };
 }
 
-/** Heat of a player in a city += delta, capped at heat.max; read and written bit-exactly (TD-023). */
-export async function addHeat(
-  tx: Prisma.TransactionClient,
-  params: GameParameters,
-  playerId: string,
-  cityId: string,
-  delta: number,
-): Promise<number> {
-  const [row] = await tx.$queryRaw<{ heat: number }[]>`
-    SELECT "heat" FROM "PlayerCityHeat" WHERE "playerId" = ${playerId} AND "cityId" = ${cityId} FOR UPDATE`;
-  const heat = Math.min(params.heat.max, (row?.heat ?? 0) + delta);
-  await tx.$executeRaw`
-    INSERT INTO "PlayerCityHeat" ("playerId", "cityId", "heat", "updatedAt")
-    VALUES (${playerId}, ${cityId}, ${exactFloat(heat)}, now())
-    ON CONFLICT ("playerId", "cityId") DO UPDATE SET "heat" = EXCLUDED."heat", "updatedAt" = now()`;
-  return heat;
-}
-
 /** Carried goods per good slug with their effective quantity (lazy spoilage, F-TRD-04). */
 async function carriedCargo(
   tx: Prisma.TransactionClient,
@@ -80,7 +63,7 @@ export async function confiscateCarried(
   tx: Prisma.TransactionClient,
   params: GameParameters,
   playerId: string,
-  opts: { heatCityId: string; refId: string },
+  opts: { heatCityId: string; refId: string; clock: TickClock },
 ): Promise<{ cash: bigint; goods: Record<string, number> }> {
   const player = await tx.player.findUniqueOrThrow({ where: { id: playerId }, select: { cash: true } });
   await bookMoney(tx, {
@@ -91,11 +74,12 @@ export async function confiscateCarried(
     refId: opts.refId,
   });
   // Effective quantities after lazy spoilage; touched stacks are materialised (TD-025).
-  const goods = await removeAllLots(tx, params, playerId, await contextTick(tx), {
+  const tick = await contextTick(tx);
+  const goods = await removeAllLots(tx, params, playerId, tick, {
     reason: 'CONFISCATION',
     refId: opts.refId,
   });
-  await addHeat(tx, params, playerId, opts.heatCityId, params.travel.heat_on_bust);
+  await addHeat(tx, params, opts.clock, tick, playerId, opts.heatCityId, params.travel.heat_on_bust);
   return { cash: player.cash, goods };
 }
 
@@ -113,6 +97,8 @@ export interface PoliceControlInput {
   /** Draw for the bribe attempt; its RNG key is defined by the travel rules (T-202). */
   readonly bribeRoll?: number;
   readonly detail?: Detail;
+  /** World clock: heat decays with π_eff per Berlin day before the bust heat is added (T-133). */
+  readonly clock: TickClock;
 }
 
 /**
@@ -173,6 +159,7 @@ export async function resolvePoliceControl(
   const confiscated = await confiscateCarried(tx, params, playerId, {
     heatCityId: input.cityId,
     refId: event.id,
+    clock: input.clock,
   });
   return { controlled: true as const, eventId: event.id, bribePaid, confiscated };
 }

@@ -199,7 +199,7 @@ export async function processTick(
       // Step 3: travel – controls past their decision window and arrivals (F-TRV-04/06, T-202).
       await travelStep(tx, params, world, tick);
       // Step 5: laundering – "Papers" once per game day (F-ML-09, T-121).
-      if (isDayStart(params, tick)) await papersStep(tx, params, world.seed, tick);
+      if (isDayStart(params, tick)) await papersStep(tx, params, world, tick);
 
       await tx.worldTick.update({ where: { tick }, data: { finishedAt: new Date() } });
       return true;

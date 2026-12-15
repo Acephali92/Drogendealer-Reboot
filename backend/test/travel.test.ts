@@ -71,8 +71,9 @@ async function setup(opts: { kokain?: number; vehicle?: boolean; heat?: number }
   }
   if (opts.heat) {
     await app.prisma.$executeRaw`
-      INSERT INTO "PlayerCityHeat" ("playerId", "cityId", "heat", "updatedAt")
-      VALUES (${u.playerId}, ${from.id}, ${exactFloat(opts.heat)}, now())`;
+      INSERT INTO "PlayerCityHeat" ("playerId", "cityId", "heat", "heatTick", "updatedAt")
+      VALUES (${u.playerId}, ${from.id}, ${exactFloat(opts.heat)},
+        COALESCE((SELECT MAX("tick") FROM "WorldTick"), 0), now())`;
   }
   return { u, from, to, kokain };
 }

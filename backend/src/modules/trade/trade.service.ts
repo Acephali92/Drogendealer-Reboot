@@ -28,7 +28,7 @@ import { AppError } from '../../lib/errors.js';
 import { exactFloat } from '../../lib/float.js';
 import { activeVehicleSlug, getInventory } from '../inventory/inventory.service.js';
 import { setJournalContext } from '../journal/context.js';
-import { addHeat } from '../laundering/control.service.js';
+import { addHeat } from '../player/heat.js';
 import { previewLoanRepayment, repayLoanFromRevenue } from '../laundering/loan-shark.service.js';
 import { addProfessionXp, professionXp } from '../laundering/professions.service.js';
 import { bookMoney, payCashFirst, splitPayment } from '../money/ledger.js';
@@ -334,6 +334,8 @@ export async function executeTrade(
   await addHeat(
     tx,
     params,
+    world.clock,
+    tick,
     playerId,
     o.cityId,
     ((params.heat.trade_heat_per_keur * Number(total)) / 100_000) * good.heat,
@@ -343,7 +345,7 @@ export async function executeTrade(
   return {
     transaction,
     loanRepayment,
-    player: await getPlayerProfileById(tx, params, playerId),
+    player: await getPlayerProfileById(tx, params, world.clock, playerId),
     inventory: await getInventory(tx, params, playerId),
   };
 }

@@ -11,7 +11,9 @@
  * The relevant date is the calendar date in Europe/Berlin at the start of a tick (one server time
  * for every city, independent of the city's own time zone).
  */
+import { loc } from './economy.js';
 import { tickStartMs, type TickClock } from './time.js';
+import { heatDecaySegments } from './travel.js';
 import type { GameParameters } from './parameters/schema.js';
 
 export type CalendarEvent = NonNullable<GameParameters['calendar_events']>[string];
@@ -145,8 +147,41 @@ export function calendarDemand(effects: CalendarEffects, cid: string, g: string)
  * F-TRV-04 (controls) and F-RE-05 (raids). Without an active event π_eff = π (π ≤ 1).
  */
 export function policeEff(p: GameParameters, cid: string, effects: CalendarEffects): number {
-  if (!Object.prototype.hasOwnProperty.call(p.city, cid)) throw new RangeError(`unknown city: ${cid}`);
-  return Math.min(1, (p.city[cid] as GameParameters['city'][string]).police * (effects.police.get(cid) ?? 1));
+  // Any location; space locations have no calendar events, so π_eff = π there.
+  return Math.min(1, loc(p, cid).c.police * (effects.police.get(cid) ?? 1));
+}
+
+/** First tick that starts on the calendar day after the day of `tick` (Europe/Berlin, daylight saving time). */
+export function firstTickOfNextDay(clock: TickClock, tick: number): number {
+  const next = addDays(tickDate(clock, tick), 1);
+  const utcMidnight = Date.UTC(next.year, next.month - 1, next.day);
+  // Berlin is UTC+1 (CET) or UTC+2 (CEST): local midnight is 1 or 2 hours before UTC midnight.
+  const summer = utcMidnight - 2 * 3_600_000;
+  const midnight = daysBetween(berlinDate(summer), next) === 0 ? summer : utcMidnight - 3_600_000;
+  return Math.max(tick + 1, Math.ceil((midnight - clock.epochMs) / clock.tickLengthMs));
+}
+
+/**
+ * F-CTY-01 with π_eff (T-133): heat known after tick `fromTick`, decayed to tick `toTick`. Each tick decays
+ * with π_eff on its date (Europe/Berlin at the start of the tick), days with equal π_eff in one step.
+ */
+export function heatAt(
+  p: GameParameters,
+  clock: TickClock,
+  cid: string,
+  H: number,
+  fromTick: number,
+  toTick: number,
+): number {
+  return heatDecaySegments(
+    p,
+    H,
+    cid,
+    fromTick,
+    toTick,
+    (t) => firstTickOfNextDay(clock, t),
+    (c, t) => policeEff(p, c, calendarEffects(p, tickDate(clock, t))),
+  );
 }
 
 /** One concrete occurrence of an event: inclusive first and last day. */
