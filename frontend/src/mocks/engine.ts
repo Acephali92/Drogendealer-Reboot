@@ -1589,7 +1589,13 @@ export function leaveClan(s: MockState, p: PlayerRow, id: string) {
 
 /* --------------------------------------------------------------- Ranglisten */
 
-export function rankings(s: MockState, type: C.RankingTypeDto, limit = 50, offset = 0): C.RankingDto {
+export function rankings(
+  s: MockState,
+  type: C.RankingTypeDto,
+  limit = 50,
+  offset = 0,
+  viewer: PlayerRow | null = null,
+): C.RankingDto {
   let entries: C.RankingEntryDto[];
   if (type === 'clans') {
     entries = s.clans
@@ -1617,7 +1623,16 @@ export function rankings(s: MockState, type: C.RankingTypeDto, limit = 50, offse
         value: String(val(x)),
       }));
   }
-  return { type, total: entries.length, limit, offset, entries: entries.slice(offset, offset + limit) };
+  const mineId = viewer ? (type === 'clans' ? (clanOf(s, viewer.id)?.id ?? null) : viewer.id) : null;
+  const mine = entries.find((e) => ('player' in e ? e.player.id : e.clan.id) === mineId);
+  return {
+    type,
+    total: entries.length,
+    limit,
+    offset,
+    entries: entries.slice(offset, offset + limit),
+    me: mine ? { rank: mine.rank, value: mine.value } : null,
+  };
 }
 
 /* -------------------------------------------------------- Meldungen & Co. */

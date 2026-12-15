@@ -143,6 +143,10 @@ export function toRanking(
   return {
     type: r.type,
     total: r.total,
+    limit: r.limit,
+    offset: r.offset,
+    me: r.me && Number.isFinite(r.me.rank) ? { rank: r.me.rank, value: r.me.value } : null,
+    updatedAt: r.updatedAt ?? null,
     rows: r.entries.map((e) =>
       'player' in e
         ? {

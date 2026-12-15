@@ -310,9 +310,9 @@ const gameHandlers: HttpHandler[] = [
   http.get(
     P('/rankings'),
     run((c) => {
-      me(c);
+      const viewer = me(c);
       const type = (c.url.searchParams.get('type') ?? 'wealth') as RankingTypeDto;
-      return E.rankings(c.s, type, num(c, 'limit', 20), num(c, 'offset', 0));
+      return E.rankings(c.s, type, num(c, 'limit', 20), num(c, 'offset', 0), viewer);
     }),
   ),
   http.get(

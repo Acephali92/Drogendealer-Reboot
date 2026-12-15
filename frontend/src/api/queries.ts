@@ -123,12 +123,13 @@ export const useClans = () => useQuery({ queryKey: qk.clans, queryFn: clanApi.li
 export const useClan = (id: string | null | undefined) =>
   useQuery({ queryKey: qk.clan(id ?? ''), queryFn: () => clanApi.get(id!), enabled: !!id });
 export const useInvites = () => useQuery({ queryKey: qk.invites, queryFn: clanApi.invites });
-export function useRanking(t: RankingType) {
+export function useRanking(t: RankingType, offset = 0) {
   const me = useMe().data;
   return useQuery({
-    queryKey: [...qk.rankings(t), me?.id, me?.clanId],
-    queryFn: () => rankingApi.get(t, { playerId: me?.id, clanId: me?.clanId }),
+    queryKey: [...qk.rankings(t), me?.id, me?.clanId, offset],
+    queryFn: () => rankingApi.get(t, { playerId: me?.id, clanId: me?.clanId }, offset),
     enabled: !!me,
+    placeholderData: keepPreviousData,
   });
 }
 
