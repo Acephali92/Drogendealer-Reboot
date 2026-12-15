@@ -155,9 +155,16 @@ export const clanApi = {
   decline: (id: string) => post<void>(`/clan-invites/${id}/decline`),
 };
 
+/** Einträge pro Ranglisten-Seite */
+export const RANKING_PAGE = 50;
+
 export const rankingApi = {
-  get: async (type: RankingType, me: { playerId?: string | null; clanId?: string | null }) =>
-    A.toRanking(await get<C.RankingDto>(`/rankings?type=${type}&limit=50`), me),
+  get: async (
+    type: RankingType,
+    me: { playerId?: string | null; clanId?: string | null },
+    offset = 0,
+    limit = RANKING_PAGE,
+  ) => A.toRanking(await get<C.RankingDto>(`/rankings?type=${type}&limit=${limit}&offset=${offset}`), me),
 };
 
 export const notificationApi = {
