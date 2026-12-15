@@ -49,7 +49,7 @@ describe('Kalender-Events (T-129)', () => {
       c: { name: 'C', city: 'prag', anchor: 'fixed', from: '12-30', to: '01-01', police: 1.2 },
     };
     const e = calendarEffects(ev, d('2027-12-31'));
-    expect(e.active.sort()).toEqual(['a', 'b', 'c']);
+    expect([...e.active].sort()).toEqual(['a', 'b', 'c']);
     expect(e.demand.get('berlin/kokain')).toBeCloseTo(1.54, 10);
     expect(e.police.get('berlin')).toBeCloseTo(1.54, 10);
     expect(e.police.get('prag')).toBeCloseTo(1.2, 10);
