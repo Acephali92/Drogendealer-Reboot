@@ -195,6 +195,26 @@ describe('lazy heat decay (F-CTY-01, T-133)', () => {
     expect(await storedHeat(u.playerId, city.id)).toEqual({ heat, heatTick: 200 });
   });
 
+  it('concurrent first writes for a new row both count (row lock instead of overwrite)', async () => {
+    const p = app.gameParams;
+    const { ev } = anEvent();
+    const u = await createUser(app);
+    const city = await createCity(app, ev.city);
+    const add = (delta: number) =>
+      app.prisma.$transaction(async (tx) => {
+        const heat = await addHeat(tx, p, app.world.clock, 0, u.playerId, city.id, delta);
+        // Hold the transaction open a little, so that the other one runs into the lock.
+        await tx.$executeRaw`SELECT pg_sleep(0.05)`;
+        return heat;
+      });
+
+    const results = await Promise.all([add(3), add(4)]);
+    // Whichever runs second sees the first one's heat.
+    expect(Math.max(...results)).toBe(7);
+    expect([3, 4]).toContain(Math.min(...results));
+    expect(await storedHeat(u.playerId, city.id)).toEqual({ heat: 7, heatTick: 0 });
+  });
+
   it('caps at heat.max after the decay', async () => {
     const p = app.gameParams;
     const { ev } = anEvent();

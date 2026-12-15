@@ -44,7 +44,11 @@ export async function heatOf(
   return row ? decayed(params, clock, row, tick) : 0;
 }
 
-/** Heat of a player in a city: decayed to `tick`, += delta, capped at heat.max (row locked). */
+/**
+ * Heat of a player in a city: decayed to `tick`, += delta, capped at heat.max. Decay and addition run on
+ * the locked row in the caller's transaction: the row is created first (heat 0), so even two concurrent
+ * first writes serialise on the row lock instead of overwriting each other.
+ */
 export async function addHeat(
   tx: Prisma.TransactionClient,
   params: GameParameters,
@@ -54,17 +58,19 @@ export async function addHeat(
   cityId: string,
   delta: number,
 ): Promise<number> {
+  await tx.$executeRaw`
+    INSERT INTO "PlayerCityHeat" ("playerId", "cityId", "heat", "heatTick", "updatedAt")
+    VALUES (${playerId}, ${cityId}, 0, ${tick}, now())
+    ON CONFLICT ("playerId", "cityId") DO NOTHING`;
   const [row] = await tx.$queryRaw<HeatRow[]>`
     SELECT h."heat", h."heatTick", c."slug"
     FROM "PlayerCityHeat" h JOIN "City" c ON c."id" = h."cityId"
     WHERE h."playerId" = ${playerId} AND h."cityId" = ${cityId}
     FOR UPDATE OF h`;
-  const at = row ? Math.max(tick, row.heatTick) : tick;
-  const heat = Math.min(params.heat.max, (row ? decayed(params, clock, row, at) : 0) + delta);
+  const at = Math.max(tick, row!.heatTick);
+  const heat = Math.min(params.heat.max, decayed(params, clock, row!, at) + delta);
   await tx.$executeRaw`
-    INSERT INTO "PlayerCityHeat" ("playerId", "cityId", "heat", "heatTick", "updatedAt")
-    VALUES (${playerId}, ${cityId}, ${exactFloat(heat)}, ${at}, now())
-    ON CONFLICT ("playerId", "cityId")
-    DO UPDATE SET "heat" = EXCLUDED."heat", "heatTick" = EXCLUDED."heatTick", "updatedAt" = now()`;
+    UPDATE "PlayerCityHeat" SET "heat" = ${exactFloat(heat)}, "heatTick" = ${at}, "updatedAt" = now()
+    WHERE "playerId" = ${playerId} AND "cityId" = ${cityId}`;
   return heat;
 }

@@ -427,3 +427,24 @@
   - Die Dev-Welt beginnt am 01.01.2026 und damit mitten in „Silvester am Brandenburger Tor“. Tests rechnen ihre Erwartungen deshalb mit π_eff des Ticks, nicht mit π.
   - Heat-Zerfall (F-CTY-01) und Razzien (F-RE-05) nutzen π_eff, sobald es sie gibt: `policeEff` ist dafür vorbereitet (Heat-Zerfall T-133, Razzien T-501).
   - Ändert sich die Sommerzeitregel, folgt das Datum automatisch der Zeitzonendatenbank der Node-Version.
+
+## TD-032 – Heat-Zerfall: lazy ab `heatTick`, stückweise je Berlin-Tag mit π_eff (T-133)
+
+- **Kontext:** Heat (`PlayerCityHeat`) stieg im Backend nur: durch Handel (F-TRD-05), Beschlagnahme (F-TRV-06) und „Papers“ (F-ML-09). F-CTY-01 (H·(1−δ0·(1−d·π))^n) fehlte, Kontrollrisiko und Profilwert blieben dauerhaft hoch. Seit T-131 ändert sich π tageweise (π_eff, F-CTY-04). Die Wanduhr (`updatedAt`) taugt nicht als Bezug, weil Ticks per Zeitraffer und Aufholen von ihr abweichen.
+- **Entscheidung** (abgestimmt mit Agent 5 und Agent 2, freigegeben von Agent 1):
+  - **Spalte `PlayerCityHeat.heatTick`:** Der gespeicherte Wert gilt nach diesem Tick. Lazy, ohne Tick-Schritt: Schritt 7 aus Game-Design-README §4 läuft nur beim Lesen und vor dem Schreiben.
+  - **Semantik:** Gelesen bei Tick T zerfällt jeder Tick k = heatTick+1 … T mit π_eff am Berlin-Datum von k (Tick-Beginn, wie TD-031). Aufeinanderfolgende Tage mit gleichem π_eff bilden einen Schritt. Bei konstantem π ist das Ergebnis deshalb bitgleich zu `heatDecay(H, n)` (verify.py `heat_decay`). Segmente mit verschiedenem π werden chronologisch multipliziert.
+  - **Domain:**
+    - Kern `heatDecaySegments(p, H, cid, from, to, nextDayStart, policeOn)` in `domain/travel.ts`, ohne Kalender- und Uhrabhängigkeit. Die Simulation nutzt ihn mit Spieltagen (`nextDayStart = (⌊t/144⌋+1)·144`).
+    - Backend-Hülle `heatAt(p, clock, cid, H, from, to)` in `domain/calendar.ts`: Tagesgrenzen über `firstTickOfNextDay` (Berlin-Mitternacht mit Sommerzeit), π über `policeEff(calendarEffects(tickDate))`.
+  - **Services** (`src/modules/player/heat.ts`), alle Zugriffe per Raw-SQL (bitgenau, TD-023):
+    - `heatOf` liest den Wert zum gegebenen Tick und schreibt nichts. Nutzer: Profil (`player.heat`), Reise-Vorschau und Abfahrt (Startheat in F-TRV-04).
+    - `addHeat` arbeitet in der Transaktion des Aufrufers: Zeile anlegen (Heat 0, `ON CONFLICT DO NOTHING`), mit `FOR UPDATE` sperren, auf den Tick zerfallen, addieren, auf `heat.max` begrenzen, `heat` und `heatTick` schreiben. Das ist dieselbe Reihenfolge wie `addHeat` der Simulation. Weil die Zeile vor der Sperre existiert, überschreiben sich zwei gleichzeitige Erst-Schreiber nicht mehr (vorher ging ein Delta verloren).
+    - Nie rückwärts: Liegt der Tick vor `heatTick` (die lazy Reiseauflösung arbeitet im Kontext des früheren Fälligkeits-Ticks, während „Papers“ schon später geschrieben haben kann), gilt der gespeicherte Wert, und `heatTick` bleibt.
+    - Handel, Beschlagnahme (`resolvePoliceControl` über `clock`) und „Papers“ (`papersStep` bekommt die Welt) übergeben die Uhr.
+  - **Migration `…_heat_tick`:** rein additiv. Spalte zuerst nullable, Backfill, dann `NOT NULL` und CHECK `heatTick ≥ 0`. Backfill = höchster gestarteter Tick mit `WorldTick.startedAt ≤ updatedAt`, ohne passenden Tick 0. Das ist der Tick, der beim letzten Schreiben aktuell war (so arbeitet `currentTick`); genauer als „letzter verarbeiteter Tick“ und auch nach dem Zeitraffer richtig. Zerfall ab dort ist kein rückwirkender Zerfall, sondern der, der bisher fehlte.
+  - Export (`formatVersion` 6): Heat-Zeilen tragen `heatTick`; exportiert wird der gespeicherte Wert.
+- **Konsequenzen:**
+  - Kein Tick-Schritt und keine Massen-Updates; Kosten pro Lesen höchstens ein `heatDecay` je Segment (in der Regel eines).
+  - Die Simulation wechselt von „π des Lesezeitpunkts für das ganze Intervall“ auf den Kern. Agent 5 rechnet den balance-check neu und meldet die Abweichung (eigener PR).
+  - Razzien (F-RE-05, T-501) können `policeEff` und `heatOf` direkt nutzen.
