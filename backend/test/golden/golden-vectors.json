@@ -116,6 +116,27 @@
         "2027-02-09"
       ]
     },
+    "EX-CTY-07": {
+      "H_piecewise": 44.4487,
+      "H_plain": 43.862,
+      "H_read_day": 44.7451,
+      "pi_eff": [
+        0.55,
+        0.77
+      ],
+      "segments": [
+        [
+          "2027-12-29",
+          6
+        ],
+        [
+          "2027-12-30",
+          12
+        ]
+      ],
+      "ticks_2028_03_26": 138,
+      "ticks_2028_10_29": 150
+    },
     "EX-ECO-01": {
       "P_amsterdam": 624.63,
       "P_muenchen": 1486.48,
@@ -56565,6 +56586,6 @@
   ],
   "sources": {
     "parameters.toml": "12f23594d9d70e33950759dc920f0ac1558ede8083f32a960141d5c90e1b51b6",
-    "verify.py": "a93cbe9fa2f6dd84bde4a234347383516b81c37fc496fa1bf2b336b75c4f71d7"
+    "verify.py": "f3959c6f6370cc2f629e1831ee651ead3d2ca2a128f03159271ba9b04826ee03"
   }
 }
