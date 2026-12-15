@@ -112,6 +112,7 @@
   - Die Löschfristen sind umgesetzt (T-605).
   - Impressum und Datenschutz enthalten die echten Angaben.
   - Das Sicherheits-Review ist bestanden.
+  - Die Fairness-Schicht gegen Bots und Scraper ist umgesetzt und mit einem Test-Bot abgenommen (ADR-026, T-803 bis T-806, T-808).
 - **Abhängigkeiten:** M3 (Soft-Launch möglich), M4, M5.
 
 ## M7 – Weltraum (Endgame), nach dem Release
