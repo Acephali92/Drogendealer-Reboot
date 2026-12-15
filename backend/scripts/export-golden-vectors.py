@@ -264,6 +264,8 @@ def formulas(v) -> dict:
         "laundering": laundering(v),
         "travel": travel(v),
         "calendar": calendar(v),
+        # Until verify.py has heat_decay_calendar (PR #122, Agent 2) the grid is left out (T-133 WIP).
+        **({"heat_calendar": heat_calendar(v)} if hasattr(v, "heat_decay_calendar") else {}),
         "ticks": {"seed": TICK_SEED, "count": TICK_COUNT,
                   "markets": [{"city": cid, "good": g, "initial_stock": v.target_stock(cid, g),
                                "snapshots": tick_trajectory(v, cid, g)} for cid, g in TICK_MARKETS]},
@@ -323,6 +325,27 @@ def calendar(v) -> dict:
         "factors": real,
         "synthetic": synthetic,
     }
+
+
+# Epochs (local midnight Europe/Berlin) and intervals for the piecewise heat decay (T-133): the setup of
+# EX-CTY-07, both daylight saving days, the Oktoberfest from start to end, and the dev world start.
+HEAT_EPOCHS = [(2027, 12, 29), (2028, 3, 25), (2028, 10, 28), (2027, 9, 19), (2026, 1, 1)]
+HEAT_INTERVALS = [(0, 0), (0, 1), (137, 155), (143, 145), (100, 300), (0, 4 * 144), (10, 18 * 144)]
+
+
+def heat_calendar(v) -> list[dict]:
+    """F-CTY-01 piecewise per Berlin day with π_eff (T-133): verify.py heat_decay_calendar for every city
+    of the earth, each epoch and interval. epochMs is the epoch as Unix milliseconds (TickClock)."""
+    from datetime import datetime
+
+    out = []
+    for y, m, d in HEAT_EPOCHS:
+        epoch = datetime(y, m, d, tzinfo=v.BERLIN)
+        for c in v.P["city"]:
+            for a, b in HEAT_INTERVALS:
+                out.append({"epochMs": int(epoch.timestamp() * 1000), "city": c, "H": 50.0, "from": a, "to": b,
+                            "value": v.heat_decay_calendar(50.0, c, epoch, a, b)})
+    return out
 
 
 def build() -> str:
