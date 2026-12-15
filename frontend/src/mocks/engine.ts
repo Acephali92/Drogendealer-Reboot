@@ -1589,6 +1589,9 @@ export function leaveClan(s: MockState, p: PlayerRow, id: string) {
 
 /* --------------------------------------------------------------- Ranglisten */
 
+/** Gleichstand wie im Backend: Name aufsteigend, zuletzt die id (stabil beim Blättern). */
+const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
 export function rankings(
   s: MockState,
   type: C.RankingTypeDto,
@@ -1606,7 +1609,7 @@ export function rankings(
           c.treasury.bank +
           c.members.reduce((sum, m) => sum + wealthOf(s.players[m.playerId]!), 0),
       }))
-      .sort((a, b) => b.v - a.v)
+      .sort((a, b) => b.v - a.v || cmp(a.c.name, b.c.name) || cmp(a.c.id, b.c.id))
       .map(({ c, v }, i) => ({
         rank: i + 1,
         clan: { id: c.id, name: c.name, tag: c.tag, memberCount: c.members.length },
@@ -1616,7 +1619,13 @@ export function rankings(
     const val = (x: PlayerRow) =>
       type === 'wealth' ? wealthOf(x) : type === 'reputation' ? x.reputation : x.level;
     entries = Object.values(s.players)
-      .sort((a, b) => val(b) - val(a) || b.experience - a.experience)
+      .sort(
+        (a, b) =>
+          val(b) - val(a) ||
+          (type === 'level' ? b.experience - a.experience : 0) ||
+          cmp(a.name, b.name) ||
+          cmp(a.id, b.id),
+      )
       .map((x, i) => ({
         rank: i + 1,
         player: { id: x.id, name: x.name, level: x.level, clanTag: clanOf(s, x.id)?.tag ?? null },
