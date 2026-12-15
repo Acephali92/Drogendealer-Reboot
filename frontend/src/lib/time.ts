@@ -62,3 +62,11 @@ export function formatIsoDate(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`);
   return Number.isNaN(d.getTime()) ? iso : dateFmt.format(d);
 }
+
+const shortDateFmt = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/** "YYYY-MM-DD" → „30. Dez.“; unlesbare Werte unverändert. */
+export function formatIsoDateShort(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) ? iso : shortDateFmt.format(d);
+}

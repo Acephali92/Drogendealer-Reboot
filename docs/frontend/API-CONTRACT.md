@@ -60,6 +60,21 @@ Benachrichtigungen (TD-027, feste IDs `travel-control-<travelId>` / `travel-arri
 
 Eine Sammel-Vorschau aller Verbindungen gibt es vorerst nicht; der Dialog lädt die Vorschau je Ziel beim Öffnen.
 
+### Großevents (T-132, Endpunkt T-131)
+
+`GET /calendar-events?days=30` (eine Liste für alle Städte, gefiltert wird im UI). Format siehe
+`docs/api/API-CONTRACT.md` → „Welt & Markt“.
+
+- Tage bis Beginn bzw. Ende rechnet das UI relativ zu `today` (Spieltag), nicht zur Uhr des Browsers. So stimmt
+  es auch im Zeitraffer.
+- Wirkung nur qualitativ (F-CTY-04): „Gefragt: …“ aus `demandGoods` (Namen aus der Marktübersicht) und „mehr
+  Polizei“ aus `morePolice`. Keine Faktoren.
+- Stadtübersicht: Feld „Großevents“ mit allen Events der Stadt in den nächsten 30 Tagen; ohne Events fehlt es.
+- Reiseplanung: Hinweis an jedem Ziel mit laufendem Event oder Beginn in höchstens 14 Tagen.
+- Einträge werden über `key` + `from` unterschieden, weil dasselbe Event zweimal vorkommen kann.
+- Der Mock löst die Termine aus `parameters.toml` selbst auf. Mit `localStorage["dd-mock-today"] = "YYYY-MM-DD"`
+  lässt sich ein Datum vorgeben, etwa `2026-12-31` für Silvester.
+
 ### Reale Daten zur Stadt (T-128, Entwurf mit Agent 3)
 
 `GET /cities/:slug/facts` (angemeldet) → `{ city, notice, facts: { population, bigMac } }`. Jeder Fakt ist `null`,

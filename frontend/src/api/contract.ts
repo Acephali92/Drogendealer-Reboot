@@ -463,3 +463,22 @@ export interface CityFactsDto {
     } | null;
   };
 }
+
+/* Großevents (T-131/T-132, F-CTY-04): GET /calendar-events?days&city – Wirkung nur qualitativ, keine Faktoren. */
+export interface CalendarEventDto {
+  key: string;
+  name: string;
+  city: { id: string; slug: string; name: string };
+  /** YYYY-MM-DD, inklusiv; Osterversatz und Jahreswechsel aufgelöst */
+  from: string;
+  to: string;
+  active: boolean;
+  /** Slugs der Waren mit erhöhter Nachfrage */
+  demandGoods: string[];
+  morePolice: boolean;
+}
+export interface CalendarEventsDto {
+  /** Spieltag (Europe/Berlin, auch im Zeitraffer) */
+  today: string;
+  events: CalendarEventDto[];
+}

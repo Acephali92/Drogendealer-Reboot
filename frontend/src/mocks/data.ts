@@ -276,3 +276,27 @@ export const EVENT_DEMO_BOOST = 20;
 export const CONTROL_DEMO_BOOST = 6;
 /** Entscheidungsfenster einer Kontrolle in der Demo (im Spiel 3 Ticks = 30 min). */
 export const CONTROL_DEMO_DECIDE_MS = 45_000;
+
+/** Kalender-Events (T-129, F-CTY-04): echte Großevents, jährlich wiederkehrend. */
+export interface CalendarEventSeed {
+  key: string;
+  name: string;
+  city: string;
+  anchor: 'fixed' | 'easter';
+  /** fixed: "MM-DD"; easter: Tage Versatz zum Ostersonntag */
+  from: string | number;
+  to: string | number;
+  demand: Record<string, number>;
+  police: number;
+}
+
+export const CALENDAR_EVENTS: CalendarEventSeed[] = entries('calendar_events').map(([key, e]) => ({
+  key,
+  name: str(e, 'name') ?? '—',
+  city: str(e, 'city') ?? '',
+  anchor: e.anchor === 'easter' ? 'easter' : 'fixed',
+  from: (e.from as string | number) ?? '01-01',
+  to: (e.to as string | number) ?? '01-01',
+  demand: numMap(e.demand),
+  police: num(e, 'police', 1),
+}));

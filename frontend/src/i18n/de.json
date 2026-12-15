@@ -539,5 +539,18 @@
     "textB": "Kein Geld, keine Ware, aber Schulden – die Straße hat dir eine Lektion erteilt. Du kannst weitermachen und auf bessere Zeiten hoffen, oder ganz von vorn anfangen: Konto löschen, neu registrieren.",
     "toAccount": "Zum Konto",
     "close": "Schließen"
+  },
+  "events": {
+    "title": "Großevents",
+    "active": "läuft",
+    "morePolice": "mehr Polizei",
+    "demand": "Gefragt: {{goods}}",
+    "endsToday": "läuft heute zum letzten Mal",
+    "runsUntil_one": "läuft bis {{date}} (noch {{count}} Tag)",
+    "runsUntil_other": "läuft bis {{date}} (noch {{count}} Tage)",
+    "startsTomorrow": "beginnt morgen",
+    "startsIn_one": "ab {{date}} · in {{count}} Tag",
+    "startsIn_other": "ab {{date}} · in {{count}} Tagen",
+    "footnote": "Echte Termine. Im Spiel steigt die Nachfrage nach den genannten Waren, bei manchen Events auch die Polizeipräsenz."
   }
 }

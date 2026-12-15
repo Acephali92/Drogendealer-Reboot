@@ -241,6 +241,28 @@ export function toCityFacts(d: C.CityFactsDto): UI.CityFacts {
   };
 }
 
+const isoDay = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
+
+export function toCalendarEvents(d: C.CalendarEventsDto): UI.CalendarEvents {
+  const today = isoDay(d.today);
+  return {
+    today: d.today,
+    events: d.events.map((e) => ({
+      id: `${e.key}:${e.from}`,
+      key: e.key,
+      name: e.name,
+      city: e.city,
+      from: e.from,
+      to: e.to,
+      active: e.active,
+      startsInDays: Math.max(0, Math.round(isoDay(e.from) - today)),
+      endsInDays: Math.max(0, Math.round(isoDay(e.to) - today)),
+      demandGoods: Array.isArray(e.demandGoods) ? e.demandGoods : [],
+      morePolice: e.morePolice === true,
+    })),
+  };
+}
+
 export const toTransaction = (t: C.MoneyTransactionDto): UI.MoneyTransaction => ({
   id: t.id,
   account: t.account,

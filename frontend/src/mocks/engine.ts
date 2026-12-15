@@ -918,6 +918,9 @@ export function travelQuote(_s: MockState, p: PlayerRow, toSlug: string): C.Trav
 }
 
 /** GET /cities/:slug/facts (T-128, Entwurf Agent 3) aus data/real-world/*.json. */
+/** 404 CITY_NOT_FOUND für unbekannte Slugs (für Handler außerhalb der Engine). */
+export const findCityPublic = (slug: string) => findCity(slug);
+
 export function cityFacts(slug: string): C.CityFactsDto {
   findCity(slug);
   const src = (f: (typeof realWorld)['population'] | (typeof realWorld)['bigMac']): C.FactSourceDto => ({
