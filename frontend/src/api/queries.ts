@@ -23,6 +23,7 @@ export const qk = {
   cities: ['cities'] as const,
   city: (slug: string) => ['cities', slug] as const,
   facts: (slug: string) => ['facts', slug] as const,
+  calendar: (days: number) => ['calendar-events', days] as const,
   market: (slug: string) => ['market', slug] as const,
   overview: ['market', 'overview'] as const,
   ticker: ['ticker'] as const,
@@ -70,6 +71,22 @@ export function useCityFacts(slug: string | undefined) {
     enabled: !!slug,
     staleTime: 60 * 60_000,
   });
+}
+
+/** Großevents (T-132). Eine Liste für alle Städte, gefiltert wird im UI. Ändert sich höchstens einmal pro Spieltag. */
+export const CALENDAR_DAYS = 30;
+export const useCalendarEvents = () =>
+  useQuery({
+    queryKey: qk.calendar(CALENDAR_DAYS),
+    queryFn: () => worldApi.calendarEvents(CALENDAR_DAYS),
+    staleTime: 5 * 60_000,
+    refetchInterval: 10 * 60_000,
+  });
+
+/** Anzeigenamen der Waren nach Slug (für `demandGoods`), aus der Marktübersicht. */
+export function useCommodityNames() {
+  const overview = useOverview();
+  return (slug: string) => overview.data?.find((r) => r.commodity.slug === slug)?.commodity.name ?? slug;
 }
 
 export function useMarket(slug: string | undefined) {

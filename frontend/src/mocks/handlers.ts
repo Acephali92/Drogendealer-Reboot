@@ -1,6 +1,7 @@
 import { delay, http, HttpResponse, type HttpHandler } from 'msw';
 import type { RankingTypeDto } from '@/api/contract';
 import * as E from './engine';
+import { calendarEvents, mockToday } from './calendar';
 import { getState, saveState } from './store';
 import { imageFallbacks } from 'virtual:game-images';
 
@@ -157,6 +158,16 @@ const gameHandlers: HttpHandler[] = [
   http.get(
     P('/cities/:slug/market'),
     run((c) => E.market(c.s, c.params.slug!)),
+  ),
+  /* T-132 */
+  http.get(
+    P('/calendar-events'),
+    run((c) => {
+      const days = Math.min(366, Math.max(1, Number(c.url.searchParams.get('days') ?? 30) || 30));
+      const city = c.url.searchParams.get('city') ?? undefined;
+      if (city) E.findCityPublic(city);
+      return calendarEvents(mockToday(), days, city);
+    }),
   ),
   /* (draft) T-128 */
   http.get(

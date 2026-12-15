@@ -60,6 +60,9 @@ export const worldApi = {
       throw e;
     }
   },
+  /** Großevents (T-132): aktive und in den nächsten `days` Tagen beginnende */
+  calendarEvents: async (days: number) =>
+    A.toCalendarEvents(await get<C.CalendarEventsDto>(`/calendar-events?days=${days}`)),
   overview: async () => A.toOverview(await get<C.OverviewDto>('/market/overview')),
   ticker: async () => (await get<{ events: C.TickerEventDto[] }>('/ticker?limit=30')).events.map(A.toTicker),
 };

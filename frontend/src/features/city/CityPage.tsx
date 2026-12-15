@@ -25,6 +25,7 @@ import { formatNumber, formatPercent, formatVolume } from '@/lib/money';
 import { cn } from '@/lib/cn';
 import { TravelProgress } from './TravelProgress';
 import { CityFacts } from './CityFacts';
+import { CityEvents } from '@/features/events/CityEvents';
 
 function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
@@ -190,6 +191,8 @@ export function CityPage() {
           <ActionCard to="/markt" icon={<LineChart className="h-5 w-5" />} title={t('nav.market')} />
         </div>
       </div>
+
+      <CityEvents slug={city.slug} />
 
       <CityFacts slug={city.slug} cityName={city.name} />
     </div>

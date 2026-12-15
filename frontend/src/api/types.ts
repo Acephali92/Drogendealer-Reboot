@@ -357,5 +357,27 @@ export interface CityFacts {
   } | null;
 }
 
+/* Großevents (T-132) */
+export interface CalendarEvent {
+  /** key + from: dasselbe Event kann mit großem `days` zweimal vorkommen */
+  id: string;
+  key: string;
+  name: string;
+  city: { id: string; slug: string; name: string };
+  from: string;
+  to: string;
+  active: boolean;
+  /** Tage bis zum Beginn (0 bei aktiven Events) */
+  startsInDays: number;
+  /** Tage bis zum letzten Tag (0 = endet heute); nur sinnvoll bei aktiven Events */
+  endsInDays: number;
+  demandGoods: string[];
+  morePolice: boolean;
+}
+export interface CalendarEvents {
+  today: string;
+  events: CalendarEvent[];
+}
+
 /* Handel (T-106): Vorschau entspricht dem Vertrag 1:1 */
 export type { QuoteDto as Quote, TradeLimitDto as TradeLimit } from './contract';

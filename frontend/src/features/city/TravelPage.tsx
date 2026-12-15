@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpDown, Car, Package, Search, Shield, ShieldAlert, TrainFront } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { CityConnection, TravelQuoteOption } from '@/api/types';
-import { useCity, useStartTravel, useTravelQuote } from '@/api/queries';
+import type { CalendarEvent, CityConnection, TravelQuoteOption } from '@/api/types';
+import { useCalendarEvents, useCity, useStartTravel, useTravelQuote } from '@/api/queries';
 import { useGame } from '@/features/game/useGame';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { CityArt } from '@/components/ui/CityArt';
@@ -17,6 +17,7 @@ import { errorMessage } from '@/lib/errors';
 import { toast } from '@/stores/toast';
 import { cn } from '@/lib/cn';
 import { TravelProgress } from './TravelProgress';
+import { TravelEventHint } from '@/features/events/CityEvents';
 
 /** Kontrollrisiko als Ampel (F-TRV-04). */
 const riskTone = (p: number) => (p >= 0.3 ? 'text-danger' : p >= 0.1 ? 'text-warn' : 'text-neon');
@@ -118,6 +119,16 @@ export function TravelPage() {
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<'distance' | 'name'>('distance');
   const [target, setTarget] = useState<CityConnection | null>(null);
+  const calendar = useCalendarEvents();
+  /** Laufende Events und solche, die in den nächsten 14 Tagen beginnen, je Zielstadt (T-132) */
+  const eventsByCity = useMemo(() => {
+    const m = new Map<string, CalendarEvent[]>();
+    for (const e of calendar.data?.events ?? []) {
+      if (!e.active && e.startsInDays > 14) continue;
+      m.set(e.city.slug, [...(m.get(e.city.slug) ?? []), e]);
+    }
+    return m;
+  }, [calendar.data]);
 
   const list = useMemo(() => {
     const rows = (detail.data?.connections ?? [])
@@ -196,6 +207,7 @@ export function TravelPage() {
                 <dd className="num mt-0.5 text-sm text-ink">{formatPercent(dest!.police)}</dd>
               </div>
             </dl>
+            <TravelEventHint events={eventsByCity.get(dest!.slug) ?? []} />
           </button>
         ))}
       </div>
