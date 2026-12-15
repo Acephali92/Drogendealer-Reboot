@@ -179,6 +179,11 @@
     "EX-GLB-02": {
       "NW": 8620000
     },
+    "EX-GLB-03": {
+      "NW_car": 605000,
+      "NW_none": -195000,
+      "rest": 200000
+    },
     "EX-ML-01": {
       "R": 6000,
       "credit": 5460,
@@ -56586,6 +56591,6 @@
   ],
   "sources": {
     "parameters.toml": "12f23594d9d70e33950759dc920f0ac1558ede8083f32a960141d5c90e1b51b6",
-    "verify.py": "f3959c6f6370cc2f629e1831ee651ead3d2ca2a128f03159271ba9b04826ee03"
+    "verify.py": "8fb907571a451548222f723f6b661d2cc119d7b06d8a0cbb30792658aa566f72"
   }
 }

@@ -108,10 +108,10 @@ def rng_normal(seed: str, tick: int, entity: str, k: int = 0) -> float:
 
 
 def networth(cash_black: int, cash_white: int, assets_ct: int, goods: dict[str, int],
-             clan_treasury: int = 0, clan_members: int = 1) -> int:
-    """F-GLB-03: NW = Schwarz + Weiß + Sachwerte + Σ q·P_base + ⌊s · Clankasse / Mitglieder⌋."""
+             clan_treasury: int = 0, clan_members: int = 1, loan_rest: int = 0) -> int:
+    """F-GLB-03: NW = Schwarz + Weiß + Sachwerte + Σ q·P_base + ⌊s · Clankasse / Mitglieder⌋ − Restschuld (kann < 0 sein)."""
     clan_share = floor_ct(P["clans"]["networth_treasury_share"] * clan_treasury / max(1, clan_members))
-    return cash_black + cash_white + assets_ct + sum(q * GOODS[g]["base_price"] for g, q in goods.items()) + clan_share
+    return cash_black + cash_white + assets_ct + sum(q * GOODS[g]["base_price"] for g, q in goods.items()) + clan_share - loan_rest
 
 
 # =============================================================================
@@ -369,8 +369,17 @@ def heat_segments(epoch: datetime, from_tick: int, to_tick: int) -> list[tuple[d
 
 def heat_decay_segments(H: float, cid: str, segments: list[tuple[date, int]]) -> float:
     """F-CTY-01 stückweise (T-133): H · Π_seg (1 − δ_0 · (1 − d · π_eff(seg)))^{n_seg}, chronologisch multipliziert."""
+    # Benachbarte Segmente mit gleichem π_eff bilden einen Schritt: mathematisch gleich, numerisch bitgleich zu
+    # heat_decay(H, cid, n) (H·a^n1·a^n2 weicht sonst im letzten Bit von H·a^(n1+n2) ab). Wie backend heatDecaySegments.
+    steps: list[tuple[float, int]] = []
     for day, n in segments:
-        H = heat_decay(H, cid, n, police_eff(cid, day))
+        pi = police_eff(cid, day)
+        if steps and steps[-1][0] == pi:
+            steps[-1] = (pi, steps[-1][1] + n)
+        else:
+            steps.append((pi, n))
+    for pi, n in steps:
+        H = heat_decay(H, cid, n, pi)
     return H
 
 
@@ -941,6 +950,13 @@ def ex_glb_02():
     return {"NW": networth(500_000, 2_000_000, 3_300_000, {"kokain": 40}, 30_000_000, 12)}
 
 
+def ex_glb_03():
+    rest = round(P["loan_shark"]["amount"] * P["loan_shark"]["repay_factor"])
+    car = P["vehicles"]["kleinwagen"]["price"]
+    return {"rest": rest, "NW_car": networth(5_000, 0, car, {}, loan_rest=rest),
+            "NW_none": networth(5_000, 0, 0, {}, loan_rest=rest)}
+
+
 def ex_eco_01():
     a, m = equilibrium_price("amsterdam", "gras"), equilibrium_price("muenchen", "gras")
     return {"P_amsterdam": r(a, 2), "P_muenchen": r(m, 2), "ratio": r(m / a)}
@@ -1383,7 +1399,7 @@ def ex_npc_04():
 
 
 EXAMPLES = {
-    "EX-GLB-01": ex_glb_01, "EX-GLB-02": ex_glb_02,
+    "EX-GLB-01": ex_glb_01, "EX-GLB-02": ex_glb_02, "EX-GLB-03": ex_glb_03,
     "EX-ECO-01": ex_eco_01, "EX-ECO-02": ex_eco_02, "EX-ECO-03": ex_eco_03,
     "EX-ECO-04": ex_eco_04, "EX-ECO-05": ex_eco_05, "EX-ECO-06": ex_eco_06,
     "EX-TRD-01": ex_trd_01, "EX-TRD-02": ex_trd_02, "EX-TRD-03": ex_trd_03,
@@ -1407,6 +1423,7 @@ EXAMPLES = {
 EXPECTED: dict[str, dict] = {
     'EX-GLB-01': {'U': 0.525072, 'Z': -1.191398},
     'EX-GLB-02': {'NW': 8620000},
+    'EX-GLB-03': {'rest': 200000, 'NW_car': 605000, 'NW_none': -195000},
     'EX-ECO-01': {'P_amsterdam': 624.63, 'P_muenchen': 1486.48, 'ratio': 2.3798},
     'EX-ECO-02': {'D': 2.6, 'A': 6.5, 'S_ref': 374.4, 'S_target': 936.0, 'P': 5059.64},
     'EX-ECO-03': {'S0': 736.0, 'P0': 5705.83, 'S34': 835.37, 'P34': 5355.72, 'S144': 925.1, 'P144': 5089.38},

@@ -74,7 +74,8 @@ Datums bilden ein Segment mit $n_s$ Ticks:
 H_T = H \cdot \prod_{s} \big(1 - \delta_0 (1 - d\,\pi_{eff,s})\big)^{n_s} \quad \text{(chronologisch)}
 ```
 
-Ohne Wechsel von $\pi_{eff}$ im Intervall ist das genau die Formel oben. Das $\pi_{eff}$ des Lesezeitpunkts für das ganze
+Aufeinanderfolgende Tage mit gleichem $\pi_{eff}$ bilden einen Schritt (mathematisch gleich, numerisch bitgleich zur
+Formel ohne Segmente). Ohne Wechsel von $\pi_{eff}$ im Intervall ist das also genau die Formel oben. Das $\pi_{eff}$ des Lesezeitpunkts für das ganze
 Intervall zu nehmen ist falsch (EX-CTY-07). Wegen der Sommerzeit hat ein Kalendertag 138, 144 oder 150 Ticks; das Datum
 wird aus der echten Zeit `epoch + k · tick_minutes` bestimmt, nicht aus einer Tickzahl pro Tag.
 Referenz: `verify.py` `heat_decay_calendar`, `heat_decay_segments`, `tick_date`.
