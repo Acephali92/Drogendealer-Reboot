@@ -5,9 +5,16 @@
  *   from/to: bei "fixed" "MM-DD" (inklusive, über den Jahreswechsel erlaubt, wenn to < from),
  *            bei "easter" ganze Tage Versatz zum Ostersonntag (Gauß/Meeus),
  *   demand = { <ware> = f } (Agent 5, Nachfrage-Faktor auf M_d), police = f (Agent 2, π_eff = min(1, π · f)).
- * Die Simulation rechnet in Spieltagen; ein Spieltag d entspricht dem Datum `start + d` (UTC-Kalendertage,
+ * Die Simulation rechnet in Spieltagen; ein Spieltag d entspricht dem Datum `start + d` (Kalendertage,
  * im Spiel: Datum in Europe/Berlin zum Tick-Beginn).
+ *
+ * Adapter (ADR-012): Datumslogik und Wirkung kommen aus backend/src/domain/calendar.ts (T-131).
+ * Eigen ist nur der Sim-Typ `CalendarEvent` mit optionalem `demand`/`police` (Tests mit Teil-Events).
  */
+import * as C from '../../../backend/src/domain/calendar.js';
+import type { GameParameters } from '../../../backend/src/domain/parameters/schema.js';
+
+export type CalendarDate = C.CalendarDate;
 
 export interface CalendarEvent {
   name: string;
@@ -19,58 +26,26 @@ export interface CalendarEvent {
   police?: number;
 }
 
-/** Ostersonntag (gregorianisch) nach dem anonymen Algorithmus von Gauß/Meeus/Jones/Butcher. */
+/** Ostersonntag (gregorianisch) nach Gauß/Meeus/Jones/Butcher (Domain). */
 export function easterSunday(year: number): { month: number; day: number } {
-  const a = year % 19;
-  const b = Math.floor(year / 100);
-  const c = year % 100;
-  const d = Math.floor(b / 4);
-  const e = b % 4;
-  const f = Math.floor((b + 8) / 25);
-  const g = Math.floor((b - f + 1) / 3);
-  const h = (19 * a + b - d - g + 15) % 30;
-  const i = Math.floor(c / 4);
-  const k = c % 4;
-  const l = (32 + 2 * e + 2 * i - h - k) % 7;
-  const m = Math.floor((a + 11 * h + 22 * l) / 451);
-  const month = Math.floor((h + l - 7 * m + 114) / 31);
-  const day = ((h + l - 7 * m + 114) % 31) + 1;
-  return { month, day };
+  const e = C.easterSunday(year);
+  return { month: e.month, day: e.day };
 }
 
-const DAY_MS = 86_400_000;
-
-/** Datum des Spieltags `day` ab dem Startdatum `start` ("YYYY-MM-DD"), als UTC-Mitternacht. */
-export function dateOfDay(start: string, day: number): Date {
-  const [y, m, d] = start.split('-').map(Number) as [number, number, number];
-  return new Date(Date.UTC(y, m - 1, d) + day * DAY_MS);
+/** Datum des Spieltags `day` ab dem Startdatum `start` ("YYYY-MM-DD"). */
+export function dateOfDay(start: string, day: number): CalendarDate {
+  const [year, month, d] = start.split('-').map(Number) as [number, number, number];
+  return C.addDays({ year, month, day: d }, day);
 }
 
-const mmdd = (date: Date): string => `${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
+/** Domain-Event: `demand` und `police` sind dort Pflicht (fehlend = keine Wirkung). */
+const toDomain = (ev: CalendarEvent): C.CalendarEvent => ({ ...ev, demand: ev.demand ?? {}, police: ev.police ?? 1 }) as C.CalendarEvent;
 
-export function isActive(ev: CalendarEvent, date: Date): boolean {
-  if (ev.anchor === 'fixed') {
-    const today = mmdd(date);
-    const from = String(ev.from);
-    const to = String(ev.to);
-    return to >= from ? today >= from && today <= to : today >= from || today <= to;
-  }
-  const year = date.getUTCFullYear();
-  const e = easterSunday(year);
-  const offset = Math.round((date.getTime() - Date.UTC(year, e.month - 1, e.day)) / DAY_MS);
-  return offset >= Number(ev.from) && offset <= Number(ev.to);
-}
+/** F-CTY-04: Ist das Event an diesem Datum aktiv? (Domain) */
+export const isActive = (ev: CalendarEvent, date: CalendarDate): boolean => C.calendarActive(toDomain(ev), date);
 
-/** Wirkung aller an einem Datum aktiven Events: Nachfrage-Faktor je "stadt/ware" und Polizei-Faktor je Stadt (multipliziert). */
-export function calendarEffects(events: Record<string, CalendarEvent>, date: Date): { demand: Map<string, number>; police: Map<string, number>; active: string[] } {
-  const demand = new Map<string, number>();
-  const police = new Map<string, number>();
-  const active: string[] = [];
-  for (const [key, ev] of Object.entries(events)) {
-    if (!isActive(ev, date)) continue;
-    active.push(key);
-    for (const [g, f] of Object.entries(ev.demand ?? {})) demand.set(`${ev.city}/${g}`, (demand.get(`${ev.city}/${g}`) ?? 1) * f);
-    if (ev.police !== undefined) police.set(ev.city, (police.get(ev.city) ?? 1) * ev.police);
-  }
-  return { demand, police, active };
+/** Wirkung aller an einem Datum aktiven Events: Nachfrage-Faktor je "stadt/ware" und Polizei-Faktor je Stadt (Domain). */
+export function calendarEffects(events: Record<string, CalendarEvent>, date: CalendarDate): C.CalendarEffects {
+  const calendar_events = Object.fromEntries(Object.entries(events).map(([k, ev]) => [k, toDomain(ev)]));
+  return C.calendarEffects({ calendar_events } as unknown as GameParameters, date);
 }

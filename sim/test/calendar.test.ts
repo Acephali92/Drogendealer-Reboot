@@ -49,20 +49,23 @@ describe('Kalender-Events (T-129)', () => {
       c: { name: 'C', city: 'prag', anchor: 'fixed', from: '12-30', to: '01-01', police: 1.2 },
     };
     const e = calendarEffects(ev, d('2027-12-31'));
-    expect(e.active.sort()).toEqual(['a', 'b', 'c']);
+    expect([...e.active].sort()).toEqual(['a', 'b', 'c']);
     expect(e.demand.get('berlin/kokain')).toBeCloseTo(1.54, 10);
     expect(e.police.get('berlin')).toBeCloseTo(1.54, 10);
     expect(e.police.get('prag')).toBeCloseTo(1.2, 10);
   });
 
   it.skipIf(!paramsAvailable())('ohne calendarStart bzw. ohne Events ändert sich nichts (gleicher Hash)', () => {
-    const p = loadParams().data;
+    // Unabhängig vom echten Kalender in parameters.toml: leere Events ergeben calendar = null (world.ts).
+    const p0 = loadParams().data;
+    const p = { ...p0, calendar_events: {} } as typeof p0;
     const pr = loadProposals().data;
     const sc: Scenario = { id: 'cal', title: 'cal', days: 3, seeds: 1, background: 10, tracked: ['A', 'B'], options: { economyExt: false, npc: true, npcIntensity: 1, safetyNet: false, adr023: true, laundering: true, loanShark: true }, checkpoints: [3] };
-    const base = runSeed(p, pr, sc, 'cal-1');
-    // 01.–03.03.2027: kein Event aktiv (seit T-129 stehen echte Events in parameters.toml, Silvester gilt am 01.01.).
-    const withStart = runSeed(p, pr, { ...sc, options: { ...sc.options, calendarStart: '2027-03-01' } }, 'cal-1');
-    expect(withStart.stateHash).toBe(base.stateHash);
+    const ohneStart = runSeed(p0, pr, sc, 'cal-1'); // echte Events, aber kein calendarStart
+    const ohneEvents = runSeed(p, pr, sc, 'cal-1');
+    const ohneEventsMitStart = runSeed(p, pr, { ...sc, options: { ...sc.options, calendarStart: '2027-01-01' } }, 'cal-1');
+    expect(ohneStart.stateHash).toBe(ohneEvents.stateHash);
+    expect(ohneEventsMitStart.stateHash).toBe(ohneEvents.stateHash);
   });
 
   it.skipIf(!paramsAvailable())('ein aktives Event verändert die Welt (Nachfrage und Polizei wirken)', () => {

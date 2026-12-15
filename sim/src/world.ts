@@ -338,10 +338,10 @@ export class World {
   /** T-129: Kalender-Events, null ohne `calendarStart` oder ohne `[calendar_events.*]`. */
   private readonly calendar: Record<string, CalendarEvent> | null = null;
   private calDay = -1;
-  private calDemand = new Map<string, number>();
-  private calPolice = new Map<string, number>();
+  private calDemand: ReadonlyMap<string, number> = new Map<string, number>();
+  private calPolice: ReadonlyMap<string, number> = new Map<string, number>();
   /** Aktive Kalender-Events je Spieltag (für Auswertungen) */
-  readonly calendarLog: Array<{ day: number; active: string[] }> = [];
+  readonly calendarLog: Array<{ day: number; active: readonly string[] }> = [];
 
   private updateCalendar(): void {
     if (!this.calendar) return;

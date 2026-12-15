@@ -2,16 +2,14 @@
  * Städte, Reisen, Kontrollen (cities.md F-CTY-01…03, travel.md F-TRV-01…06), Progression (F-PRF-01/02).
  * F-TRV-01…05 kommen aus backend/src/domain/travel.ts (T-202), F-TRV-06 und F-PRF aus laundering.ts /
  * professions.ts (T-121); dieses Modul ist dafür nur Adapter (ADR-012). Eigen bleiben F-CTY-01/03
- * (Heat-Abbau, Verfügbarkeitsstufe), die Distanz mit Cache inkl. Weltraum und die Sim-Erweiterung
- * NPC-4 (variable Polizeistärke) in `controlProbability`.
+ * (Heat-Abbau, Verfügbarkeitsstufe) und die Distanz mit Cache inkl. Weltraum.
  */
 import * as L from '../../../backend/src/domain/laundering.js';
 import * as TRV from '../../../backend/src/domain/travel.js';
 import * as PRF from '../../../backend/src/domain/professions.js';
 import type { GameParameters } from '../../../backend/src/domain/parameters/schema.js';
 import { domainParams, type Params } from '../params.js';
-import { ceilCt, clamp, EPS, gp, loc, ticksPerHour } from './economy.js';
-import { bonus } from './trade.js';
+import { ceilCt, gp, loc } from './economy.js';
 
 /** F-CTY-01: H_{t+n} = H_t · (1 − δ_0 · (1 − d · Polizei))^n. */
 export function heatDecay(p: Params, H: number, cid: string, ticks = 1, policeOverride?: number): number {
@@ -75,9 +73,9 @@ export interface ControlInfo {
 }
 
 /**
- * F-TRV-04: p_seg = min(p_max, c_0 · Π_avg · g · (1 − hide) · (1 − Bonus)); p = 1 − (1 − p_seg)^n.
- * Ohne `policeOf` aus der Domain. Mit `policeOf` (Sim-Erweiterung NPC-4: Polizeistärke wächst mit dem
- * Handelsvolumen, `npcExt`) dieselbe Formel mit der übergebenen Polizeistärke – keine beschlossene Regel.
+ * F-TRV-04: p_seg = min(p_max, c_0 · Π_avg · g · (1 − hide) · (1 − Bonus)); p = 1 − (1 − p_seg)^n (Domain).
+ * `policeOf` liefert die Polizeistärke je Stadt (π_eff, je Stadt auf 1 begrenzt): Kalender-Events
+ * F-CTY-04 (T-129/T-131) und die Sim-Erweiterung NPC-4 (`npcExt`, keine beschlossene Regel).
  */
 export function controlProbability(
   p: Params,
@@ -89,16 +87,7 @@ export function controlProbability(
   lSchmuggel: number,
   policeOf?: (cid: string) => number,
 ): ControlInfo {
-  if (!policeOf) return TRV.controlProbability(gp(p), a, b, cargo, H, hide, lSchmuggel);
-  const d = distance(p, a, b);
-  const n = Math.ceil(d / p.travel.segment_km - EPS);
-  const policeAvg = (policeOf(a) + policeOf(b)) / 2;
-  const { hv, g } = cargoHeat(p, cargo);
-  const pSeg = Math.min(
-    p.travel.control_segment_max,
-    p.travel.control_base * policePressure(policeAvg, H) * g * (1 - hide) * (1 - bonus(p, 'schmuggel_control_reduction', lSchmuggel)),
-  );
-  return { n, policeAvg, hv, g, pSeg, pTotal: 1 - (1 - pSeg) ** n };
+  return TRV.controlProbability(gp(p), a, b, cargo, H, hide, lSchmuggel, policeOf);
 }
 
 /** F-TRV-04: Kontrollplan bei Abfahrt (Domain): erstes Segment j mit U(seed, t, trip/<id>, j) < p_seg, höchstens eine Kontrolle je Reise. */
