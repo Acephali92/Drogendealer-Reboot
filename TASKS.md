@@ -86,6 +86,21 @@
 | T-308 | ~~Satirischer Ton: Namensliste Städte/Waren/Ereignisse (ADR-013)~~ | A2 | verworfen: ersetzt durch echte Namen (ADR-025, T-126) | – |
 | T-309 | Clan-Kasse mit Journal + Wahl eines neuen Paten (ADR-018): Wahlregeln A2, Schema + API A3, UI A4 | A2 → A3 → A4 | todo | T-306 |
 
+## F – Fairness & Anti-Bot (ADR-026), parallel; T-803 bis T-806 sind Release-Blocker für M6
+
+Reihenfolge: zuerst die Regeln (T-801) und die Simulation (T-802). Danach können Backend (T-803 bis T-806) und Frontend (T-807) parallel laufen. Die Abnahme mit einem Test-Bot kommt zuletzt (T-808). Verwandt ist T-404 (Missbrauchs- und Neulingsschutz).
+
+| ID | Titel | Zuständig | Status | Abhängig von |
+|----|-------|-----------|--------|--------------|
+| T-801 | **Spielregeln:** (a) Preis-„Gerüchte“ für andere Städte, also Verzögerung, Rundung bzw. Preisbänder, ggf. Quellen wie Ticker und Clan; Ersatz für die Bestpreis-Übersicht. (b) Türsteher-Kontrolle: Thema, Häufigkeit und Tageshöchstwert, barrierefreie Alternative, keine Spielwirkung bei richtiger Lösung. (c) Texte der Stufen „gebremst“ und „unter Prüfung“ | A2 | todo | ADR-026 |
+| T-802 | **Simulation:** (a) Spielerprofile ohne Fernsicht auf Preise, nur Gerüchte nach T-801; Balancing-Ziele neu belegen. (b) Profil „Bot“ (rund um die Uhr, optimale Routen), um seinen Vorsprung in der Rangliste zu beziffern; daraus Empfehlungen für die Grenzen in T-804 und T-805 | A5 (+ A2) | todo | T-801 |
+| T-803 | **Markt-API nach ADR-026:** `GET /cities/:slug/market` und `/market/quote` genau nur in der aktuellen Stadt, sonst Gerücht-Ansicht nach T-801; `/market/overview` ersetzen. Breaking Change nach ADR-011 (Nachtrag): A1 gibt frei, A4 wird vorab informiert; Vertrag im selben PR | A3 | todo – **Release-Blocker M6** | T-801 |
+| T-804 | **Ratenbegrenzung:** gleitende Fenster pro Konto und pro IP, je Aktionsart (Handel, Reisen, Listen, Anmeldung); Speicher hinter einer Schnittstelle (jetzt im Arbeitsspeicher, später Redis); Grenzen als Betriebs-Konfiguration; Antworten je Takt zwischenspeichern (ETag); alle Listen nur seitenweise mit Höchstwert | A3 | todo – **Release-Blocker M6** | – |
+| T-805 | **Verhaltenssignale und Verdachtsstufen:** serverseitige Kennzahlen (Regelmäßigkeit der Abstände, Aktivitätsstunden, unmögliche Reaktionszeiten); Rohdaten ≤ 7 Tage, danach nur Kennzahlen, Löschung mit dem Konto; Stufen bremsen → Türsteher → „unter Prüfung“ (aus der Rangliste); Verdachtsliste und Sperre für den Betreiber (Skript oder geschützter Endpunkt); Migration mit Beratung durch den DB-Reviewer | A3 (+ DB-Reviewer) | todo – **Release-Blocker M6** | T-804, T-802 |
+| T-806 | **Türsteher-Kontrolle technisch:** selbst gehostet, serverseitig geprüft, ohne Drittanbieter; Endpunkte und Vertrag | A3 → A4 | todo – **Release-Blocker M6** | T-801, T-805 |
+| T-807 | **Frontend:** Gerücht-Ansicht statt Fernpreisen; Umgang mit 429 und Prüfungen; kein schnelles Abfragen (Abfragen im Takt); Türsteher-Dialog barrierefrei; Rangliste mit „unter Prüfung“; Datenschutzerklärung um Verhaltenssignale ergänzen (Rechtsgrundlage, Frist) | A4 | todo | T-803, T-806 |
+| T-808 | **Abnahme mit Test-Bot:** ein einfacher Skript-Bot gegen eine Testumgebung (Klick-Schleife, Preis-Crawler, Dauerbetrieb) muss gebremst bzw. erkannt werden; echte Testspiele ohne Fehlalarm; Teil des Sicherheits-Reviews T-604 | A1 (+ A3, A5) | todo | T-803 – T-807 |
+
 ## M4 – M7 (Grobplanung, wird bei Erreichen von M3 verfeinert)
 
 | ID | Titel | Zuständig | MS |

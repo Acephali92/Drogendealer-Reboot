@@ -32,6 +32,7 @@ Status-Werte: `Vorgeschlagen` · `Akzeptiert` · `Abgelehnt` · `Ersetzt durch A
 | ADR-023 | Polizeikontrolle beschlagnahmt alles Mitgeführte; Geldwäsche als Progressionssystem | Akzeptiert | 2026-11-12 |
 | ADR-024 | Parameteränderungen samt Schema in einem PR; CI nur einmal pro Änderung | Akzeptiert | 2026-11-17 |
 | ADR-025 | Echte Namen, echte Städte und Events, reale Daten als Info | Akzeptiert | 2026-12-11 |
+| ADR-026 | Fairness-Schicht gegen Bots, Skripte und Scraper | Akzeptiert | 2026-12-15 |
 
 ---
 
@@ -264,6 +265,68 @@ Status-Werte: `Vorgeschlagen` · `Akzeptiert` · `Abgelehnt` · `Ersetzt durch A
   6. **Neue europäische Städte:** Agent 2 schlägt eine Liste mit bekannten Events und guter Datenlage vor (z. B. Mailand, Paris, Wien, Barcelona, Prag); der Product Owner bestätigt sie. Übersee (z. B. Rio) ist ausdrücklich **nicht** Teil dieser Entscheidung.
   7. **Lizenzen vor Aufnahme prüfen:** Jeder externe Datensatz kommt nur mit geklärter Nutzungserlaubnis und Quellenangabe ins Repo; Agent 1 prüft das im Review. Wo die Lizenz nicht passt, wird der Datensatz weggelassen oder durch eine eigene Zusammenfassung mit Quelle ersetzt.
 - **Konsequenzen:** `name`-Felder in `parameters.toml` werden ersetzt (die Schlüssel waren schon real). Texte im Frontend, die satirische Namen enthalten, werden angepasst. Neue Städte brauchen Entfernungen, Märkte, Polizei und Balancing. Neue Ordner `data/real-world/` (Agent 5, Datenrecherche) und Event-Kalender (Agent 2/5). Backend liefert Fakten und aktive Events über die API (Agent 3), Frontend zeigt sie mit Quelle an (Agent 4). Die Bildregeln bleiben: keine Logos, keine realistischen Konsumdarstellungen.
+
+## ADR-026 – Fairness-Schicht gegen Bots, Skripte und Scraper
+- **Status:** Akzeptiert · **Datum:** 2026-12-15 · **Entschieden von:** Product Owner (gegenüber Agent 1)
+- **Kontext:**
+  - In Browsergames machen Auto-Clicker, Browser-Skripte und Scraper Ranglisten innerhalb weniger Tage wertlos.
+  - Stand 2026-12-15:
+    - Jede Spielerin sieht die **genauen Marktpreise aller Städte** (`GET /cities/:slug/market`, Handelsvorschau) und eine **globale Bestpreis-Übersicht** (`GET /market/overview`). Ein Preis-Crawler braucht nichts zu erraten, das Spiel liefert alles.
+    - Ratenbegrenzung gibt es nur für Anmeldung und Konto (`@fastify/rate-limit`, feste Fenster, im Arbeitsspeicher).
+  - Randbedingungen:
+    - ein Serverprozess auf einem VPS (ADR-014);
+    - Privatbetreiber mit Datensparsamkeit (ADR-015, Fristen aus T-605);
+    - keine Drittanbieter-Dienste im Spielbetrieb.
+- **Optionen (vom PO entschieden):**
+  - Preise anderer Städte: offen wie bisher / offen mit Abklingzeit / nur vor Ort genau. **Gewählt: nur vor Ort genau.**
+  - Verhaltenssignale: nur serverseitig / zusätzlich Maus und Touch im Browser. **Gewählt: nur serverseitig.**
+  - Folgen eines Verdachts: nur markieren / gestuft mit Ranglistenausschluss / automatisch sperren. **Gewählt: gestuft.**
+  - Redis: sofort / später. **Gewählt: später.**
+- **Entscheidung:**
+  1. **Information ist Spielinhalt, kein Abfrageergebnis.**
+     - Genaue Preise gibt es **nur in der Stadt, in der man sich befindet**.
+     - Für andere Städte gibt es nur **„Gerüchte“**: verzögert und gerundet. Die genaue Regel legt Agent 2 fest, z. B. Stand von vor einigen Stunden und in Preisbändern.
+     - Die globale Bestpreis-Übersicht entfällt in ihrer heutigen Form.
+     - Handelsvorschau und Handel gibt es nur vor Ort.
+     - Damit bringt ein Crawler keinen Vorteil, den ein Mensch nicht auch hat.
+     - Öffentlich bleiben Stammdaten, Großevents (nur qualitativ, F-CTY-04) und reale Daten (ADR-025).
+  2. **Abfragen liefern höchstens den Stand des Takts.**
+     - Spielzustände ändern sich im 10-Minuten-Takt oder durch Handel.
+     - Antworten werden je Takt zwischengespeichert, dauerndes Neuladen bringt also nichts Neues.
+     - Listen wie Rangliste, Clans und Online-Spieler gibt es **nur seitenweise** mit festem Höchstwert pro Seite.
+  3. **Ratenbegrenzung pro Konto und pro IP** mit **gleitendem Zeitfenster**, je Aktionsart, z. B. Handel, Reisen und Listen.
+     - Die Grenzen sind Betriebs-Konfiguration, keine Spielwerte, also nicht in `parameters.toml`.
+     - IP-Grenzen bleiben großzügig, weil viele Menschen eine IP teilen (Mobilfunk, Uni). Sie zielen vor allem auf Anfragen ohne Anmeldung.
+     - Der Speicher liegt hinter einer Schnittstelle **im Arbeitsspeicher**. Redis kommt erst, wenn es mehrere Serverprozesse gibt, und das ohne Umbau.
+  4. **Verhaltenssignale nur serverseitig**, als laufende Kennzahlen pro Konto:
+     - Regelmäßigkeit der Abstände zwischen Aktionen, z. B. Variationskoeffizient je Aktionsart;
+     - Aktivitätsstunden pro Tag, etwa Spiel ohne Pause rund um die Uhr;
+     - Anteil der Aktionen in Reaktionszeiten, die für Menschen unmöglich sind.
+
+     Grenzen dabei:
+     - **Kein Maus- oder Touch-Tracking**, keine Browser-Fingerabdrücke.
+     - Rohzeitpunkte werden höchstens **7 Tage** gespeichert (wie IP-Adressen, ADR-015/T-605), danach nur die verdichteten Kennzahlen. Bei Kontolöschung wird alles sofort gelöscht (ADR-017).
+     - Rechtsgrundlage ist berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO: Schutz vor Missbrauch und fairer Wettbewerb). Das steht in der Datenschutzerklärung.
+  5. **Gestufte Folgen:**
+     1. bremsen (längere Abklingzeit);
+     2. eine **thematische Spielprüfung** („Türsteher-Kontrolle“);
+     3. bei wiederholtem Verdacht automatisch **aus der Rangliste nehmen** („unter Prüfung“). Weiterspielen bleibt möglich.
+     4. **Sperren nur von Hand** durch den Betreiber, anhand einer Verdachtsliste.
+
+     Ein Fehlalarm kostet so höchstens den Ranglistenplatz, bis jemand nachsieht.
+  6. **Türsteher-Kontrolle selbst gehostet:**
+     - kein Captcha-Dienst von Dritten (ADR-015);
+     - im Stil des Spiels, serverseitig geprüft;
+     - selten und begrenzt pro Tag;
+     - barrierefrei mit gleichwertiger Alternative;
+     - ohne Spielverlust bei richtiger Lösung.
+  7. **Schwellenwerte sind Konfiguration**, die der Betreiber anpassen kann. Sie werden nicht veröffentlicht. Die Regeln selbst (Stufen, Folgen, Datenschutz) stehen offen in der Doku.
+- **Konsequenzen:**
+  - **Breaking Change** der API für Markt und Übersicht vor dem Release, erlaubt nach ADR-011, Nachtrag (A1 gibt frei, A4 wird vorab informiert).
+  - Die Simulation muss Spieler ohne Fernsicht auf Preise abbilden. Sonst sind die Balancing-Ziele nicht mehr belegt.
+  - Neue Aufgaben T-801 bis T-808 (Abschnitt „F – Fairness“ in TASKS.md).
+  - **Release-Blocker für M6:** T-803 bis T-806.
+  - Mehrfachkonten werden über den HMAC-Hash aus T-605 erkannt. Das ist ein eigenes Thema, das hier nur angebunden wird.
 
 ---
 
