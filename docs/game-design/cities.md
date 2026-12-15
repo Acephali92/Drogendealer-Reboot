@@ -138,6 +138,19 @@ keinen Kokain-Faktor, weil er die ohnehin stärkste Route Rotterdam → Amsterda
 1–31 Tage pro Jahr aktiv und höchstens ein Event je Stadt und Tag (2027–2060). Beispiel-Schlüssel:
 `calendar_events.oktoberfest.police`, `calendar_events.koningsdag.demand.ecstasy`.
 
+**Anzeige für Spieler (T-131/T-132).** Die Wirkung eines Events ist nur qualitativ sichtbar. `GET /calendar-events`
+(Format in `docs/api/API-CONTRACT.md`) liefert je Event:
+
+- Name, Stadt und konkreten Zeitraum,
+- `demandGoods`: die Waren mit $f_{e,g} > 1$,
+- `morePolice`: $\text{police}_e > 1$.
+
+**Nicht** ausgeliefert werden die Faktoren $f_{e,g}$, $\text{police}_e$ und $\pi_{eff}$. Ein Event soll eine
+Ankündigung sein („in München wird Kokain gefragt, mehr Polizei“), keine Rechenaufgabe. Die Stärke der Wirkung
+spürt der Spieler über die Preise (`/market/quote`) und das Kontrollrisiko (`/travel/quote`). Weil die Events real
+und öffentlich bekannt sind, verrät die Ankündigung nichts, was ein Spieler nicht ohnehin wissen könnte.
+Die Vorschau reicht standardmäßig 30 Tage, höchstens 366.
+
 ## 5. Gleichgewichtspreise (F-ECO-07, in €)
 
 Erzeugt mit `python3 docs/game-design/tools/verify.py --price-table`.
