@@ -73,6 +73,16 @@ export function cargoHeat(p: GameParameters, cargo: TripCargo): { hv: number; g:
   return { hv, g: 1 + hv / (hv + p.travel.cargo_heat_half) };
 }
 
+/**
+ * F-CTY-01: heat decay H_{t+n} = H_t · (1 − δ_0 · (1 − d · π))^n (verify.py heat_decay). `police` overrides π
+ * of the city, e.g. with π_eff of a calendar event (F-CTY-04); same signature as the simulation.
+ */
+export function heatDecay(p: GameParameters, H: number, cid: string, ticks: number, police?: number): number {
+  const pi = police ?? cityOf(p, cid).police;
+  const delta = p.heat.decay_base * (1 - p.heat.police_decay_damping * pi);
+  return H * (1 - delta) ** ticks;
+}
+
 /** F-CTY-02: police pressure Π = police · (1 + H / 100). */
 export function policePressure(police: number, H: number): number {
   return police * (1 + H / 100);

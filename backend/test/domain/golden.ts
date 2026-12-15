@@ -172,6 +172,7 @@ export interface GoldenTravel {
     p_total: number;
   }>;
   police_pressure: Array<{ police: number; H: number; value: number }>;
+  heat_decay: Array<{ city: string; H: number; ticks: number; value: number }>;
   xp_schmuggel: Array<{ km: number; hv: number; xp: number }>;
 }
 

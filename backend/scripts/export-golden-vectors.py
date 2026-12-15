@@ -174,6 +174,8 @@ def travel(v) -> dict:
                         controls.append({"a": a, "b": b, "cargo": cargo, "H": H, "hide": hide, "L": L,
                                          **v.control_probability(a, b, cargo, H, hide, L)})
     return {
+        "heat_decay": [{"city": c, "H": H, "ticks": n, "value": v.heat_decay(H, c, n)}
+                       for c in v.P["city"] for H in (50.0, 99.9) for n in (0, 1, 144, 1_000)],
         "routes": routes,
         "cargo_heat": [{"cargo": c, "hv": v.cargo_heat(c)[0], "g": v.cargo_heat(c)[1]} for c in cargos],
         "control": controls,

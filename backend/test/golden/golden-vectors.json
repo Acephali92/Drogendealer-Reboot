@@ -50700,6 +50700,776 @@
           "police_avg": 0.42500000000000004
         }
       ],
+      "heat_decay": [
+        {
+          "H": 50.0,
+          "city": "berlin",
+          "ticks": 0,
+          "value": 50.0
+        },
+        {
+          "H": 50.0,
+          "city": "berlin",
+          "ticks": 1,
+          "value": 49.6375
+        },
+        {
+          "H": 50.0,
+          "city": "berlin",
+          "ticks": 144,
+          "value": 17.535372272777312
+        },
+        {
+          "H": 50.0,
+          "city": "berlin",
+          "ticks": 1000,
+          "value": 0.034583244910482286
+        },
+        {
+          "H": 99.9,
+          "city": "berlin",
+          "ticks": 0,
+          "value": 99.9
+        },
+        {
+          "H": 99.9,
+          "city": "berlin",
+          "ticks": 1,
+          "value": 99.17572500000001
+        },
+        {
+          "H": 99.9,
+          "city": "berlin",
+          "ticks": 144,
+          "value": 35.03567380100907
+        },
+        {
+          "H": 99.9,
+          "city": "berlin",
+          "ticks": 1000,
+          "value": 0.06909732333114361
+        },
+        {
+          "H": 50.0,
+          "city": "hamburg",
+          "ticks": 0,
+          "value": 50.0
+        },
+        {
+          "H": 50.0,
+          "city": "hamburg",
+          "ticks": 1,
+          "value": 49.6625
+        },
+        {
+          "H": 50.0,
+          "city": "hamburg",
+          "ticks": 144,
+          "value": 18.85404855032757
+        },
+        {
+          "H": 50.0,
+          "city": "hamburg",
+          "ticks": 1000,
+          "value": 0.057219456948130784
+        },
+        {
+          "H": 99.9,
+          "city": "hamburg",
+          "ticks": 0,
+          "value": 99.9
+        },
+        {
+          "H": 99.9,
+          "city": "hamburg",
+          "ticks": 1,
+          "value": 99.225675
+        },
+        {
+          "H": 99.9,
+          "city": "hamburg",
+          "ticks": 144,
+          "value": 37.67038900355448
+        },
+        {
+          "H": 99.9,
+          "city": "hamburg",
+          "ticks": 1000,
+          "value": 0.11432447498236532
+        },
+        {
+          "H": 50.0,
+          "city": "muenchen",
+          "ticks": 0,
+          "value": 50.0
+        },
+        {
+          "H": 50.0,
+          "city": "muenchen",
+          "ticks": 1,
+          "value": 49.7
+        },
+        {
+          "H": 50.0,
+          "city": "muenchen",
+          "ticks": 144,
+          "value": 21.01886968195719
+        },
+        {
+          "H": 50.0,
+          "city": "muenchen",
+          "ticks": 1000,
+          "value": 0.12171788620674107
+        },
+        {
+          "H": 99.9,
+          "city": "muenchen",
+          "ticks": 0,
+          "value": 99.9
+        },
+        {
+          "H": 99.9,
+          "city": "muenchen",
+          "ticks": 1,
+          "value": 99.3006
+        },
+        {
+          "H": 99.9,
+          "city": "muenchen",
+          "ticks": 144,
+          "value": 41.99570162455047
+        },
+        {
+          "H": 99.9,
+          "city": "muenchen",
+          "ticks": 1000,
+          "value": 0.24319233664106868
+        },
+        {
+          "H": 50.0,
+          "city": "koeln",
+          "ticks": 0,
+          "value": 50.0
+        },
+        {
+          "H": 50.0,
+          "city": "koeln",
+          "ticks": 1,
+          "value": 49.65
+        },
+        {
+          "H": 50.0,
+          "city": "koeln",
+          "ticks": 144,
+          "value": 18.182842951707165
+        },
+        {
+          "H": 50.0,
+          "city": "koeln",
+          "ticks": 1000,
+          "value": 0.044485502405265116
+        },
+        {
+          "H": 99.9,
+          "city": "koeln",
+          "ticks": 0,
+          "value": 99.9
+        },
+        {
+          "H": 99.9,
+          "city": "koeln",
+          "ticks": 1,
+          "value": 99.20070000000001
+        },
+        {
+          "H": 99.9,
+          "city": "koeln",
+          "ticks": 144,
+          "value": 36.32932021751092
+        },
+        {
+          "H": 99.9,
+          "city": "koeln",
+          "ticks": 1000,
+          "value": 0.08888203380571971
+        },
+        {
+          "H": 50.0,
+          "city": "frankfurt",
+          "ticks": 0,
+          "value": 50.0
+        },
+        {
+          "H": 50.0,
+          "city": "frankfurt",
+          "ticks": 1,
+          "value": 49.675000000000004
+        },
+        {
+          "H": 50.0,
+          "city": "frankfurt",
+          "ticks": 144,
+          "value": 19.549852835945444
+        },
+        {
+          "H": 50.0,
+          "city": "frankfurt",
+          "ticks": 1000,
+          "value": 0.07359383761297206
+        },
+        {
+          "H": 99.9,
+          "city": "frankfurt",
+          "ticks": 0,
+          "value": 99.9
+        },
+        {
+          "H": 99.9,
+          "city": "frankfurt",
+          "ticks": 1,
+          "value": 99.25065000000001
+        },
+        {
+          "H": 99.9,
+          "city": "frankfurt",
+          "ticks": 144,
+          "value": 39.060605966219
+        },
+        {
+          "H": 99.9,
+          "city": "frankfurt",
+          "ticks": 1000,
+          "value": 0.1470404875507182
+        },
+        {
+          "H": 50.0,
+          "city": "leipzig",
+          "ticks": 0,
+          "value": 50.0
+        },
+        {
+          "H": 50.0,
+          "city": "leipzig",
+          "ticks": 1,
+          "value": 49.625
+        },
+        {
+          "H": 50.0,
+          "city": "leipzig",
+          "ticks": 144,
+          "value": 16.910802870748558
+        },
+        {
+          "H": 50.0,
+          "city": "leipzig",
+          "ticks": 1000,
+          "value": 0.02688347709814014
+        },
+        {
+          "H": 99.9,
+          "city": "leipzig",
+          "ticks": 0,
+          "value": 99.9
+        },
+        {
+          "H": 99.9,
+          "city": "leipzig",
+          "ticks": 1,
+          "value": 99.15075000000002
+        },
+        {
+          "H": 99.9,
+          "city": "leipzig",
+          "ticks": 144,
+          "value": 33.787784135755615
+        },
+        {
+          "H": 99.9,
+          "city": "leipzig",
+          "ticks": 1000,
+          "value": 0.05371318724208401
+        },
+        {
+          "H": 50.0,
+          "city": "amsterdam",
+          "ticks": 0,
+          "value": 50.0
+        },
+        {
+          "H": 50.0,
+          "city": "amsterdam",
+          "ticks": 1,
+          "value": 49.575
+        },
+        {
+          "H": 50.0,
+          "city": "amsterdam",
+          "ticks": 144,
+          "value": 14.625862097509993
+        },
+        {
+          "H": 50.0,
+          "city": "amsterdam",
+          "ticks": 1000,
+          "value": 0.009810441347570606
+        },
+        {
+          "H": 99.9,
+          "city": "amsterdam",
+          "ticks": 0,
+          "value": 99.9
+        },
+        {
+          "H": 99.9,
+          "city": "amsterdam",
+          "ticks": 1,
+          "value": 99.05085000000001
+        },
+        {
+          "H": 99.9,
+          "city": "amsterdam",
+          "ticks": 144,
+          "value": 29.222472470824965
+        },
+        {
+          "H": 99.9,
+          "city": "amsterdam",
+          "ticks": 1000,
+          "value": 0.01960126181244607
+        },
+        {
+          "H": 50.0,
+          "city": "rotterdam",
+          "ticks": 0,
+          "value": 50.0
+        },
+        {
+          "H": 50.0,
+          "city": "rotterdam",
+          "ticks": 1,
+          "value": 49.6125
+        },
+        {
+          "H": 50.0,
+          "city": "rotterdam",
+          "ticks": 144,
+          "value": 16.30833018392604
+        },
+        {
+          "H": 50.0,
+          "city": "rotterdam",
+          "ticks": 1000,
+          "value": 0.020896694016872677
+        },
+        {
+          "H": 99.9,
+          "city": "rotterdam",
+          "ticks": 0,
+          "value": 99.9
+        },
+        {
+          "H": 99.9,
+          "city": "rotterdam",
+          "ticks": 1,
+          "value": 99.125775
+        },
+        {
+          "H": 99.9,
+          "city": "rotterdam",
+          "ticks": 144,
+          "value": 32.58404370748423
+        },
+        {
+          "H": 99.9,
+          "city": "rotterdam",
+          "ticks": 1000,
+          "value": 0.04175159464571161
+        },
+        {
+          "H": 50.0,
+          "city": "mailand",
+          "ticks": 0,
+          "value": 50.0
+        },
+        {
+          "H": 50.0,
+          "city": "mailand",
+          "ticks": 1,
+          "value": 49.675000000000004
+        },
+        {
+          "H": 50.0,
+          "city": "mailand",
+          "ticks": 144,
+          "value": 19.549852835945444
+        },
+        {
+          "H": 50.0,
+          "city": "mailand",
+          "ticks": 1000,
+          "value": 0.07359383761297206
+        },
+        {
+          "H": 99.9,
+          "city": "mailand",
+          "ticks": 0,
+          "value": 99.9
+        },
+        {
+          "H": 99.9,
+          "city": "mailand",
+          "ticks": 1,
+          "value": 99.25065000000001
+        },
+        {
+          "H": 99.9,
+          "city": "mailand",
+          "ticks": 144,
+          "value": 39.060605966219
+        },
+        {
+          "H": 99.9,
+          "city": "mailand",
+          "ticks": 1000,
+          "value": 0.1470404875507182
+        },
+        {
+          "H": 50.0,
+          "city": "paris",
+          "ticks": 0,
+          "value": 50.0
+        },
+        {
+          "H": 50.0,
+          "city": "paris",
+          "ticks": 1,
+          "value": 49.6875
+        },
+        {
+          "H": 50.0,
+          "city": "paris",
+          "ticks": 144,
+          "value": 20.271150780967016
+        },
+        {
+          "H": 50.0,
+          "city": "paris",
+          "ticks": 1000,
+          "value": 0.09464804958265005
+        },
+        {
+          "H": 99.9,
+          "city": "paris",
+          "ticks": 0,
+          "value": 99.9
+        },
+        {
+          "H": 99.9,
+          "city": "paris",
+          "ticks": 1,
+          "value": 99.275625
+        },
+        {
+          "H": 99.9,
+          "city": "paris",
+          "ticks": 144,
+          "value": 40.5017592603721
+        },
+        {
+          "H": 99.9,
+          "city": "paris",
+          "ticks": 1000,
+          "value": 0.1891068030661348
+        },
+        {
+          "H": 50.0,
+          "city": "wien",
+          "ticks": 0,
+          "value": 50.0
+        },
+        {
+          "H": 50.0,
+          "city": "wien",
+          "ticks": 1,
+          "value": 49.6625
+        },
+        {
+          "H": 50.0,
+          "city": "wien",
+          "ticks": 144,
+          "value": 18.85404855032757
+        },
+        {
+          "H": 50.0,
+          "city": "wien",
+          "ticks": 1000,
+          "value": 0.057219456948130784
+        },
+        {
+          "H": 99.9,
+          "city": "wien",
+          "ticks": 0,
+          "value": 99.9
+        },
+        {
+          "H": 99.9,
+          "city": "wien",
+          "ticks": 1,
+          "value": 99.225675
+        },
+        {
+          "H": 99.9,
+          "city": "wien",
+          "ticks": 144,
+          "value": 37.67038900355448
+        },
+        {
+          "H": 99.9,
+          "city": "wien",
+          "ticks": 1000,
+          "value": 0.11432447498236532
+        },
+        {
+          "H": 50.0,
+          "city": "barcelona",
+          "ticks": 0,
+          "value": 50.0
+        },
+        {
+          "H": 50.0,
+          "city": "barcelona",
+          "ticks": 1,
+          "value": 49.625
+        },
+        {
+          "H": 50.0,
+          "city": "barcelona",
+          "ticks": 144,
+          "value": 16.910802870748558
+        },
+        {
+          "H": 50.0,
+          "city": "barcelona",
+          "ticks": 1000,
+          "value": 0.02688347709814014
+        },
+        {
+          "H": 99.9,
+          "city": "barcelona",
+          "ticks": 0,
+          "value": 99.9
+        },
+        {
+          "H": 99.9,
+          "city": "barcelona",
+          "ticks": 1,
+          "value": 99.15075000000002
+        },
+        {
+          "H": 99.9,
+          "city": "barcelona",
+          "ticks": 144,
+          "value": 33.787784135755615
+        },
+        {
+          "H": 99.9,
+          "city": "barcelona",
+          "ticks": 1000,
+          "value": 0.05371318724208401
+        },
+        {
+          "H": 50.0,
+          "city": "antwerpen",
+          "ticks": 0,
+          "value": 50.0
+        },
+        {
+          "H": 50.0,
+          "city": "antwerpen",
+          "ticks": 1,
+          "value": 49.625
+        },
+        {
+          "H": 50.0,
+          "city": "antwerpen",
+          "ticks": 144,
+          "value": 16.910802870748558
+        },
+        {
+          "H": 50.0,
+          "city": "antwerpen",
+          "ticks": 1000,
+          "value": 0.02688347709814014
+        },
+        {
+          "H": 99.9,
+          "city": "antwerpen",
+          "ticks": 0,
+          "value": 99.9
+        },
+        {
+          "H": 99.9,
+          "city": "antwerpen",
+          "ticks": 1,
+          "value": 99.15075000000002
+        },
+        {
+          "H": 99.9,
+          "city": "antwerpen",
+          "ticks": 144,
+          "value": 33.787784135755615
+        },
+        {
+          "H": 99.9,
+          "city": "antwerpen",
+          "ticks": 1000,
+          "value": 0.05371318724208401
+        },
+        {
+          "H": 50.0,
+          "city": "prag",
+          "ticks": 0,
+          "value": 50.0
+        },
+        {
+          "H": 50.0,
+          "city": "prag",
+          "ticks": 1,
+          "value": 49.6125
+        },
+        {
+          "H": 50.0,
+          "city": "prag",
+          "ticks": 144,
+          "value": 16.30833018392604
+        },
+        {
+          "H": 50.0,
+          "city": "prag",
+          "ticks": 1000,
+          "value": 0.020896694016872677
+        },
+        {
+          "H": 99.9,
+          "city": "prag",
+          "ticks": 0,
+          "value": 99.9
+        },
+        {
+          "H": 99.9,
+          "city": "prag",
+          "ticks": 1,
+          "value": 99.125775
+        },
+        {
+          "H": 99.9,
+          "city": "prag",
+          "ticks": 144,
+          "value": 32.58404370748423
+        },
+        {
+          "H": 99.9,
+          "city": "prag",
+          "ticks": 1000,
+          "value": 0.04175159464571161
+        },
+        {
+          "H": 50.0,
+          "city": "lissabon",
+          "ticks": 0,
+          "value": 50.0
+        },
+        {
+          "H": 50.0,
+          "city": "lissabon",
+          "ticks": 1,
+          "value": 49.575
+        },
+        {
+          "H": 50.0,
+          "city": "lissabon",
+          "ticks": 144,
+          "value": 14.625862097509993
+        },
+        {
+          "H": 50.0,
+          "city": "lissabon",
+          "ticks": 1000,
+          "value": 0.009810441347570606
+        },
+        {
+          "H": 99.9,
+          "city": "lissabon",
+          "ticks": 0,
+          "value": 99.9
+        },
+        {
+          "H": 99.9,
+          "city": "lissabon",
+          "ticks": 1,
+          "value": 99.05085000000001
+        },
+        {
+          "H": 99.9,
+          "city": "lissabon",
+          "ticks": 144,
+          "value": 29.222472470824965
+        },
+        {
+          "H": 99.9,
+          "city": "lissabon",
+          "ticks": 1000,
+          "value": 0.01960126181244607
+        },
+        {
+          "H": 50.0,
+          "city": "kopenhagen",
+          "ticks": 0,
+          "value": 50.0
+        },
+        {
+          "H": 50.0,
+          "city": "kopenhagen",
+          "ticks": 1,
+          "value": 49.6375
+        },
+        {
+          "H": 50.0,
+          "city": "kopenhagen",
+          "ticks": 144,
+          "value": 17.535372272777312
+        },
+        {
+          "H": 50.0,
+          "city": "kopenhagen",
+          "ticks": 1000,
+          "value": 0.034583244910482286
+        },
+        {
+          "H": 99.9,
+          "city": "kopenhagen",
+          "ticks": 0,
+          "value": 99.9
+        },
+        {
+          "H": 99.9,
+          "city": "kopenhagen",
+          "ticks": 1,
+          "value": 99.17572500000001
+        },
+        {
+          "H": 99.9,
+          "city": "kopenhagen",
+          "ticks": 144,
+          "value": 35.03567380100907
+        },
+        {
+          "H": 99.9,
+          "city": "kopenhagen",
+          "ticks": 1000,
+          "value": 0.06909732333114361
+        }
+      ],
       "police_pressure": [
         {
           "H": 0.0,
