@@ -10,6 +10,7 @@
  */
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { heatAt, type GameParameters, type TickClock } from '../../domain/index.js';
+import { notFound } from '../../lib/errors.js';
 import { exactFloat } from '../../lib/float.js';
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -45,8 +46,11 @@ export async function heatOf(
 }
 
 /**
- * Heat of a player in a city: decayed to `tick`, += delta, capped at heat.max. Decay and addition run on
- * the locked row in the caller's transaction: the row is created first (heat 0), so even two concurrent
+ * Heat of a player in a city: decayed to `tick`, += delta, capped at heat.max, in the caller's transaction.
+ *
+ * Lock order (DB review T-133): first the Player row, then the heat row. Every heat write of a player is
+ * thereby serialised (no deadlock even if one action ever writes heat in two cities), and an account
+ * deletion cannot remove the player in between. The heat row is created first (heat 0), so two concurrent
  * first writes serialise on the row lock instead of overwriting each other.
  */
 export async function addHeat(
@@ -58,6 +62,9 @@ export async function addHeat(
   cityId: string,
   delta: number,
 ): Promise<number> {
+  const [player] = await tx.$queryRaw<{ status: string }[]>`
+    SELECT "status" FROM "Player" WHERE "id" = ${playerId} FOR UPDATE`;
+  if (!player || player.status === 'DELETED') throw notFound('PLAYER_NOT_FOUND', 'Player does not exist');
   await tx.$executeRaw`
     INSERT INTO "PlayerCityHeat" ("playerId", "cityId", "heat", "heatTick", "updatedAt")
     VALUES (${playerId}, ${cityId}, 0, ${tick}, now())

@@ -215,6 +215,22 @@ describe('lazy heat decay (F-CTY-01, T-133)', () => {
     expect(await storedHeat(u.playerId, city.id)).toEqual({ heat: 7, heatTick: 0 });
   });
 
+  it('locks the player first: no heat for a deleted player', async () => {
+    const p = app.gameParams;
+    const { ev } = anEvent();
+    const u = await createUser(app);
+    const city = await createCity(app, ev.city);
+    await app.prisma.player.update({
+      where: { id: u.playerId },
+      data: { status: 'DELETED', userId: null, deletedAt: new Date() },
+    });
+
+    await expect(
+      app.prisma.$transaction((tx) => addHeat(tx, p, app.world.clock, 0, u.playerId, city.id, 1)),
+    ).rejects.toMatchObject({ statusCode: 404, code: 'PLAYER_NOT_FOUND' });
+    expect(await storedHeat(u.playerId, city.id)).toBeUndefined();
+  });
+
   it('caps at heat.max after the decay', async () => {
     const p = app.gameParams;
     const { ev } = anEvent();
