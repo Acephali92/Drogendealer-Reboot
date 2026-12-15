@@ -94,6 +94,9 @@ export interface ControlProbability {
 /**
  * F-TRV-04: p_seg = min(p_max, c_0 · Π(π̄, H_start) · g(hv) · (1 − hide) · (1 − Bonus_Schmuggel)).
  * `H` is the player's heat in the start city, `hide` the hiding bonus of the vehicle (0 by train).
+ * `policeOf` gives the police strength per city; default is π from the parameters. The backend
+ * passes π_eff of the departure tick (F-CTY-04, calendar.ts policeEff); same signature as the
+ * simulation's wrapper.
  */
 export function controlProbability(
   p: GameParameters,
@@ -103,12 +106,15 @@ export function controlProbability(
   H: number,
   hide: number,
   lSchmuggel: number,
+  policeOf?: (cid: string) => number,
 ): ControlProbability {
   const d = distanceKm(p, a, b);
   if (d === null) throw new RangeError(`no route ${a}-${b}`);
   const t = p.travel;
   const n = Math.ceil(d / t.segment_km - ROUNDING_EPS);
-  const policeAvg = (cityOf(p, a).police + cityOf(p, b).police) / 2;
+  const pa = cityOf(p, a).police;
+  const pb = cityOf(p, b).police;
+  const policeAvg = policeOf ? (policeOf(a) + policeOf(b)) / 2 : (pa + pb) / 2;
   const { hv, g } = cargoHeat(p, cargo);
   const pSeg = Math.min(
     t.control_segment_max,

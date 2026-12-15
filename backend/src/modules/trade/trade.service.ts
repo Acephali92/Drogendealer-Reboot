@@ -10,12 +10,15 @@ import { randomUUID } from 'node:crypto';
 import type { Prisma, PrismaClient } from '@prisma/client';
 import {
   buyCost,
+  calendarDemand,
+  calendarEffects,
   carryCapacity,
   level,
   markets,
   maxOrder,
   sellRevenue,
   spread,
+  tickDate,
   xpGain,
   type GameParameters,
   type MarketMods,
@@ -31,7 +34,7 @@ import { addProfessionXp, professionXp } from '../laundering/professions.service
 import { bookMoney, payCashFirst, splitPayment } from '../money/ledger.js';
 import { getPlayerProfileById } from '../player/player.service.js';
 import { setMarketChangeContext } from '../world/market-journal.js';
-import { currentTick } from '../world/world-clock.js';
+import { currentTick, type WorldRuntime } from '../world/world-clock.js';
 import { effectiveQuantity, effectiveTotal, playerLots, takeFifo } from './lots.js';
 
 type Db = Prisma.TransactionClient | PrismaClient;
@@ -69,12 +72,27 @@ async function readMarket(
   const m = rows[0];
   const valid = m !== undefined && markets(params, 'all').some(([c, g]) => c === m.city && g === m.good);
   if (!valid) throw new AppError(404, 'MARKET_NOT_FOUND', 'This good is not traded in this city');
+  return m;
+}
+
+/**
+ * The market as the trade formulas see it at `tick`: stock, noise and the demand/supply multipliers
+ * M_d, M_s of a random market event (F-ECO-09) and of the calendar events active on the tick's date
+ * (F-CTY-04, M_d ← M_d · ∏ f_{e,g}; same order as the simulation: event first, then calendar).
+ */
+function tradeMarket(
+  params: GameParameters,
+  world: WorldRuntime,
+  tick: number,
+  m: MarketRow,
+): { market: TradeMarket; calendar: number } {
   const event = m.activeEvent === null ? undefined : params.events[m.activeEvent];
-  const mods: MarketMods | undefined = event
-    ? { demand: event.demand_mult, supply: event.supply_mult }
-    : undefined;
-  const market: TradeMarket = mods ? { S: m.stock, x: m.noise, mods } : { S: m.stock, x: m.noise };
-  return { row: m, market };
+  const calendar = calendarDemand(calendarEffects(params, tickDate(world.clock, tick)), m.city, m.good);
+  const mods: MarketMods | undefined =
+    event || calendar !== 1
+      ? { demand: (event?.demand_mult ?? 1) * calendar, supply: event?.supply_mult ?? 1 }
+      : undefined;
+  return { market: mods ? { S: m.stock, x: m.noise, mods } : { S: m.stock, x: m.noise }, calendar };
 }
 
 async function handelLevel(db: Db, params: GameParameters, playerId: string) {
@@ -120,17 +138,19 @@ export type LimitedBy = 'STOCK' | 'CAPACITY' | 'CASH' | 'OWNED';
 export async function quoteTrade(
   prisma: PrismaClient,
   params: GameParameters,
+  world: WorldRuntime,
   playerId: string,
   q: { citySlug: string; commodityId: string; side: TradeSide; quantity?: number },
 ) {
   const city = await prisma.city.findUnique({ where: { slug: q.citySlug }, select: { id: true } });
   if (!city) throw new AppError(404, 'CITY_NOT_FOUND', 'City does not exist');
-  const { row, market } = await readMarket(prisma, params, city.id, q.commodityId, false);
+  const row = await readMarket(prisma, params, city.id, q.commodityId, false);
   const [tick, lHandel, player] = await Promise.all([
     currentTick(prisma),
     handelLevel(prisma, params, playerId),
     prisma.player.findUniqueOrThrow({ where: { id: playerId }, select: { cash: true, bank: true } }),
   ]);
+  const { market } = tradeMarket(params, world, tick, row);
 
   let maxQuantity: number;
   let limitedBy: LimitedBy;
@@ -192,6 +212,7 @@ export interface TradeOrder {
 export async function executeTrade(
   tx: Prisma.TransactionClient,
   params: GameParameters,
+  world: WorldRuntime,
   playerId: string,
   o: TradeOrder,
 ) {
@@ -205,8 +226,9 @@ export async function executeTrade(
   if (player.currentCityId !== o.cityId)
     throw new AppError(409, 'NOT_IN_CITY', 'You can only trade in the city you are in');
 
-  const { row, market } = await readMarket(tx, params, o.cityId, o.commodityId, true);
+  const row = await readMarket(tx, params, o.cityId, o.commodityId, true);
   const tick = await currentTick(tx);
+  const { market, calendar } = tradeMarket(params, world, tick, row);
   const lHandel = await handelLevel(tx, params, playerId);
   const s = spread(params, lHandel);
   const tolerance = params.trade.slippage_tolerance;
@@ -302,7 +324,9 @@ export async function executeTrade(
   await setMarketChangeContext(tx, {
     cause: 'TRADE',
     refId: tradeId,
-    detail: { q, l_handel: lHandel, spread: s },
+    // calendar_demand only while a calendar event raises demand (F-CTY-04), so the price can be
+    // recomputed from the journal.
+    detail: { q, l_handel: lHandel, spread: s, ...(calendar === 1 ? {} : { calendar_demand: calendar }) },
   });
   await tx.$executeRaw`UPDATE "MarketState" SET "stock" = ${exactFloat(newStock)}, "updatedAt" = now() WHERE "id" = ${row.id}`;
 

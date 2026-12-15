@@ -9,7 +9,7 @@ This script imports it read-only and writes backend/test/golden/golden-vectors.j
   rng         exact F-GLB-01 / F-GLB-02 values for a grid of inputs
   formulas    unrounded economy and trade formulas (F-ECO-01…09, F-TRD-01…06) for every market
               and a grid of inputs, plus market tick trajectories (economy.md §5), T-103;
-              laundering (T-121) and travel (F-TRV-01…05, T-202)
+              laundering (T-121), travel (F-TRV-01…05, T-202) and calendar events (F-CTY-04, T-131)
   sources     SHA-256 of parameters.toml and verify.py the file was generated from
 
 Usage (run from anywhere, standard library only, Python >= 3.11):
@@ -261,9 +261,65 @@ def formulas(v) -> dict:
                         for s0 in (1.0, 500.0, 5_000.0) for n in (0, 1, 34, 144)],
         "laundering": laundering(v),
         "travel": travel(v),
+        "calendar": calendar(v),
         "ticks": {"seed": TICK_SEED, "count": TICK_COUNT,
                   "markets": [{"city": cid, "good": g, "initial_stock": v.target_stock(cid, g),
                                "snapshots": tick_trajectory(v, cid, g)} for cid, g in TICK_MARKETS]},
+    }
+
+
+CALENDAR_YEARS = range(2026, 2031)
+# Overlapping events in one city, to pin the multiplication order of F-CTY-04 (TOML order, start 1):
+# (1.1 · 1.2) · 1.4 differs from (1.4 · 1.2) · 1.1 in float64.
+# The real calendar has at most one event per city and day (INV-19), so it never exercises this.
+CALENDAR_SYNTHETIC = {
+    "a": {"name": "A", "city": "berlin", "anchor": "fixed", "from": "12-28", "to": "01-03",
+          "demand": {"kokain": 1.1, "gras": 1.3}, "police": 1.1},
+    "b": {"name": "B", "city": "berlin", "anchor": "fixed", "from": "12-31", "to": "01-01",
+          "demand": {"kokain": 1.2, "speed": 1.7}, "police": 1.2},
+    "c": {"name": "C", "city": "berlin", "anchor": "fixed", "from": "12-30", "to": "01-02",
+          "demand": {"kokain": 1.4}, "police": 1.4},
+    "d": {"name": "D", "city": "hamburg", "anchor": "fixed", "from": "01-01", "to": "01-01",
+          "demand": {}, "police": 1.5},
+    "e": {"name": "E", "city": "berlin", "anchor": "easter", "from": -70, "to": 70,
+          "demand": {"gras": 1.1}, "police": 1.3},
+}
+
+
+def calendar(v) -> dict:
+    """F-CTY-04: Easter Sundays, the active days of every event and the factors of every city on
+    each of those days (verify.py easter_sunday, calendar_active, calendar_factors, police_eff)."""
+    from datetime import date, timedelta
+
+    days = [d for y in CALENDAR_YEARS for d in
+            (date(y, 1, 1) + timedelta(days=i) for i in range((date(y + 1, 1, 1) - date(y, 1, 1)).days))]
+
+    def factors(cities, on):
+        out = []
+        for d in on:
+            for c in cities:
+                demand, police = v.calendar_factors(c, d)
+                if demand or police != 1.0:
+                    out.append({"date": str(d), "city": c, "demand": demand, "police": police,
+                                "police_eff": v.police_eff(c, d)})
+        return out
+
+    active = {key: [str(d) for d in days if v.calendar_active(ev, d)] for key, ev in v.CAL.items()}
+    event_days = sorted({d for d in days if any(v.calendar_active(ev, d) for ev in v.CAL.values())})
+    real = factors(sorted({ev["city"] for ev in v.CAL.values()}), event_days)
+    saved = v.CAL
+    try:
+        v.CAL = CALENDAR_SYNTHETIC
+        probe = [date(2027, 12, 27), date(2027, 12, 28), date(2027, 12, 31), date(2028, 1, 1), date(2028, 1, 4),
+                 v.easter_sunday(2028) - timedelta(days=70), v.easter_sunday(2028) + timedelta(days=71)]
+        synthetic = {"events": CALENDAR_SYNTHETIC, "factors": factors(["berlin", "hamburg"], probe)}
+    finally:
+        v.CAL = saved
+    return {
+        "easter": [{"year": y, "date": str(v.easter_sunday(y))} for y in range(1990, 2101)],
+        "active_days": {"years": [CALENDAR_YEARS.start, CALENDAR_YEARS.stop - 1], "events": active},
+        "factors": real,
+        "synthetic": synthetic,
     }
 
 

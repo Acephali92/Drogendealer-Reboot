@@ -3,11 +3,14 @@ import type { FastifyInstance } from 'fastify';
 import {
   bribeEntity,
   bust,
+  calendarEffects,
   controlProbability,
   controlTick as controlTickOf,
   distanceKm,
   firstControlSegment,
+  policeEff,
   spoiledQuantity,
+  tickDate,
   tickStartMs,
   tripCost,
   uniform,
@@ -119,16 +122,26 @@ async function expectJournalsConsistent(playerId: string) {
   expect(moves._sum.delta ?? 0).toBe(lots._sum.quantity ?? 0);
 }
 
-/** Terms of the trip berlin → hamburg as the rules define them. */
-function terms(mode: 'TRAIN' | 'VEHICLE', cargo: Record<string, number>, heat = 0, lSchmuggel = 0) {
+/** π_eff per city on the date of `tick` (F-CTY-04): calendar events raise police presence. */
+function policeAt(tick: number) {
+  const effects = calendarEffects(app.gameParams, tickDate(app.world.clock, tick));
+  return (cid: string) => policeEff(app.gameParams, cid, effects);
+}
+
+/**
+ * Terms of the trip berlin → hamburg as the rules define them, departing in the current tick. The dev
+ * world starts on 2026-01-01, a calendar event day in berlin (F-CTY-04), so π_eff applies.
+ */
+async function terms(mode: 'TRAIN' | 'VEHICLE', cargo: Record<string, number>, heat = 0, lSchmuggel = 0) {
   const p = app.gameParams;
+  const tick = await currentTick(app.prisma);
   const d = distanceKm(p, FROM, TO)!;
   const vehicle = mode === 'VEHICLE' ? 'kleinwagen' : null;
   const hide = vehicle ? p.vehicles.kleinwagen!.hide : 0;
   return {
     d,
     ...tripCost(p, d, vehicle, FROM),
-    control: controlProbability(p, FROM, TO, cargo, heat, hide, lSchmuggel),
+    control: controlProbability(p, FROM, TO, cargo, heat, hide, lSchmuggel, policeAt(tick)),
   };
 }
 
@@ -144,7 +157,7 @@ async function departPlanned(
 ) {
   const p = app.gameParams;
   const tick = await currentTick(app.prisma);
-  const t = terms(mode, cargo);
+  const t = await terms(mode, cargo);
   const chance = bust(p, cargo, t.control.policeAvg, 0, want.cash ?? 0n).bribeChance;
   for (let i = 0; i < 100_000; i++) {
     const id = `trip-${i}`;
@@ -168,8 +181,8 @@ describe('GET /travel/quote', () => {
     const res = await api('GET', `/travel/quote?to=${TO}`, u.token);
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    const train = terms('TRAIN', { kokain: 40 });
-    const car = terms('VEHICLE', { kokain: 40 });
+    const train = await terms('TRAIN', { kokain: 40 });
+    const car = await terms('VEHICLE', { kokain: 40 });
     expect(body).toMatchObject({ from: { slug: FROM }, to: { slug: TO }, distanceKm: train.d });
     expect(body.options).toEqual([
       {
@@ -213,7 +226,7 @@ describe('GET /travel/quote', () => {
 describe('POST /travel', () => {
   it('departs by train: pays the ticket black money first, then bank, and goes on the road', async () => {
     const { u, from, to } = await setup();
-    const t = terms('TRAIN', {});
+    const t = await terms('TRAIN', {});
     const cash = t.cost / 3n;
     await setMoney(app, u.playerId, { cash, bank: t.cost });
     const res = await app.inject({
@@ -277,7 +290,7 @@ describe('POST /travel', () => {
 
   it('departs by vehicle and books fuel', async () => {
     const { u } = await setup({ vehicle: true });
-    const t = terms('VEHICLE', {});
+    const t = await terms('VEHICLE', {});
     const res = await api('POST', '/travel', u.token, { toCitySlug: TO, mode: 'VEHICLE' });
     expect(res.statusCode).toBe(201);
     expect(res.json().travel).toMatchObject({
@@ -475,7 +488,7 @@ describe('police control (F-TRV-04/06)', () => {
       const p = app.gameParams;
       const cargo = { kokain: 200 };
       const { u, to } = await setup({ kokain: 200, vehicle: true });
-      const t = terms('VEHICLE', cargo);
+      const t = await terms('VEHICLE', cargo);
       const cost = bust(p, cargo, t.control.policeAvg, 0, 0n).bribeCost;
       const cash = cost + cost / 2n + t.cost; // enough for fuel and one bribe
       await setMoney(app, u.playerId, { cash, bank: 0n });
@@ -555,7 +568,7 @@ describe('police control (F-TRV-04/06)', () => {
     expect((await api('POST', '/travel/control', u.token, { decision: 'COOPERATE' })).json().error.code).toBe(
       'NO_OPEN_CONTROL',
     );
-    const t = terms('VEHICLE', cargo);
+    const t = await terms('VEHICLE', cargo);
     await setMoney(app, u.playerId, { cash: t.cost + 10n, bank: 0n });
     const trip = await departPlanned(u.playerId, 'VEHICLE', cargo, { segment: 2 });
     const tK = controlTickOf(trip.tick, trip.ticks, 2, trip.control.n);
@@ -580,7 +593,7 @@ describe('police control (F-TRV-04/06)', () => {
     const p = app.gameParams;
     const cargo = { kokain: 200 };
     const { u, to } = await setup({ kokain: 200, vehicle: true });
-    const n = terms('VEHICLE', cargo).control.n;
+    const n = (await terms('VEHICLE', cargo)).control.n;
     const trip = await departPlanned(u.playerId, 'VEHICLE', cargo, { segment: n });
     const arriveTick = trip.tick + trip.ticks;
     expect(controlTickOf(trip.tick, trip.ticks, n, n)).toBe(arriveTick);
@@ -608,7 +621,7 @@ describe('police control (F-TRV-04/06)', () => {
       // One unit spoils after a single tick: ⌊1 · (1 − r)^dt⌋ = 0 for dt ≥ 1 (F-TRD-04).
       expect(spoiledQuantity(p, 1, 'pilze', 1)).toBe(0);
       await addLot(app, u.playerId, pilze.id, 1, 1_000n);
-      const t = terms('TRAIN', { pilze: 1 });
+      const t = await terms('TRAIN', { pilze: 1 });
       await setMoney(app, u.playerId, { cash: t.cost + 5_000n, bank: 0n });
       const trip = await departPlanned(u.playerId, 'TRAIN', { pilze: 1 }, { segment: 1 });
       const tK = controlTickOf(trip.tick, trip.ticks, 1, trip.control.n);
@@ -650,7 +663,7 @@ describe('police control (F-TRV-04/06)', () => {
     let last = 0;
     while (spoiledQuantity(p, 2, 'pilze', last + 1) >= 1) last++;
     expect(spoiledQuantity(p, 2, 'pilze', last)).toBe(1);
-    const t = terms('TRAIN', { pilze: 1 });
+    const t = await terms('TRAIN', { pilze: 1 });
     const segmentTicks = controlTickOf(0, t.ticks, 1, t.control.n); // t_K − t_dep for segment 1
     const departTick = last; // so that the lot can be dated back to tick t_K − last ≥ 0
     await advanceTo(departTick, 'lazy');
