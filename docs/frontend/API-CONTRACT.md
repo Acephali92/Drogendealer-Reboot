@@ -92,6 +92,17 @@ Daten, kein Einfluss aufs Spiel“ (eigener i18n-Schlüssel), `attribution` unge
 `https`). Bei `404` oder ohne Endpunkt bleibt das Feld weg, ohne Fehlermeldung. Der Mock liest dafür
 `data/real-world/*.json` über das Vite-Modul `virtual:real-world`, nur in der Entwicklung.
 
+### Ranglisten (T-304, Abstimmung mit Agent 3 offen)
+
+`GET /rankings?type=…&limit=50&offset=…` blättert seitenweise (50 pro Seite). Das UI kann schon heute mit
+dem vorhandenen Endpunkt blättern. Zwei Felder sind als optionale Ergänzung gewünscht:
+
+- `me: { rank, value } | null`: eigener Platz des Spielers bzw. bei `type=clans` des eigenen Clans. Damit
+  zeigt das UI „Dein Platz: X von Y“ und springt auf die passende Seite. Fehlt das Feld, entfällt die Zeile.
+- `updatedAt: ISO | null`: Stand der Liste, falls sie zwischengespeichert wird.
+
+`value` darf negativ sein (z. B. Nettovermögen mit offenem Kredit). Das UI zeigt es dann rot mit „−“.
+
 ### Fehlercodes, die das UI gezielt übersetzt
 
 `INSUFFICIENT_FUNDS`, `INSUFFICIENT_STOCK`, `INSUFFICIENT_CAPACITY`, `NOT_IN_CITY`, `PLAYER_BUSY`,

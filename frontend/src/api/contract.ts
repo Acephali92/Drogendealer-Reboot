@@ -314,6 +314,10 @@ export type RankingEntryDto =
 export interface RankingDto extends Page {
   type: RankingTypeDto;
   entries: RankingEntryDto[];
+  /** Additiv (T-304, Vorschlag): eigener Platz, auch außerhalb der Seite; null ohne Platz (z. B. ohne Clan) */
+  me?: { rank: number; value: string } | null;
+  /** Additiv (T-304, Vorschlag): Stand der Liste, falls periodisch berechnet */
+  updatedAt?: ISO | null;
 }
 export interface NotificationDto {
   id: string;

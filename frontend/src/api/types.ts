@@ -267,7 +267,12 @@ export interface RankingRow {
 export interface Ranking {
   type: RankingType;
   total: number;
+  limit: number;
+  offset: number;
   rows: RankingRow[];
+  /** Eigener Platz, wenn das Backend ihn liefert (T-304) */
+  me: { rank: number; value: string } | null;
+  updatedAt: string | null;
 }
 
 export type NotificationKind =

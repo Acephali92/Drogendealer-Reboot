@@ -26,6 +26,19 @@ describe('adapters', () => {
     expect(r.rows[0]!.tag).toBe('BVF');
   });
 
+  it('übernimmt eigenen Platz und Seite, falls geliefert (T-304)', () => {
+    const base = { type: 'wealth' as const, total: 120, limit: 50, offset: 50, entries: [] };
+    const withMe = toRanking(
+      { ...base, me: { rank: 117, value: '-13500' }, updatedAt: '2026-12-15T10:00:00Z' },
+      {},
+    );
+    expect(withMe).toMatchObject({ offset: 50, limit: 50, me: { rank: 117, value: '-13500' } });
+    expect(withMe.updatedAt).toBe('2026-12-15T10:00:00Z');
+    const without = toRanking(base, {});
+    expect(without.me).toBeNull();
+    expect(without.updatedAt).toBeNull();
+  });
+
   it('ordnet Meldungstypen und Links zu', () => {
     const base = { id: '1', title: 't', body: null, readAt: null, createdAt: '' };
     expect(toNotification({ ...base, type: 'CLAN_INVITE', data: null })).toMatchObject({

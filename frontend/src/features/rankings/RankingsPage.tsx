@@ -1,20 +1,31 @@
 import { useState } from 'react';
-import { Medal } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Medal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { RankingRow, RankingType } from '@/api/types';
 import { useRanking } from '@/api/queries';
+import { RANKING_PAGE } from '@/api/endpoints';
+import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Tabs } from '@/components/ui/Tabs';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { ErrorState, Skeleton } from '@/components/ui/Feedback';
 import { formatMoney, formatNumber } from '@/lib/money';
+import { formatRelative } from '@/lib/time';
 import { cn } from '@/lib/cn';
 
 const MEDALS = ['text-[#ffd23f]', 'text-[#c9d1d9]', 'text-[#cd7f32]'];
 
+const isMoney = (type: RankingType) => type === 'wealth' || type === 'clans';
+
 function formatValue(type: RankingType, v: string) {
-  return type === 'wealth' || type === 'clans' ? formatMoney(v) : formatNumber(Number(v));
+  return isMoney(type) ? formatMoney(v) : formatNumber(Number(v));
+}
+
+/** Geldwerte: grün, negativ (Schulden, F-GLB-03/B-14) rot. */
+function valueTone(type: RankingType, v: string) {
+  if (!isMoney(type)) return 'text-ink';
+  return v.trim().startsWith('-') ? 'text-danger' : 'text-neon';
 }
 
 function Row({ r, type }: { r: RankingRow; type: RankingType }) {
@@ -50,12 +61,7 @@ function Row({ r, type }: { r: RankingRow; type: RankingType }) {
           <span className="ml-2 text-xs text-ink-faint">Level {r.level}</span>
         )}
       </span>
-      <span
-        className={cn(
-          'num text-right font-semibold',
-          type === 'wealth' || type === 'clans' ? 'text-neon' : 'text-ink',
-        )}
-      >
+      <span className={cn('num text-right font-semibold', valueTone(type, r.value))}>
         {formatValue(type, r.value)}
       </span>
     </li>
@@ -65,8 +71,17 @@ function Row({ r, type }: { r: RankingRow; type: RankingType }) {
 export function RankingsPage() {
   const { t } = useTranslation();
   const [type, setType] = useState<RankingType>('wealth');
-  const r = useRanking(type);
+  const [offset, setOffset] = useState(0);
+  const r = useRanking(type, offset);
   const meVisible = r.data?.rows.some((x) => x.isMe);
+  const total = r.data?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / RANKING_PAGE));
+  const page = Math.floor(offset / RANKING_PAGE) + 1;
+  const myRank = r.data?.me ?? null;
+  const changeType = (v: RankingType) => {
+    setType(v);
+    setOffset(0);
+  };
 
   return (
     <div>
@@ -74,7 +89,7 @@ export function RankingsPage() {
       <Tabs
         className="mb-5"
         value={type}
-        onChange={setType}
+        onChange={changeType}
         items={(['wealth', 'reputation', 'level', 'clans'] as const).map((v) => ({
           value: v,
           label: t(`rankings.${v}`),
@@ -85,8 +100,13 @@ export function RankingsPage() {
       {r.isPending && <Skeleton className="h-96" />}
       {r.data && (
         <div className="grid gap-6 lg:grid-cols-3">
-          {/* Podium */}
-          <div className="order-first grid grid-cols-3 items-end gap-3 lg:order-last lg:col-span-1 lg:self-start">
+          {/* Podium (nur auf der ersten Seite) */}
+          <div
+            className={cn(
+              'order-first grid grid-cols-3 items-end gap-3 lg:order-last lg:col-span-1 lg:self-start',
+              offset > 0 && 'hidden lg:grid lg:invisible',
+            )}
+          >
             {[1, 0, 2].map((i) => {
               const row = r.data.rows[i];
               if (!row) return <div key={i} />;
@@ -124,8 +144,56 @@ export function RankingsPage() {
               ))}
             </ul>
             {!meVisible && (
-              <p className="border-t border-line/10 px-4 py-3 text-xs text-ink-faint">
-                {t('rankings.notListed')}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/10 px-4 py-3 text-xs">
+                {myRank ? (
+                  <>
+                    <span className="text-ink-muted">
+                      {t('rankings.myRank', { rank: formatNumber(myRank.rank), total: formatNumber(total) })}
+                      {' · '}
+                      <span className={cn('num font-semibold', valueTone(type, myRank.value))}>
+                        {formatValue(type, myRank.value)}
+                      </span>
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setOffset(Math.floor((myRank.rank - 1) / RANKING_PAGE) * RANKING_PAGE)}
+                    >
+                      {t('rankings.toMyPage')}
+                    </Button>
+                  </>
+                ) : (
+                  <span className="text-ink-faint">{t('rankings.notListed')}</span>
+                )}
+              </div>
+            )}
+            {pages > 1 && (
+              <nav
+                aria-label={t('rankings.title')}
+                className="flex items-center justify-between gap-2 border-t border-line/10 px-4 py-2 text-xs text-ink-muted"
+              >
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={offset === 0 || r.isFetching}
+                  onClick={() => setOffset(Math.max(0, offset - RANKING_PAGE))}
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden /> {t('rankings.prev')}
+                </Button>
+                <span className="num">{t('rankings.page', { page, pages })}</span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={page >= pages || r.isFetching}
+                  onClick={() => setOffset(offset + RANKING_PAGE)}
+                >
+                  {t('rankings.next')} <ChevronRight className="h-4 w-4" aria-hidden />
+                </Button>
+              </nav>
+            )}
+            {r.data.updatedAt && (
+              <p className="border-t border-line/10 px-4 py-2 text-[11px] text-ink-faint">
+                {t('rankings.updatedAt', { time: formatRelative(r.data.updatedAt) })}
               </p>
             )}
           </div>
