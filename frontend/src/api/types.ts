@@ -386,3 +386,12 @@ export interface CalendarEvents {
 
 /* Handel (T-106): Vorschau entspricht dem Vertrag 1:1 */
 export type { QuoteDto as Quote, TradeLimitDto as TradeLimit } from './contract';
+
+/** Weltuhr (T-807a): wann der nächste Takt beginnt, in Serverzeit. */
+export interface WorldClock {
+  tick: number | null;
+  /** Nächste Taktgrenze (ms seit Epoche, Serverzeit) oder null, wenn unbekannt */
+  nextTickAtMs: number | null;
+  /** Länge eines Takts in ms */
+  tickMs: number;
+}

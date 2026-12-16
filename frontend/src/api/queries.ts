@@ -1,5 +1,10 @@
+import { useEffect } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { commodityNames } from 'virtual:game-labels';
 import { useAuth } from '@/stores/auth';
+import { serverNow } from '@/lib/serverTime';
+import { jittered, msUntilTickRefresh, tickJitterMs } from '@/lib/tickSync';
+import { DEFAULT_TICK_MS } from './adapters';
 import {
   clanApi,
   launderingApi,
@@ -40,21 +45,69 @@ export const qk = {
   notifications: ['notifications'] as const,
   laundering: ['laundering'] as const,
   loanShark: ['loan-shark'] as const,
+  clock: ['world-clock'] as const,
 };
 
-/** Polling-Intervalle (kein WebSocket im Backend, siehe API-CONTRACT.md → Echtzeit). */
-export const POLL = { player: 15_000, market: 30_000, feed: 20_000 };
+/**
+ * Abfrage-Takt (T-807a, kein WebSocket im Backend, siehe API-CONTRACT.md → Echtzeit):
+ * - Spielerdaten, die sich auch zwischen den Takten ändern (Spieler, Meldungen), alle ~60 s mit ±20 %;
+ * - während einer Reise ~15 s, damit eine Polizeikontrolle rechtzeitig erscheint;
+ * - alles, was sich nur an Taktgrenzen ändert, einmal pro Takt über `useTickSync`.
+ * Die Abstände schwanken bewusst, damit ein offener Tab nicht wie ein Bot aussieht (ADR-026).
+ */
+export const POLL = { player: 60_000, travel: 15_000 };
+/** Taktgebundene Daten gelten bis zum nächsten Takt als frisch; `useTickSync` invalidiert sie an der Grenze. */
+const TICK_STALE = DEFAULT_TICK_MS;
+/** Query-Keys, die `useTickSync` nach jeder Taktgrenze neu lädt (Präfixe). */
+export const TICK_KEYS = [qk.clock, ['market'], qk.ticker, qk.online, qk.laundering] as const;
 
 const useAuthed = () => useAuth((s) => !!s.refreshToken);
 
 export function useMe() {
   const enabled = useAuthed();
-  return useQuery({ queryKey: qk.me, queryFn: playerApi.me, enabled, refetchInterval: POLL.player });
+  return useQuery({
+    queryKey: qk.me,
+    queryFn: playerApi.me,
+    enabled,
+    refetchInterval: () => jittered(POLL.player),
+  });
 }
 
 export const useTransactions = () => useQuery({ queryKey: qk.transactions, queryFn: playerApi.transactions });
 export const useOnline = () =>
-  useQuery({ queryKey: qk.online, queryFn: playerApi.online, refetchInterval: 60_000 });
+  useQuery({ queryKey: qk.online, queryFn: playerApi.online, staleTime: TICK_STALE });
+
+/** Weltuhr: nur als Grundlage für `useTickSync`, wird von dort an jeder Taktgrenze neu geladen. */
+export const useWorldClock = (enabled = true) =>
+  useQuery({
+    queryKey: qk.clock,
+    queryFn: worldApi.clock,
+    enabled,
+    staleTime: TICK_STALE,
+    // Fällt die Uhr aus, nach einem Takt erneut versuchen (sonst bliebe das Nachladen stehen)
+    refetchInterval: (q) => (q.state.status === 'error' ? jittered(DEFAULT_TICK_MS) : false),
+  });
+
+/**
+ * Lädt taktgebundene Daten einmal pro Takt nach (T-807a): kurz nach der Taktgrenze der Serveruhr,
+ * mit Zufallsversatz. In einem versteckten Tab werden sie nur als veraltet markiert und beim
+ * Zurückkehren einmal geladen (refetchOnWindowFocus), nicht im Hintergrund.
+ */
+export function useTickSync() {
+  const qc = useQueryClient();
+  const enabled = useAuthed();
+  const clock = useWorldClock(enabled);
+  const { data, dataUpdatedAt } = clock;
+  useEffect(() => {
+    if (!enabled || !data) return;
+    const delay = msUntilTickRefresh(data.nextTickAtMs, serverNow(), data.tickMs, tickJitterMs(data.tickMs));
+    const id = window.setTimeout(() => {
+      const refetchType = document.visibilityState === 'hidden' ? 'none' : 'active';
+      for (const queryKey of TICK_KEYS) void qc.invalidateQueries({ queryKey, refetchType });
+    }, delay);
+    return () => window.clearTimeout(id);
+  }, [qc, enabled, data, dataUpdatedAt]);
+}
 
 export const useCities = () =>
   useQuery({ queryKey: qk.cities, queryFn: worldApi.cities, staleTime: 10 * 60_000 });
@@ -83,27 +136,25 @@ export const useCalendarEvents = () =>
     refetchInterval: 10 * 60_000,
   });
 
-/** Anzeigenamen der Waren nach Slug (für `demandGoods`), aus der Marktübersicht. */
-export function useCommodityNames() {
-  const overview = useOverview();
-  return (slug: string) => overview.data?.find((r) => r.commodity.slug === slug)?.commodity.name ?? slug;
-}
+/** Anzeigenamen der Waren nach Slug (für `demandGoods`), aus den Stammdaten (`[goods.<slug>] name`). */
+export const commodityName = (slug: string) => commodityNames[slug] ?? slug;
+export const useCommodityNames = () => commodityName;
 
 export function useMarket(slug: string | undefined) {
   return useQuery({
     queryKey: qk.market(slug ?? ''),
     queryFn: () => worldApi.market(slug!),
     enabled: !!slug,
-    refetchInterval: POLL.market,
+    staleTime: TICK_STALE,
   });
 }
 
 export const useOverview = () =>
-  useQuery({ queryKey: qk.overview, queryFn: worldApi.overview, refetchInterval: POLL.market });
+  useQuery({ queryKey: qk.overview, queryFn: worldApi.overview, staleTime: TICK_STALE });
 
 export function useTicker() {
   const enabled = useAuthed();
-  return useQuery({ queryKey: qk.ticker, queryFn: worldApi.ticker, enabled, refetchInterval: POLL.feed });
+  return useQuery({ queryKey: qk.ticker, queryFn: worldApi.ticker, enabled, staleTime: TICK_STALE });
 }
 
 export const useInventory = () => useQuery({ queryKey: qk.inventory, queryFn: tradeApi.inventory });
@@ -115,8 +166,13 @@ export const useEquipmentTypes = () =>
 export const useEquipment = () => useQuery({ queryKey: qk.equipment, queryFn: equipmentApi.mine });
 
 export function useTravel(enabled = true) {
-  // Während der Reise häufiger, damit eine Polizeikontrolle schnell erscheint
-  return useQuery({ queryKey: qk.travel, queryFn: travelApi.current, enabled, refetchInterval: 5_000 });
+  // Während der Reise häufiger, damit eine Polizeikontrolle rechtzeitig erscheint; die Ankunft lädt der Countdown
+  return useQuery({
+    queryKey: qk.travel,
+    queryFn: travelApi.current,
+    enabled,
+    refetchInterval: () => jittered(POLL.travel),
+  });
 }
 
 export const useClans = () => useQuery({ queryKey: qk.clans, queryFn: clanApi.list });
@@ -139,7 +195,7 @@ export function useNotifications() {
     queryKey: qk.notifications,
     queryFn: notificationApi.list,
     enabled,
-    refetchInterval: POLL.feed,
+    refetchInterval: () => jittered(POLL.player),
   });
 }
 
@@ -287,7 +343,7 @@ export function useReadNotification() {
 /* ------------------------------------------------- Geldwäsche & Kredithai */
 
 export const useLaundering = () =>
-  useQuery({ queryKey: qk.laundering, queryFn: launderingApi.get, refetchInterval: POLL.market });
+  useQuery({ queryKey: qk.laundering, queryFn: launderingApi.get, staleTime: TICK_STALE });
 
 export function useLaunder() {
   const qc = useQueryClient();

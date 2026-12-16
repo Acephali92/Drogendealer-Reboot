@@ -4,7 +4,8 @@
  * - `virtual:game-images`  → Kategorie-Platzhalter aus `[images] fallback.<kategorie>`.
  *                             Klein, wird auch im Production-Build genutzt.
  * - `virtual:game-labels`  → Anzeigenamen von Ereignissen (`[events.<schlüssel>] name`), damit das UI
- *                             `activeEvent` nie als Schlüssel zeigt (T-112). Klein, auch im Production-Build.
+ *                             `activeEvent` nie als Schlüssel zeigt (T-112), und von Waren (`[goods.<slug>] name`).
+ *                             Klein, auch im Production-Build.
  * - `virtual:game-params`  → Spielparameter für den Mock-Server (Namen, Bildpfade, Preise …),
  *                             damit Mock und Backend aus derselben Quelle schöpfen.
  *                             Wird nur vom Mock-Code importiert (nicht im Production-Build).
@@ -50,6 +51,16 @@ export function eventNames(params: Table): Record<string, string> {
   );
 }
 
+/** Anzeigenamen der Waren nach Slug (`[goods.<slug>] name`), Stammdaten statt Marktabfrage (T-807a). */
+export function commodityNames(params: Table): Record<string, string> {
+  const goods = (params.goods ?? {}) as Record<string, Table>;
+  return Object.fromEntries(
+    Object.entries(goods)
+      .filter(([, g]) => typeof g?.name === 'string')
+      .map(([k, g]) => [k, g.name as string]),
+  );
+}
+
 export function gameParamsPlugin(path = PARAMS_PATH): Plugin {
   return {
     name: 'game-params',
@@ -74,7 +85,10 @@ export function gameParamsPlugin(path = PARAMS_PATH): Plugin {
         return `export const imageFallbacks = ${JSON.stringify(imageFallbacks(params))};`;
       }
       if (id === '\0' + LABELS_ID) {
-        return `export const eventNames = ${JSON.stringify(eventNames(params))};`;
+        return (
+          `export const eventNames = ${JSON.stringify(eventNames(params))};\n` +
+          `export const commodityNames = ${JSON.stringify(commodityNames(params))};`
+        );
       }
       return `export default ${JSON.stringify(params)};`;
     },

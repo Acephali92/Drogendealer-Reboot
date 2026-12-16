@@ -118,8 +118,19 @@ dem vorhandenen Endpunkt blättern. Zwei Felder sind als optionale Ergänzung ge
 
 ## Echtzeit
 
-Vorerst **Polling** (TanStack Query): Spieler 15 s, Markt 30 s, Ticker und Meldungen 20 s. Reise-Countdowns laufen
-lokal bis `arrivesAt`, danach lädt der Client neu. **Wunsch für später:** `GET /api/v1/events` (SSE), das nur
+Vorerst **Abfragen im Takt** (TanStack Query, T-807a, Vorarbeit zu ADR-026):
+
+- **Taktgebunden** (Markt, Marktübersicht, Ticker, Online-Zahl, Geldwäsche): einmal pro Takt. Der Client liest
+  `GET /world/clock` und lädt kurz nach `nextTickAt` neu, mit Zufallsversatz von 5–60 s. Grundlage ist die
+  **Serveruhr**: Den Versatz der lokalen Uhr schätzt der Client aus dem `Date`-Header der Antworten. Liegt die API
+  auf einem anderen Origin, muss sie `Access-Control-Expose-Headers: Date` senden, sonst gilt die lokale Uhr.
+- **Spieler und Meldungen:** etwa alle 60 s (±20 %). **Während einer Reise:** etwa alle 15 s (±20 %).
+- Eigene Aktionen laden die betroffenen Daten sofort neu. Ein versteckter Tab fragt nichts ab. Beim Zurückkehren
+  lädt er veraltete Daten genau einmal. Antworten gelten mindestens 30 s als frisch.
+- Gemessen im Mock (1 h, sichtbarer Tab, 10-Minuten-Takt): Übersicht 742 → 147 GET, Handel 858 → 152 GET.
+
+Warennamen (z. B. für `demandGoods`) kommen aus den Stammdaten (`[goods.<slug>] name` in `parameters.toml`), nicht
+aus `/market/overview`. Reise-Countdowns laufen lokal bis `arrivesAt`, danach lädt der Client neu. **Wunsch für später:** `GET /api/v1/events` (SSE), das nur
 Invalidierungs-Ereignisse schickt (`player`, `market:<city>`, `notifications`, `ticker`).
 
 ## Offene Punkte

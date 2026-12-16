@@ -1,4 +1,5 @@
 import { useAuth } from '@/stores/auth';
+import { noteServerDate } from '@/lib/serverTime';
 import type { ApiErrorBody, AuthTokens } from './types';
 
 export const API_BASE = (import.meta.env.VITE_API_URL ?? '/api/v1').replace(/\/$/, '');
@@ -72,6 +73,7 @@ async function raw<T>(method: Method, path: string, opts: RequestOptions = {}): 
     throw new ApiError(0, 'NETWORK_ERROR', 'Server nicht erreichbar.');
   }
 
+  noteServerDate(res.headers?.get('Date'));
   if (res.status === 204) return undefined as T;
   const text = await res.text();
   let data: unknown = null;
