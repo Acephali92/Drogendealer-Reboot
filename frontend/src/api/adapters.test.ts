@@ -1,4 +1,4 @@
-import { toNotification, toPlayer, toRanking, withTrend } from './adapters';
+import { DEFAULT_TICK_MS, toNotification, toPlayer, toRanking, toWorldClock, withTrend } from './adapters';
 import type { PlayerDto } from './contract';
 
 describe('adapters', () => {
@@ -57,5 +57,26 @@ describe('adapters', () => {
     expect(withTrend('c', 'w', '120')).toBe('UP');
     expect(withTrend('c', 'w', '120')).toBe('UP');
     expect(withTrend('c', 'w', '90')).toBe('DOWN');
+  });
+
+  it('liest die Weltuhr und fällt bei Lücken auf sichere Werte zurück (T-807a)', () => {
+    expect(
+      toWorldClock({
+        tick: 42,
+        lastProcessedTick: 41,
+        tickStartedAt: '2026-12-15T12:00:00.000Z',
+        nextTickAt: '2026-12-15T12:10:00.000Z',
+        tickMinutes: 10,
+      }),
+    ).toEqual({ tick: 42, nextTickAtMs: Date.parse('2026-12-15T12:10:00.000Z'), tickMs: 600_000 });
+    expect(
+      toWorldClock({
+        tick: null,
+        lastProcessedTick: null,
+        tickStartedAt: null,
+        nextTickAt: 'x',
+        tickMinutes: 0,
+      }),
+    ).toEqual({ tick: null, nextTickAtMs: null, tickMs: DEFAULT_TICK_MS });
   });
 });

@@ -104,6 +104,11 @@ const gameHandlers: HttpHandler[] = [
     P('/players/online'),
     run((c) => E.online(c.s)),
   ),
+  /* T-104, genutzt ab T-807a */
+  http.get(
+    P('/world/clock'),
+    run((c) => E.worldClock(c.s)),
+  ),
   http.get(P('/players/me/export'), async ({ request }) => {
     const s = getState();
     const auth = request.headers.get('authorization');

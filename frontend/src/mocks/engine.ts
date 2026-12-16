@@ -1673,6 +1673,19 @@ export const transactions = (p: PlayerRow, limit = 50, offset = 0) => ({
   offset,
 });
 
+/** GET /world/clock: Taktgrenzen des Mocks (ab `lastTick` gezählt, wie `advance`). */
+export function worldClock(s: MockState, now = Date.now()): C.WorldClockDto {
+  const since = Math.max(0, Math.floor((now - s.lastTick) / MOCK_TICK_MS));
+  const started = s.lastTick + since * MOCK_TICK_MS;
+  return {
+    tick: mockTick(started),
+    lastProcessedTick: mockTick(s.lastTick),
+    tickStartedAt: iso(started),
+    nextTickAt: iso(started + MOCK_TICK_MS),
+    tickMinutes: MOCK_TICK_MS / 60_000,
+  };
+}
+
 export const ticker = (s: MockState, limit = 50) => ({ events: s.ticker.slice(0, Math.min(100, limit)) });
 
 export function online(s: MockState): C.OnlineDto {

@@ -21,6 +21,7 @@ declare module 'virtual:game-params' {
 }
 declare module 'virtual:game-labels' {
   export const eventNames: Record<string, string>;
+  export const commodityNames: Record<string, string>;
 }
 /** Aus data/real-world/*.json (ADR-025, T-128). Nur für den Mock-Server. */
 declare module 'virtual:real-world' {
