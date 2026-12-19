@@ -21,7 +21,8 @@ import math
 import re
 import sys
 import tomllib
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 DOC_DIR = Path(__file__).resolve().parent.parent
@@ -107,10 +108,10 @@ def rng_normal(seed: str, tick: int, entity: str, k: int = 0) -> float:
 
 
 def networth(cash_black: int, cash_white: int, assets_ct: int, goods: dict[str, int],
-             clan_treasury: int = 0, clan_members: int = 1) -> int:
-    """F-GLB-03: NW = Schwarz + Weiß + Sachwerte + Σ q·P_base + ⌊s · Clankasse / Mitglieder⌋."""
+             clan_treasury: int = 0, clan_members: int = 1, loan_rest: int = 0) -> int:
+    """F-GLB-03: NW = Schwarz + Weiß + Sachwerte + Σ q·P_base + ⌊s · Clankasse / Mitglieder⌋ − Restschuld (kann < 0 sein)."""
     clan_share = floor_ct(P["clans"]["networth_treasury_share"] * clan_treasury / max(1, clan_members))
-    return cash_black + cash_white + assets_ct + sum(q * GOODS[g]["base_price"] for g, q in goods.items()) + clan_share
+    return cash_black + cash_white + assets_ct + sum(q * GOODS[g]["base_price"] for g, q in goods.items()) + clan_share - loan_rest
 
 
 # =============================================================================
@@ -273,10 +274,11 @@ def carry_capacity(vehicle: str | None) -> int:
 # =============================================================================
 # Städte (cities.md)
 # =============================================================================
-def heat_decay(H: float, cid: str, ticks: int = 1) -> float:
-    """F-CTY-01: H_{t+n} = H_t · (1 − δ_0 · (1 − d · Polizei))^n."""
+def heat_decay(H: float, cid: str, ticks: int = 1, police: float | None = None) -> float:
+    """F-CTY-01: H_{t+n} = H_t · (1 − δ_0 · (1 − d · Polizei))^n. `police` ersetzt π (z. B. π_eff), Standard π der Stadt."""
     c, _ = loc(cid)
-    delta = HEAT["decay_base"] * (1 - HEAT["police_decay_damping"] * c["police"])
+    pi = c["police"] if police is None else police
+    delta = HEAT["decay_base"] * (1 - HEAT["police_decay_damping"] * pi)
     return H * (1 - delta) ** ticks
 
 
@@ -341,6 +343,49 @@ def calendar_factors(city: str, day: date) -> tuple[dict, float]:
 def police_eff(city: str, day: date) -> float:
     """F-CTY-04: π_eff = min(1, π · Π police) – ersetzt π in F-CTY-01/02, F-TRV-04, F-RE-05."""
     return min(1.0, P["city"][city]["police"] * calendar_factors(city, day)[1])
+
+
+BERLIN = ZoneInfo("Europe/Berlin")
+
+
+def tick_date(epoch: datetime, k: int) -> date:
+    """F-CTY-04: Kalenderdatum in Europe/Berlin zum Beginn von Tick k (epoch + k · tick_minutes), Sommerzeit inklusive."""
+    # Über UTC rechnen: datetime + timedelta mit Zeitzone rechnet sonst in Wanduhrzeit (falsch an Sommerzeit-Tagen).
+    utc = epoch.astimezone(timezone.utc) + timedelta(minutes=k * P["meta"]["tick_minutes"])
+    return utc.astimezone(BERLIN).date()
+
+
+def heat_segments(epoch: datetime, from_tick: int, to_tick: int) -> list[tuple[date, int]]:
+    """Ticks from_tick+1 … to_tick, gruppiert in aufeinanderfolgende Segmente gleichen Datums (chronologisch)."""
+    segs: list[tuple[date, int]] = []
+    for k in range(from_tick + 1, to_tick + 1):
+        d = tick_date(epoch, k)
+        if segs and segs[-1][0] == d:
+            segs[-1] = (d, segs[-1][1] + 1)
+        else:
+            segs.append((d, 1))
+    return segs
+
+
+def heat_decay_segments(H: float, cid: str, segments: list[tuple[date, int]]) -> float:
+    """F-CTY-01 stückweise (T-133): H · Π_seg (1 − δ_0 · (1 − d · π_eff(seg)))^{n_seg}, chronologisch multipliziert."""
+    # Benachbarte Segmente mit gleichem π_eff bilden einen Schritt: mathematisch gleich, numerisch bitgleich zu
+    # heat_decay(H, cid, n) (H·a^n1·a^n2 weicht sonst im letzten Bit von H·a^(n1+n2) ab). Wie backend heatDecaySegments.
+    steps: list[tuple[float, int]] = []
+    for day, n in segments:
+        pi = police_eff(cid, day)
+        if steps and steps[-1][0] == pi:
+            steps[-1] = (pi, steps[-1][1] + n)
+        else:
+            steps.append((pi, n))
+    for pi, n in steps:
+        H = heat_decay(H, cid, n, pi)
+    return H
+
+
+def heat_decay_calendar(H: float, cid: str, epoch: datetime, from_tick: int, to_tick: int) -> float:
+    """F-CTY-01 stückweise: H gilt nach Tick from_tick, gelesen zum Tick to_tick."""
+    return heat_decay_segments(H, cid, heat_segments(epoch, from_tick, to_tick))
 
 
 # =============================================================================
@@ -905,6 +950,13 @@ def ex_glb_02():
     return {"NW": networth(500_000, 2_000_000, 3_300_000, {"kokain": 40}, 30_000_000, 12)}
 
 
+def ex_glb_03():
+    rest = round(P["loan_shark"]["amount"] * P["loan_shark"]["repay_factor"])
+    car = P["vehicles"]["kleinwagen"]["price"]
+    return {"rest": rest, "NW_car": networth(5_000, 0, car, {}, loan_rest=rest),
+            "NW_none": networth(5_000, 0, 0, {}, loan_rest=rest)}
+
+
 def ex_eco_01():
     a, m = equilibrium_price("amsterdam", "gras"), equilibrium_price("muenchen", "gras")
     return {"P_amsterdam": r(a, 2), "P_muenchen": r(m, 2), "ratio": r(m / a)}
@@ -1011,6 +1063,21 @@ def ex_cty_06():
     days = lambda key: [str(e + timedelta(days=o)) for o in (CAL[key]["from"], CAL[key]["to"])]
     return {"easter_2027": str(e), "easter_2028": str(easter_sunday(2028)),
             "karneval_koeln": days("karneval_koeln"), "karneval_der_kulturen": days("karneval_der_kulturen")}
+
+
+def ex_cty_07():
+    epoch = datetime(2027, 12, 29, tzinfo=BERLIN)
+    segs = heat_segments(epoch, 137, 155)
+    n = sum(m for _, m in segs)
+    def count(d: date) -> int:  # Ticks mit Beginn an Datum d (Suche um die UTC-Mitternacht herum)
+        k0 = int((datetime(d.year, d.month, d.day, tzinfo=timezone.utc) - epoch).total_seconds() // (60 * P["meta"]["tick_minutes"]))
+        return sum(1 for k in range(k0 - 20, k0 + 180) if tick_date(epoch, k) == d)
+    return {"segments": [[str(d), m] for d, m in segs],
+            "pi_eff": [r(police_eff("berlin", d)) for d, _ in segs],
+            "H_piecewise": r(heat_decay_calendar(50, "berlin", epoch, 137, 155), 4),
+            "H_read_day": r(heat_decay(50, "berlin", n, police_eff("berlin", segs[-1][0])), 4),
+            "H_plain": r(heat_decay(50, "berlin", n), 4),
+            "ticks_2028_03_26": count(date(2028, 3, 26)), "ticks_2028_10_29": count(date(2028, 10, 29))}
 
 
 def ex_trv_01():
@@ -1332,13 +1399,13 @@ def ex_npc_04():
 
 
 EXAMPLES = {
-    "EX-GLB-01": ex_glb_01, "EX-GLB-02": ex_glb_02,
+    "EX-GLB-01": ex_glb_01, "EX-GLB-02": ex_glb_02, "EX-GLB-03": ex_glb_03,
     "EX-ECO-01": ex_eco_01, "EX-ECO-02": ex_eco_02, "EX-ECO-03": ex_eco_03,
     "EX-ECO-04": ex_eco_04, "EX-ECO-05": ex_eco_05, "EX-ECO-06": ex_eco_06,
     "EX-TRD-01": ex_trd_01, "EX-TRD-02": ex_trd_02, "EX-TRD-03": ex_trd_03,
     "EX-TRD-04": ex_trd_04, "EX-TRD-05": ex_trd_05, "EX-TRD-06": ex_trd_06,
     "EX-CTY-01": ex_cty_01, "EX-CTY-02": ex_cty_02, "EX-CTY-03": ex_cty_03,
-    "EX-CTY-04": ex_cty_04, "EX-CTY-05": ex_cty_05, "EX-CTY-06": ex_cty_06,
+    "EX-CTY-04": ex_cty_04, "EX-CTY-05": ex_cty_05, "EX-CTY-06": ex_cty_06, "EX-CTY-07": ex_cty_07,
     "EX-TRV-01": ex_trv_01, "EX-TRV-02": ex_trv_02, "EX-TRV-03": ex_trv_03, "EX-TRV-04": ex_trv_04,
     "EX-PRF-01": ex_prf_01, "EX-PRF-02": ex_prf_02, "EX-PRF-03": ex_prf_03,
     "EX-CMB-01": ex_cmb_01, "EX-CMB-02": ex_cmb_02, "EX-CMB-03": ex_cmb_03,
@@ -1356,6 +1423,7 @@ EXAMPLES = {
 EXPECTED: dict[str, dict] = {
     'EX-GLB-01': {'U': 0.525072, 'Z': -1.191398},
     'EX-GLB-02': {'NW': 8620000},
+    'EX-GLB-03': {'rest': 200000, 'NW_car': 605000, 'NW_none': -195000},
     'EX-ECO-01': {'P_amsterdam': 624.63, 'P_muenchen': 1486.48, 'ratio': 2.3798},
     'EX-ECO-02': {'D': 2.6, 'A': 6.5, 'S_ref': 374.4, 'S_target': 936.0, 'P': 5059.64},
     'EX-ECO-03': {'S0': 736.0, 'P0': 5705.83, 'S34': 835.37, 'P34': 5355.72, 'S144': 925.1, 'P144': 5089.38},
@@ -1375,6 +1443,8 @@ EXPECTED: dict[str, dict] = {
     'EX-CTY-05': {'12-29': False, '12-30': True, '12-31': True, '01-01': True, '01-02': False},
     'EX-CTY-06': {'easter_2027': '2027-03-28', 'easter_2028': '2028-04-16', 'karneval_koeln': ['2027-02-04', '2027-02-09'],
                   'karneval_der_kulturen': ['2027-05-15', '2027-05-17']},
+    'EX-CTY-07': {'segments': [['2027-12-29', 6], ['2027-12-30', 12]], 'pi_eff': [0.55, 0.77], 'H_piecewise': 44.4487,
+                  'H_read_day': 44.7451, 'H_plain': 43.862, 'ticks_2028_03_26': 138, 'ticks_2028_10_29': 150},
     'EX-TRV-01': {'T_car': 18, 'fuel': 3208, 'T_train': 15, 'train': 4335},
     'EX-TRV-02': {'n': 9, 'police_avg': 0.625, 'hv': 24.0, 'g': 1.324324, 'p_seg': 0.016389, 'p_total': 0.138188},
     'EX-TRV-03': {'cargo_base_value': 1600000, 'bribe_cost': 1300000, 'bribe_chance': 0.3475, 'bribe_possible_500k': False, 'confiscated_cash_500k': 500000, 'bribe_possible_2m': True, 'cash_after_bribe_2m': 700000},

@@ -65,6 +65,21 @@ H_{t+n} = H_t \cdot \big(1 - \delta_0 (1 - d\,\pi)\big)^n
 Starke Polizei „vergisst“ langsamer. Halbwertszeit in München ($\pi = 0{,}8$): $\ln 0{,}5 / \ln 0{,}994 \approx 115$
 Ticks (19 h); in Amsterdam ($\pi = 0{,}3$): ≈ 81 Ticks (13,5 h).
 
+*Stückweise über Kalendertage (T-133).* Seit F-CTY-04 kann sich $\pi_{eff}$ von Tag zu Tag ändern. Gespeichert sind
+$H$ und `heatTick` (der Tick, nach dem $H$ gilt); gelesen wird zum Tick $T$. Jeder Tick $k = \text{heatTick}+1 \ldots T$
+zerfällt mit $\pi_{eff}$ seines Datums (Europe/Berlin zum Tick-Beginn, F-CTY-04). Aufeinanderfolgende Ticks gleichen
+Datums bilden ein Segment mit $n_s$ Ticks:
+
+```math
+H_T = H \cdot \prod_{s} \big(1 - \delta_0 (1 - d\,\pi_{eff,s})\big)^{n_s} \quad \text{(chronologisch)}
+```
+
+Aufeinanderfolgende Tage mit gleichem $\pi_{eff}$ bilden einen Schritt (mathematisch gleich, numerisch bitgleich zur
+Formel ohne Segmente). Ohne Wechsel von $\pi_{eff}$ im Intervall ist das also genau die Formel oben. Das $\pi_{eff}$ des Lesezeitpunkts für das ganze
+Intervall zu nehmen ist falsch (EX-CTY-07). Wegen der Sommerzeit hat ein Kalendertag 138, 144 oder 150 Ticks; das Datum
+wird aus der echten Zeit `epoch + k · tick_minutes` bestimmt, nicht aus einer Tickzahl pro Tag.
+Referenz: `verify.py` `heat_decay_calendar`, `heat_decay_segments`, `tick_date`.
+
 **F-CTY-02 – Fahndungsdruck**
 
 ```math
@@ -105,7 +120,7 @@ M_d \leftarrow M_d \cdot \prod_e f_{e,g}, \qquad \pi_{eff} = \min\Big(1;\ \pi \c
 - $f_{e,g}$ = `calendar_events.<key>.demand.<ware>` (Agent 5), fehlend = 1. Wirkt in F-ECO-01/03/06 zusätzlich zu einem
   zufälligen Ereignis (F-ECO-09), das unabhängig weiterläuft; die Faktoren werden multipliziert, die Preisgrenzen
   ($0{,}25$–$4{,}0 \cdot P_{base}$) gelten weiter.
-- $\pi_{eff}$ ersetzt $\pi$ in F-CTY-01 (Heat-Zerfall), F-CTY-02 und damit F-TRV-04 (Kontrollen) und F-RE-05
+- $\pi_{eff}$ ersetzt $\pi$ in F-CTY-01 (Heat-Zerfall, stückweise je Kalendertag), F-CTY-02 und damit F-TRV-04 (Kontrollen) und F-RE-05
   (Razzien). Für eine Reise zählt der **Abfahrts-Tick** (dort wird der Kontrollplan gewürfelt), für $\bar\pi$ in
   Start- und Zielstadt.
 - Die Polizei wirkt vor allem erzählerisch und erhöht das Totalverlust-Risiko; laut Simulation gleicht sie die höhere
@@ -224,6 +239,20 @@ Nachfrage Kokain $M_d = $ **1,3**. Am 06.10.2027 ist es vorbei: $\pi_{eff} =$ **
 
 Ostersonntag 2027 = **2027-03-28** (2028: **2028-04-16**). Straßenkarneval Köln (−52 … −47): **2027-02-04** bis
 **2027-02-09**. Karneval der Kulturen (+48 … +50): **2027-05-15** bis **2027-05-17**.
+
+**EX-CTY-07 – Heat-Zerfall über den Beginn von Silvester (T-133)**
+
+Berlin ($\pi = 0{,}55$), $H = 50$ gilt nach Tick 137, gelesen zu Tick 155; Epoche 2027-12-29 00:00 Europe/Berlin.
+Ticks 138–143 liegen am 29.12., Ticks 144–155 am 30.12. (Silvester aktiv, $\pi_{eff} = \min(1;\ 0{,}55 \cdot 1{,}4) = 0{,}77$).
+
+| Segment | $n_s$ | $\pi_{eff}$ | $\delta = 0{,}01\,(1 - 0{,}5\,\pi_{eff})$ |
+|---|---:|---:|---:|
+| 29.12. | 6 | 0,55 | 0,00725 |
+| 30.12. | 12 | 0,77 | 0,00615 |
+
+$H_{155} = 50 \cdot 0{,}99275^{6} \cdot 0{,}99385^{12} =$ **44,4487**. Zum Vergleich: ohne Event (18 Ticks mit 0,55)
+**43,8620**; falsch mit dem $\pi_{eff}$ des Lesetages für alle 18 Ticks **44,7451**. Sommerzeit: Bei derselben Epoche
+fallen auf den 26.03.2028 **138** und auf den 29.10.2028 **150** Ticks.
 
 ## 8. Balancing-Ziele
 

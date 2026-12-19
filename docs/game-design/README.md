@@ -193,12 +193,13 @@ Details in [money-laundering.md](money-laundering.md).
 
 ## 7. Nettovermögen
 
-Wird für Anfängerschutz, Vermögensband (Kampf) und die Weltraum-Freischaltung verwendet.
+Wird für Anfängerschutz, Vermögensband (Kampf), die Weltraum-Freischaltung und die Rangliste (T-304) verwendet –
+überall mit derselben Definition.
 
 **F-GLB-03 – Nettovermögen**
 
 ```math
-NW = \text{Schwarzgeld} + \text{Weißgeld} + \text{Sachwerte} + \sum_i q_i \cdot P_{base,i} + \Big\lfloor s \cdot \frac{\text{Clankasse}_{schwarz} + \text{Clankasse}_{weiß}}{\text{Mitglieder}} \Big\rfloor
+NW = \text{Schwarzgeld} + \text{Weißgeld} + \text{Sachwerte} + \sum_i q_i \cdot P_{base,i} + \Big\lfloor s \cdot \frac{\text{Clankasse}_{schwarz} + \text{Clankasse}_{weiß}}{\text{Mitglieder}} \Big\rfloor - \text{Restschuld}
 ```
 
 - Sachwerte = Kaufpreise von Fahrzeugen, Raumschiffen, Waffen, Rüstung + Investition in Betriebe (Kaufpreis + Ausbau).
@@ -207,12 +208,21 @@ NW = \text{Schwarzgeld} + \text{Weißgeld} + \text{Sachwerte} + \sum_i q_i \cdot
 - $s$ = `clans.networth_treasury_share` = 1,0: Jedes Mitglied trägt seinen Pro-Kopf-Anteil der Clankasse.
   So lässt sich Vermögen nicht in die Clankasse auslagern, um „arm“ zu wirken.
 - Für das Vermögensband zählt beim Angreifer der Höchstwert der letzten 7 Tage (F-CMB-06).
+- Restschuld = offener Rest des Kredithai-Kredits (F-ML-10, $K$ minus bisherige Tilgung), sonst 0. $NW$ kann damit
+  **negativ** sein (Schuldenfalle B-14) und wird auch so angezeigt. Folge im Vermögensband: Ein Ziel mit $NW < 0$ ist
+  für jeden Angreifer mit positivem Höchstwert tabu – Schuldner werden nicht weiter ausgeraubt.
 
 **EX-GLB-02 – Nettovermögen**
 
 Schwarzgeld 5 000 €, Weißgeld 20 000 €, Kleinwagen + Transporter (33 000 €), 40 Kokain, Clankasse 300 000 €
 bei 12 Mitgliedern:
 $500\,000 + 2\,000\,000 + 3\,300\,000 + 40 \cdot 8\,000 + 30\,000\,000/12 =$ **8 620 000 ct** (86 200 €).
+
+**EX-GLB-03 – Nettovermögen mit Kredithai-Schuld**
+
+Notkredit 2 000 € (`amount` · `repay_factor` = 200 000 · 1,0), noch nichts getilgt, 50 € Schwarzgeld, keine Ware.
+Mit Kleinwagen (8 000 €): $5\,000 + 800\,000 - 200\,000 =$ **605 000 ct** (6 050 €). Ohne Fahrzeug:
+$5\,000 - 200\,000 =$ **−195 000 ct** (−1 950 €).
 
 ### 7.1 Kontolöschung (ADR-017)
 
