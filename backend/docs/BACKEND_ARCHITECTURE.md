@@ -73,6 +73,7 @@ backend/
 - **Spielzeit** wird in Ticks gezählt. Eine Umrechnung aus Serverzeit erfolgt nur über eine `TickClock` (`epochMs`, `tickLengthMs`). Die Tick-Länge ist ein Parameter von Agent 2 und kein Code-Wert.
 - **Domain-Code** bekommt die Zeit immer übergeben. So vermischen sich Spielzeit und Serverzeit nicht unkontrolliert.
 - **Weltuhr:** `WORLD_EPOCH` und `GAME_SEED` stehen in der Tabelle `World` fest. Bei einer Abweichung bricht der Start ab (ADR-016).
+- **Datenbank-Zeitzone UTC** (TD-032): Der Start bricht ab, wenn die Sitzung der Datenbank nicht in UTC läuft (`assertDatabaseUtc`). Empfehlung für den Betrieb: `options=-c%20timezone%3DUTC` in `DATABASE_URL`.
 - **Scheduler** im Backend-Prozess: bestimmt mit `dueTicks(clock, lastProcessedTick, now)` die fälligen Ticks und holt nach einem Neustart alle verpassten auf.
 - **Ein Tick, eine Transaktion:** Die Tick-Nummer ist Primärschlüssel in `WorldTick`, zusätzlich gibt es ein Advisory-Lock. So wird kein Tick doppelt verarbeitet und keiner ausgelassen.
 - **Schritte:** game-design README §4. Bisher umgesetzt sind 1 (Ereignisse, dazu Ticker-Meldungen zum Beginn eines Kalender-Events, T-131), 2 (Märkte) und 3 (Reisen, T-202). Schritt 7 (Heat-Zerfall, T-133, TD-032) läuft lazy beim Lesen und vor jedem Schreiben (`src/modules/player/heat.ts`), ohne eigenen Tick-Schritt; die übrigen folgen mit ihren Aufgaben.

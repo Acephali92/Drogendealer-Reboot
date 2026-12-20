@@ -370,55 +370,49 @@ describe('heat decay with π_eff per day (F-CTY-01 + F-CTY-04, T-133)', () => {
   });
 });
 
-// T-133 WIP: runs as soon as the golden vectors contain EX-CTY-07 and the grid (verify.py from PR #122).
-// The gate is removed before the T-133 PR.
-describe.runIf(golden.examples['EX-CTY-07'] !== undefined && formulas.heat_calendar !== undefined)(
-  'heat decay per Berlin day against verify.py (heat_decay_calendar, EX-CTY-07, T-133)',
-  () => {
-    const tickMs = p.meta.tick_minutes * 60_000;
+describe('heat decay per Berlin day against verify.py (heat_decay_calendar, EX-CTY-07, T-133)', () => {
+  const tickMs = p.meta.tick_minutes * 60_000;
 
-    it('EX-CTY-07: Berlin over the start of Silvester, segments, π_eff and daylight saving days', () => {
-      const e = ex('EX-CTY-07');
-      const segments = e.segments as Array<[string, number]>;
-      // Epoch: local midnight Europe/Berlin of the first segment's day (UTC+1 in winter).
-      const first = date(segments[0]![0]);
-      const clock = createTickClock(Date.UTC(first.year, first.month - 1, first.day) - 3_600_000, tickMs);
-      const n = segments.reduce((sum, [, m]) => sum + m, 0);
-      const from = 155 - n;
-      const to = 155;
-      expect(isoDate(tickDate(clock, from + 1))).toBe(segments[0]![0]);
-      expect(firstTickOfNextDay(clock, from + 1) - (from + 1)).toBe(segments[0]![1]);
-      expect(isoDate(tickDate(clock, to))).toBe(segments[1]![0]);
-      const pis = [from + 1, to].map((t) => policeEff(p, 'berlin', calendarEffects(p, tickDate(clock, t))));
-      expect(pis).toEqual(e.pi_eff);
+  it('EX-CTY-07: Berlin over the start of Silvester, segments, π_eff and daylight saving days', () => {
+    const e = ex('EX-CTY-07');
+    const segments = e.segments as Array<[string, number]>;
+    // Epoch: local midnight Europe/Berlin of the first segment's day (UTC+1 in winter).
+    const first = date(segments[0]![0]);
+    const clock = createTickClock(Date.UTC(first.year, first.month - 1, first.day) - 3_600_000, tickMs);
+    const n = segments.reduce((sum, [, m]) => sum + m, 0);
+    const from = 155 - n;
+    const to = 155;
+    expect(isoDate(tickDate(clock, from + 1))).toBe(segments[0]![0]);
+    expect(firstTickOfNextDay(clock, from + 1) - (from + 1)).toBe(segments[0]![1]);
+    expect(isoDate(tickDate(clock, to))).toBe(segments[1]![0]);
+    const pis = [from + 1, to].map((t) => policeEff(p, 'berlin', calendarEffects(p, tickDate(clock, t))));
+    expect(pis).toEqual(e.pi_eff);
 
-      expect(roundsTo(heatAt(p, clock, 'berlin', 50, from, to), e.H_piecewise, 4)).toBe(true);
-      expect(roundsTo(heatDecay(p, 50, 'berlin', n), e.H_plain, 4)).toBe(true);
-      expect(roundsTo(heatDecay(p, 50, 'berlin', n, pis[1]), e.H_read_day, 4)).toBe(true);
+    expect(roundsTo(heatAt(p, clock, 'berlin', 50, from, to), e.H_piecewise, 4)).toBe(true);
+    expect(roundsTo(heatDecay(p, 50, 'berlin', n), e.H_plain, 4)).toBe(true);
+    expect(roundsTo(heatDecay(p, 50, 'berlin', n, pis[1]), e.H_read_day, 4)).toBe(true);
 
-      // Ticks on the daylight saving days: from the first tick of the day to the first of the next.
-      for (const [key, iso] of [
-        ['ticks_2028_03_26', '2028-03-26'],
-        ['ticks_2028_10_29', '2028-10-29'],
-      ] as const) {
-        let t = 0;
-        while (isoDate(tickDate(clock, t)) !== iso) t = firstTickOfNextDay(clock, t);
-        expect(firstTickOfNextDay(clock, t) - t, key).toBe(e[key]);
-      }
-    });
+    // Ticks on the daylight saving days: from the first tick of the day to the first of the next.
+    for (const [key, iso] of [
+      ['ticks_2028_03_26', '2028-03-26'],
+      ['ticks_2028_10_29', '2028-10-29'],
+    ] as const) {
+      let t = 0;
+      while (isoDate(tickDate(clock, t)) !== iso) t = firstTickOfNextDay(clock, t);
+      expect(firstTickOfNextDay(clock, t) - t, key).toBe(e[key]);
+    }
+  });
 
-    it('every city, epoch and interval matches verify.py (pow: relative 1e-12, BACKEND_TESTING §5)', () => {
-      const grid = formulas.heat_calendar!;
-      expect(grid.length).toBeGreaterThan(0);
-      expect(new Set(grid.map((r) => r.city))).toEqual(new Set(Object.keys(p.city)));
-      for (const r of grid) {
-        const clock = createTickClock(r.epochMs, tickMs);
-        const actual = heatAt(p, clock, r.city, r.H, r.from, r.to);
-        expect(
-          close(actual, r.value),
-          `${r.epochMs} ${r.city} (${r.from}, ${r.to}] ${actual} ${r.value}`,
-        ).toBe(true);
-      }
-    });
-  },
-);
+  it('every city, epoch and interval matches verify.py (pow: relative 1e-12, BACKEND_TESTING §5)', () => {
+    const grid = formulas.heat_calendar;
+    expect(grid.length).toBeGreaterThan(0);
+    expect(new Set(grid.map((r) => r.city))).toEqual(new Set(Object.keys(p.city)));
+    for (const r of grid) {
+      const clock = createTickClock(r.epochMs, tickMs);
+      const actual = heatAt(p, clock, r.city, r.H, r.from, r.to);
+      expect(close(actual, r.value), `${r.epochMs} ${r.city} (${r.from}, ${r.to}] ${actual} ${r.value}`).toBe(
+        true,
+      );
+    }
+  });
+});

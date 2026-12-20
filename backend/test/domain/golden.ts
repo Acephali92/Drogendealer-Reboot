@@ -84,7 +84,7 @@ export interface GoldenFormulas {
   travel: GoldenTravel;
   calendar: GoldenCalendar;
   /** F-CTY-01 piecewise per Berlin day with π_eff (T-133), verify.py heat_decay_calendar. */
-  heat_calendar?: Array<{
+  heat_calendar: Array<{
     epochMs: number;
     city: string;
     H: number;

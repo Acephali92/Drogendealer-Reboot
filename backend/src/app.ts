@@ -7,6 +7,7 @@ import prismaPlugin from './plugins/prisma.js';
 import { loadGameParameterFile, type LoadedGameParameters } from './config/parameters.js';
 import { syncCatalog } from './modules/catalog/catalog.js';
 import {
+  assertDatabaseUtc,
   bootstrapWorld,
   initMarkets,
   startTickScheduler,
@@ -103,6 +104,8 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   // Catalog keys (goods, locations, vehicle/equipment types) must match parameters.toml (data model v2).
   // World clock and seed must match the stored world (ADR-016); missing markets are created (T-104).
   try {
+    // Timestamps are compared across Prisma (UTC) and DB defaults (session time zone): UTC only (TD-032).
+    await assertDatabaseUtc(app.prisma);
     await syncCatalog(app.prisma, gameParams);
     const world = await bootstrapWorld(app.prisma, {
       params: gameParams,

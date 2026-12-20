@@ -264,8 +264,7 @@ def formulas(v) -> dict:
         "laundering": laundering(v),
         "travel": travel(v),
         "calendar": calendar(v),
-        # Until verify.py has heat_decay_calendar (PR #122, Agent 2) the grid is left out (T-133 WIP).
-        **({"heat_calendar": heat_calendar(v)} if hasattr(v, "heat_decay_calendar") else {}),
+        "heat_calendar": heat_calendar(v),
         "ticks": {"seed": TICK_SEED, "count": TICK_COUNT,
                   "markets": [{"city": cid, "good": g, "initial_stock": v.target_stock(cid, g),
                                "snapshots": tick_trajectory(v, cid, g)} for cid, g in TICK_MARKETS]},
