@@ -64,6 +64,8 @@ export const worldApi = {
   calendarEvents: async (days: number) =>
     A.toCalendarEvents(await get<C.CalendarEventsDto>(`/calendar-events?days=${days}`)),
   overview: async () => A.toOverview(await get<C.OverviewDto>('/market/overview')),
+  /** Weltuhr: Grundlage für das Nachladen im Takt (T-807a) */
+  clock: async () => A.toWorldClock(await get<C.WorldClockDto>('/world/clock')),
   ticker: async () => (await get<{ events: C.TickerEventDto[] }>('/ticker?limit=30')).events.map(A.toTicker),
 };
 
@@ -155,9 +157,16 @@ export const clanApi = {
   decline: (id: string) => post<void>(`/clan-invites/${id}/decline`),
 };
 
+/** Einträge pro Ranglisten-Seite */
+export const RANKING_PAGE = 50;
+
 export const rankingApi = {
-  get: async (type: RankingType, me: { playerId?: string | null; clanId?: string | null }) =>
-    A.toRanking(await get<C.RankingDto>(`/rankings?type=${type}&limit=50`), me),
+  get: async (
+    type: RankingType,
+    me: { playerId?: string | null; clanId?: string | null },
+    offset = 0,
+    limit = RANKING_PAGE,
+  ) => A.toRanking(await get<C.RankingDto>(`/rankings?type=${type}&limit=${limit}&offset=${offset}`), me),
 };
 
 export const notificationApi = {

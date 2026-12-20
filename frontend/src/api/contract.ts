@@ -314,6 +314,10 @@ export type RankingEntryDto =
 export interface RankingDto extends Page {
   type: RankingTypeDto;
   entries: RankingEntryDto[];
+  /** Additiv (T-304, Vorschlag): eigener Platz, auch außerhalb der Seite; null ohne Platz (z. B. ohne Clan) */
+  me?: { rank: number; value: string } | null;
+  /** Additiv (T-304, Vorschlag): Stand der Liste, falls periodisch berechnet */
+  updatedAt?: ISO | null;
 }
 export interface NotificationDto {
   id: string;
@@ -476,6 +480,14 @@ export interface CalendarEventDto {
   /** Slugs der Waren mit erhöhter Nachfrage */
   demandGoods: string[];
   morePolice: boolean;
+}
+/** GET /world/clock (T-104). Vor dem Weltbeginn sind `tick` und `tickStartedAt` null. */
+export interface WorldClockDto {
+  tick: number | null;
+  lastProcessedTick: number | null;
+  tickStartedAt: ISO | null;
+  nextTickAt: ISO;
+  tickMinutes: number;
 }
 export interface CalendarEventsDto {
   /** Spieltag (Europe/Berlin, auch im Zeitraffer) */

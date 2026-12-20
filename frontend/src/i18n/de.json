@@ -372,7 +372,13 @@
     "value": "Wert",
     "you": "Du",
     "yourRank": "Deine Platzierung",
-    "notListed": "Du bist (noch) nicht in den Top 50."
+    "notListed": "Du bist auf dieser Seite nicht dabei.",
+    "myRank": "Dein Platz: {{rank}} von {{total}}",
+    "toMyPage": "Zu meinem Platz",
+    "page": "Seite {{page}} von {{pages}}",
+    "prev": "Zurück",
+    "next": "Weiter",
+    "updatedAt": "Stand: {{time}}"
   },
   "notifications": {
     "title": "Meldungen",

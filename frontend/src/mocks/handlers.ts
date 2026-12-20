@@ -104,6 +104,11 @@ const gameHandlers: HttpHandler[] = [
     P('/players/online'),
     run((c) => E.online(c.s)),
   ),
+  /* T-104, genutzt ab T-807a */
+  http.get(
+    P('/world/clock'),
+    run((c) => E.worldClock(c.s)),
+  ),
   http.get(P('/players/me/export'), async ({ request }) => {
     const s = getState();
     const auth = request.headers.get('authorization');
@@ -310,9 +315,9 @@ const gameHandlers: HttpHandler[] = [
   http.get(
     P('/rankings'),
     run((c) => {
-      me(c);
+      const viewer = me(c);
       const type = (c.url.searchParams.get('type') ?? 'wealth') as RankingTypeDto;
-      return E.rankings(c.s, type, num(c, 'limit', 20), num(c, 'offset', 0));
+      return E.rankings(c.s, type, num(c, 'limit', 20), num(c, 'offset', 0), viewer);
     }),
   ),
   http.get(

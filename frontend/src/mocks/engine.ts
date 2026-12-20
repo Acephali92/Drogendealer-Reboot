@@ -1589,7 +1589,13 @@ export function leaveClan(s: MockState, p: PlayerRow, id: string) {
 
 /* --------------------------------------------------------------- Ranglisten */
 
-export function rankings(s: MockState, type: C.RankingTypeDto, limit = 50, offset = 0): C.RankingDto {
+export function rankings(
+  s: MockState,
+  type: C.RankingTypeDto,
+  limit = 50,
+  offset = 0,
+  viewer: PlayerRow | null = null,
+): C.RankingDto {
   let entries: C.RankingEntryDto[];
   if (type === 'clans') {
     entries = s.clans
@@ -1617,7 +1623,16 @@ export function rankings(s: MockState, type: C.RankingTypeDto, limit = 50, offse
         value: String(val(x)),
       }));
   }
-  return { type, total: entries.length, limit, offset, entries: entries.slice(offset, offset + limit) };
+  const mineId = viewer ? (type === 'clans' ? (clanOf(s, viewer.id)?.id ?? null) : viewer.id) : null;
+  const mine = entries.find((e) => ('player' in e ? e.player.id : e.clan.id) === mineId);
+  return {
+    type,
+    total: entries.length,
+    limit,
+    offset,
+    entries: entries.slice(offset, offset + limit),
+    me: mine ? { rank: mine.rank, value: mine.value } : null,
+  };
 }
 
 /* -------------------------------------------------------- Meldungen & Co. */
@@ -1657,6 +1672,19 @@ export const transactions = (p: PlayerRow, limit = 50, offset = 0) => ({
   limit,
   offset,
 });
+
+/** GET /world/clock: Taktgrenzen des Mocks (ab `lastTick` gezählt, wie `advance`). */
+export function worldClock(s: MockState, now = Date.now()): C.WorldClockDto {
+  const since = Math.max(0, Math.floor((now - s.lastTick) / MOCK_TICK_MS));
+  const started = s.lastTick + since * MOCK_TICK_MS;
+  return {
+    tick: mockTick(started),
+    lastProcessedTick: mockTick(s.lastTick),
+    tickStartedAt: iso(started),
+    nextTickAt: iso(started + MOCK_TICK_MS),
+    tickMinutes: MOCK_TICK_MS / 60_000,
+  };
+}
 
 export const ticker = (s: MockState, limit = 50) => ({ events: s.ticker.slice(0, Math.min(100, limit)) });
 

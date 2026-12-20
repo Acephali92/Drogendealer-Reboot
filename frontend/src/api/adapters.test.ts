@@ -1,4 +1,4 @@
-import { toNotification, toPlayer, toRanking, withTrend } from './adapters';
+import { DEFAULT_TICK_MS, toNotification, toPlayer, toRanking, toWorldClock, withTrend } from './adapters';
 import type { PlayerDto } from './contract';
 
 describe('adapters', () => {
@@ -26,6 +26,19 @@ describe('adapters', () => {
     expect(r.rows[0]!.tag).toBe('BVF');
   });
 
+  it('übernimmt eigenen Platz und Seite, falls geliefert (T-304)', () => {
+    const base = { type: 'wealth' as const, total: 120, limit: 50, offset: 50, entries: [] };
+    const withMe = toRanking(
+      { ...base, me: { rank: 117, value: '-13500' }, updatedAt: '2026-12-15T10:00:00Z' },
+      {},
+    );
+    expect(withMe).toMatchObject({ offset: 50, limit: 50, me: { rank: 117, value: '-13500' } });
+    expect(withMe.updatedAt).toBe('2026-12-15T10:00:00Z');
+    const without = toRanking(base, {});
+    expect(without.me).toBeNull();
+    expect(without.updatedAt).toBeNull();
+  });
+
   it('ordnet Meldungstypen und Links zu', () => {
     const base = { id: '1', title: 't', body: null, readAt: null, createdAt: '' };
     expect(toNotification({ ...base, type: 'CLAN_INVITE', data: null })).toMatchObject({
@@ -44,5 +57,26 @@ describe('adapters', () => {
     expect(withTrend('c', 'w', '120')).toBe('UP');
     expect(withTrend('c', 'w', '120')).toBe('UP');
     expect(withTrend('c', 'w', '90')).toBe('DOWN');
+  });
+
+  it('liest die Weltuhr und fällt bei Lücken auf sichere Werte zurück (T-807a)', () => {
+    expect(
+      toWorldClock({
+        tick: 42,
+        lastProcessedTick: 41,
+        tickStartedAt: '2026-12-15T12:00:00.000Z',
+        nextTickAt: '2026-12-15T12:10:00.000Z',
+        tickMinutes: 10,
+      }),
+    ).toEqual({ tick: 42, nextTickAtMs: Date.parse('2026-12-15T12:10:00.000Z'), tickMs: 600_000 });
+    expect(
+      toWorldClock({
+        tick: null,
+        lastProcessedTick: null,
+        tickStartedAt: null,
+        nextTickAt: 'x',
+        tickMinutes: 0,
+      }),
+    ).toEqual({ tick: null, nextTickAtMs: null, tickMs: DEFAULT_TICK_MS });
   });
 });
