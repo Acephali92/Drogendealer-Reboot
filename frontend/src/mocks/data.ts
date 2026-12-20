@@ -267,8 +267,19 @@ export const BOT_CLANS = [
   { name: 'Nordlicht Syndikat', tag: 'NLS', description: 'Leise, effizient, international.' },
 ];
 
-/** Demo-Beschleunigung: 1 Mock-Tick = 30 s (im Spiel 10 min); Reisezeiten ÷ 240. */
-export const MOCK_TICK_MS = 30_000;
+/**
+ * Demo-Beschleunigung: 1 Mock-Tick = 30 s (im Spiel 10 min); Reisezeiten ÷ 240.
+ * Per localStorage `dd-mock-tick-ms` überschreibbar (z. B. 600000 für echte 10 min, Messung T-807a).
+ */
+export const MOCK_TICK_MS = (() => {
+  try {
+    const o = Number(globalThis.localStorage?.getItem('dd-mock-tick-ms'));
+    if (Number.isInteger(o) && o >= 1_000) return o;
+  } catch {
+    /* kein Speicher */
+  }
+  return 30_000;
+})();
 export const TRAVEL_TIME_SCALE = 240;
 /** Ereignisse sind im Spiel selten; für die Demo deutlich häufiger. */
 export const EVENT_DEMO_BOOST = 20;

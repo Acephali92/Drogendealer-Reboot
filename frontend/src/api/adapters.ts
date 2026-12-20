@@ -267,6 +267,19 @@ export function toCalendarEvents(d: C.CalendarEventsDto): UI.CalendarEvents {
   };
 }
 
+/** Fallback, wenn der Server keine gültige Taktlänge liefert: 10 Minuten (ADR-006). */
+export const DEFAULT_TICK_MS = 10 * 60_000;
+
+export function toWorldClock(d: C.WorldClockDto): UI.WorldClock {
+  const next = typeof d.nextTickAt === 'string' ? Date.parse(d.nextTickAt) : NaN;
+  const minutes = Number(d.tickMinutes);
+  return {
+    tick: typeof d.tick === 'number' ? d.tick : null,
+    nextTickAtMs: Number.isFinite(next) ? next : null,
+    tickMs: Number.isFinite(minutes) && minutes > 0 ? minutes * 60_000 : DEFAULT_TICK_MS,
+  };
+}
+
 export const toTransaction = (t: C.MoneyTransactionDto): UI.MoneyTransaction => ({
   id: t.id,
   account: t.account,

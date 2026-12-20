@@ -481,6 +481,14 @@ export interface CalendarEventDto {
   demandGoods: string[];
   morePolice: boolean;
 }
+/** GET /world/clock (T-104). Vor dem Weltbeginn sind `tick` und `tickStartedAt` null. */
+export interface WorldClockDto {
+  tick: number | null;
+  lastProcessedTick: number | null;
+  tickStartedAt: ISO | null;
+  nextTickAt: ISO;
+  tickMinutes: number;
+}
 export interface CalendarEventsDto {
   /** Spieltag (Europe/Berlin, auch im Zeitraffer) */
   today: string;

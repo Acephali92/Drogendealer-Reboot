@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { LogOut, Menu } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useNotifications, useOnline } from '@/api/queries';
+import { useNotifications, useOnline, useTickSync } from '@/api/queries';
 import { useLogout } from '@/features/auth/useLogout';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/Badge';
@@ -50,6 +50,7 @@ export function AppShell() {
   const location = useLocation();
   const unread = useNotifications().data?.unreadCount ?? 0;
   const online = useOnline().data?.count;
+  useTickSync();
   const logout = useLogout();
   const all = NAV_GROUPS.flatMap((g) => g.items);
   const primary = all.filter((i) => MOBILE_PRIMARY.includes(i.to));
