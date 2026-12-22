@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════════
--- Konsistenzprüfungen der Journale – Stand main nach T-106 (Migration 20261205120000_trade)
+-- Konsistenzprüfungen der Journale – Stand main nach T-133 (Migration 20261215120000_heat_tick)
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- Prüft die Invarianten aus docs/database/DATA_MODEL.md §3 direkt in der Datenbank, unabhängig vom
 -- Anwendungscode. Seit #44 hat jedes Journal `seq` (J-3); die Ketten werden deshalb streng in
@@ -9,7 +9,7 @@
 --
 -- Ergebnis: eine Zeile je Verstoß. KEINE Zeile = konsistent. Liest nur; die Hilfsfunktion liegt in
 -- pg_temp und verschwindet mit der Sitzung. Prüf-IDs = Invarianten-IDs aus DATA_MODEL.md §3
--- (M, I, K, P, J, L, W, Z), ergänzt um Querprüfungen (X) zwischen den Journalen.
+-- (M, I, K, P, J, L, W, Z), ergänzt um Querprüfungen (X) zwischen den Journalen und H (Heat, T-133).
 -- Verwendung: Review jeder Schemaänderung (Agent 1), Integrationstests, nächtlicher Check, Balancing.
 -- Pflege: DB-Reviewer (beratend, ADR-022), Review durch Agent 3.
 --
@@ -262,6 +262,24 @@ LANGUAGE sql STABLE AS $$
   SELECT 'J-2 command_tick', c."id", c."command" || ' tick ' || c."tick"
   FROM "CommandLog" c
   WHERE NOT EXISTS (SELECT 1 FROM "WorldTick" w WHERE w."tick" = c."tick")
+
+  -- ───────────── Heat (T-133, TD-032) ─────────────
+
+  UNION ALL
+  -- H-1 heatTick liegt nicht in der Zukunft: Der gespeicherte Wert gilt ab einem Tick, der schon begonnen
+  --     hat (addHeat schreibt den aktuellen Tick, der Backfill einen gestarteten Tick oder 0).
+  --     Läge er später, würde der Zerfall bis dahin ausgesetzt.
+  SELECT 'H-1 heat_tick_future', h."playerId" || '/' || h."cityId",
+         'heatTick ' || h."heatTick" || ' > last started tick ' || COALESCE((SELECT max("tick") FROM "WorldTick")::text, 'none')
+  FROM "PlayerCityHeat" h
+  WHERE h."heatTick" > COALESCE((SELECT max("tick") FROM "WorldTick"), 0)
+
+  UNION ALL
+  -- H-2 Heat ist nie negativ (CHECK PlayerCityHeat_heat_nonnegative; die Prüfung fällt auf, falls er fehlt).
+  --     Die Obergrenze heat.max steht in parameters.toml und wird hier nicht geprüft.
+  SELECT 'H-2 heat_negative', h."playerId" || '/' || h."cityId", 'heat ' || h."heat"
+  FROM "PlayerCityHeat" h
+  WHERE h."heat" < 0
 
   -- ───────────── Kontolöschung ─────────────
 
