@@ -1,10 +1,12 @@
 /**
- * T-129 Kalender-Events: Datumslogik und Wirkung in der Welt.
+ * T-129 Kalender-Events: Datumslogik und Wirkung in der Welt; T-133 Heat-Zerfall mit π_eff je Tag.
  */
 import { describe, expect, it } from 'vitest';
 import { calendarEffects, type CalendarEvent, dateOfDay, easterSunday, isActive } from '../src/model/calendar.js';
 import { loadParams, loadProposals, paramsAvailable } from '../src/params.js';
+import { heatDecay } from '../src/model/travel.js';
 import { runSeed, type Scenario } from '../src/run.js';
+import { World } from '../src/world.js';
 
 const d = (s: string) => dateOfDay(s, 0);
 
@@ -77,5 +79,33 @@ describe('Kalender-Events (T-129)', () => {
     const on = runSeed(p, pr, sc, 'cal-2');
     expect(on.stateHash).not.toBe(off.stateHash);
     expect(on.invariantViolations).toEqual([]);
+  });
+
+  describe.skipIf(!paramsAvailable())('Heat-Zerfall mit π_eff je Tag (T-133)', () => {
+    const opts = { economyExt: false, npc: false, npcIntensity: 0, safetyNet: false, seed: 'heat', days: 3 };
+    const heatAfter = (p: ReturnType<typeof loadParams>['data'], calendarStart?: string) => {
+      const w = new World(p, loadProposals().data, { ...opts, calendarStart });
+      const pl = w.addPlayer('x', 'B', false, 'muenchen');
+      pl.heat.set('muenchen', { H: 50, t: 100 });
+      w.t = 400;
+      return w.heatOf(pl, 'muenchen');
+    };
+
+    it('ohne Kalender bitgleich zum Zerfall über das ganze Intervall', () => {
+      const p = loadParams().data;
+      expect(heatAfter(p)).toBe(heatDecay(p, 50, 'muenchen', 300, p.city.muenchen!.police));
+    });
+
+    it('Tick k zerfällt mit π des Tages von k (Event nur am 02.01.)', () => {
+      const p0 = loadParams().data;
+      const p = { ...p0, calendar_events: { test: { name: 'Test', city: 'muenchen', anchor: 'fixed', from: '01-02', to: '01-02', police: 1.3 } } } as typeof p0;
+      const base = p.city.muenchen!.police;
+      const pi1 = Math.min(1, base * 1.3);
+      // Ticks 101…143 an Tag 0, 144…287 an Tag 1 (Event), 288…400 an Tag 2
+      const expected = heatDecay(p, heatDecay(p, heatDecay(p, 50, 'muenchen', 43, base), 'muenchen', 144, pi1), 'muenchen', 113, base);
+      const got = heatAfter(p, '2027-01-01');
+      expect(got).toBe(expected);
+      expect(got).not.toBe(heatDecay(p, 50, 'muenchen', 300, base));
+    });
   });
 });
