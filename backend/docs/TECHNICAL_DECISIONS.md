@@ -430,6 +430,8 @@
 
 ## TD-032 – Heat-Zerfall: lazy ab `heatTick`, stückweise je Berlin-Tag mit π_eff (T-133)
 
+> **Ergänzt durch TD-033:** Die Sitzungszeitzone UTC wird seit T-134 je Verbindung im Code gesetzt, nicht mehr nur empfohlen.
+
 - **Kontext:** Heat (`PlayerCityHeat`) stieg im Backend nur: durch Handel (F-TRD-05), Beschlagnahme (F-TRV-06) und „Papers“ (F-ML-09). F-CTY-01 (H·(1−δ0·(1−d·π))^n) fehlte, Kontrollrisiko und Profilwert blieben dauerhaft hoch. Seit T-131 ändert sich π tageweise (π_eff, F-CTY-04). Die Wanduhr (`updatedAt`) taugt nicht als Bezug, weil Ticks per Zeitraffer und Aufholen von ihr abweichen.
 - **Entscheidung** (abgestimmt mit Agent 5 und Agent 2, freigegeben von Agent 1):
   - **Spalte `PlayerCityHeat.heatTick`:** Der gespeicherte Wert gilt nach diesem Tick. Lazy, ohne Tick-Schritt: Schritt 7 aus Game-Design-README §4 läuft nur beim Lesen und vor dem Schreiben.
@@ -451,3 +453,24 @@
   - Kein Tick-Schritt und keine Massen-Updates; Kosten pro Lesen höchstens ein `heatDecay` je Segment (in der Regel eines).
   - Die Simulation wechselt von „π des Lesezeitpunkts für das ganze Intervall“ auf den Kern. Agent 5 rechnet den balance-check neu und meldet die Abweichung (eigener PR).
   - Razzien (F-RE-05, T-501) können `policeEff` und `heatOf` direkt nutzen.
+
+## TD-033 – Tick-Lock: Spielzüge teilen, der Tick sperrt exklusiv; Sitzungen in UTC (T-134)
+
+- **Kontext:**
+  - Der Handel sperrt erst die `Player`-Zeile und dann `MarketState` (Kurs mit `FOR UPDATE`).
+  - Der Tick-Job sperrt erst alle Märkte (`tickMarkets`) und am Tagesbeginn danach in „Papers“ den Spieler (`bookMoney`, `addHeat`).
+  - Zwei Transaktionen mit denselben zwei Zeilen in umgekehrter Reihenfolge blockieren sich gegenseitig: 40P01, vom DB-Reviewer am 2026-12-15 nachgestellt. Folge: ein 500er für einen Papers-Kandidaten, der im Tageswechsel-Tick handelt. Trifft es den Tick, wird er nachgeholt.
+  - Künftige Tick-Schritte (Betriebe, Clans) hätten dasselbe Problem.
+- **Entscheidung** (Agent 1, Vorschlag des DB-Reviewers):
+  - Ein Advisory-Lock `TICK_LOCK_KEY` (104) in `src/modules/world/tick-lock.ts`. Der Tick nimmt ihn exklusiv (`lockTickExclusive`), jeder zustandsändernde Spielzug geteilt (`lockTickShared`), **beide als ersten Lock ihrer Transaktion**.
+  - Spielzüge laufen weiter parallel zueinander, aber nie verschränkt mit einem Tick: Der Tick wartet auf laufende Spielzüge, neue Spielzüge warten auf den Tick.
+  - **Zentral in `runCommand`**, damit kein Pfad vergessen wird: Handel, Reise, Kontrolle, Wäsche, Kredithai, Startstadt.
+  - Zusätzlich in den Schreibpfaden außerhalb von `runCommand`: lazy Reiseauflösung (`resolveDueTravelFor`), Registrierung (legt Spieler an und bucht Geld) und Kontolöschung.
+  - Nicht betroffen sind reine Lesezugriffe und Schreibvorgänge ohne Spielzustand (Login, Tokens, Benachrichtigungen als gelesen).
+  - **Sperrreihenfolge** in jeder schreibenden Transaktion: Tick-Lock → `Player` → alles andere (`MarketState`, `PlayerCityHeat`, `Travel`, …). Vor dem Tick-Lock darf nichts gesperrt sein. Sonst wartet eine Transaktion mit Zeilensperren hinter einem wartenden Tick, und die Verklemmung kommt zurück.
+  - **Sitzungszeitzone UTC im Code** (Nachtrag zu TD-032): Das Prisma-Plugin hängt `-c timezone=UTC` an den libpq-Parameter `options` der `DATABASE_URL` (`withUtcSession`). Vorhandene Optionen bleiben erhalten, ein späteres `-c timezone` gewinnt. Damit läuft jede Sitzung des Pools in UTC, egal wie der Server eingestellt ist. `assertDatabaseUtc` beim Start bleibt als Sicherung.
+- **Konsequenzen:**
+  - Ein langer Tick (Aufholen nach einem Neustart) hält Spielzüge an, bis er fertig ist. Das ist gewollt: Spielzüge sehen einen Tick ganz oder gar nicht.
+  - Neue Tick-Schritte und neue Spielzüge brauchen keine eigene Sperrlogik, solange Spielzüge über `runCommand` laufen.
+  - Ein neuer Schreibpfad außerhalb von `runCommand` muss `lockTickShared` selbst als Erstes aufrufen.
+  - Der Nebenläufigkeitstest (`test/tick-lock.test.ts`) handelt parallel zu Tagesbeginn-Ticks mit „Papers“-Treffer, also mit `bookMoney` und `addHeat`. Ohne den Lock bricht er in 5 von 5 Läufen mit 40P01 ab, mit dem Lock ist er grün.

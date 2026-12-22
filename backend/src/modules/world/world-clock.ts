@@ -32,6 +32,7 @@ import { exactFloat } from '../../lib/float.js';
 import { isDayStart, papersStep } from '../laundering/papers.service.js';
 import { travelStep } from '../travel/travel.service.js';
 import { setMarketChangeContext } from './market-journal.js';
+import { lockTickExclusive } from './tick-lock.js';
 
 /** Runtime of the world: clock, secret seed and the active parameter version. */
 export interface WorldRuntime {
@@ -187,9 +188,6 @@ export function readMarketStates(db: Db): Promise<MarketStateRow[]> {
     ORDER BY c."slug", g."slug"`;
 }
 
-/** Advisory lock key of the tick job (pg_advisory_xact_lock). */
-const TICK_LOCK_KEY = 104;
-
 /**
  * Processes one tick (game design README §4), exactly once per world. Returns false if the tick was
  * already processed (also by another instance), true otherwise. Tick 0 is never processed.
@@ -204,7 +202,8 @@ export async function processTick(
     throw new RangeError(`invalid tick ${tick} (tick 0 is the world creation)`);
   return prisma.$transaction(
     async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${TICK_LOCK_KEY}::bigint)`;
+      // First lock of the tick: waits for running player actions, which hold it shared (T-134).
+      await lockTickExclusive(tx);
       const started = await tx.$executeRaw`
         INSERT INTO "WorldTick" ("tick", "parameterSetHash") VALUES (${tick}, ${world.parameterSetHash})
         ON CONFLICT ("tick") DO NOTHING`;
