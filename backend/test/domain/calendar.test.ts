@@ -9,6 +9,10 @@ import {
   createTickClock,
   daysBetween,
   easterSunday,
+  firstTickOfNextDay,
+  heatAt,
+  heatDecay,
+  heatDecaySegments,
   isoDate,
   occurrenceInYear,
   policeEff,
@@ -19,7 +23,7 @@ import {
   type GameParameters,
 } from '../../src/domain/index.js';
 import { parseGameParameters } from '../../src/config/parameters.js';
-import { formulas, golden, PARAMETERS_TOML, type GoldenCalendarFactors } from './golden.js';
+import { close, formulas, golden, PARAMETERS_TOML, roundsTo, type GoldenCalendarFactors } from './golden.js';
 
 const p = parseGameParameters(PARAMETERS_TOML);
 const C = formulas.calendar;
@@ -268,5 +272,147 @@ describe('controls with π_eff (F-CTY-04 in F-TRV-04)', () => {
 
   it('policeEff rejects unknown cities', () => {
     expect(() => policeEff(p, 'atlantis', calendarEffects(p, date('2027-01-01')))).toThrow(RangeError);
+  });
+});
+
+describe('heat decay with π_eff per day (F-CTY-01 + F-CTY-04, T-133)', () => {
+  const TEN_MIN = 10 * 60_000;
+
+  it('firstTickOfNextDay: Berlin midnight in winter, summer and on both daylight saving days', () => {
+    // Epoch at Berlin midnight of 2027-03-27 (UTC+1): that day has 144 ticks, 03-28 (spring) 138, 03-29 144.
+    const spring = createTickClock(Date.UTC(2027, 2, 26, 23, 0), TEN_MIN);
+    expect(firstTickOfNextDay(spring, 0)).toBe(144);
+    expect(firstTickOfNextDay(spring, 143)).toBe(144);
+    expect(firstTickOfNextDay(spring, 144)).toBe(144 + 138);
+    expect(firstTickOfNextDay(spring, 144 + 138)).toBe(144 + 138 + 144);
+    // Autumn: epoch at Berlin midnight of 2027-10-30 (UTC+2); 10-30 has 144 ticks, 10-31 150.
+    const autumn = createTickClock(Date.UTC(2027, 9, 29, 22, 0), TEN_MIN);
+    expect(firstTickOfNextDay(autumn, 0)).toBe(144);
+    expect(firstTickOfNextDay(autumn, 144)).toBe(144 + 150);
+    // Every result is the first tick of a new date.
+    for (const clock of [spring, autumn]) {
+      for (let t = 0; t < 600; t += 7) {
+        const n = firstTickOfNextDay(clock, t);
+        expect(daysBetween(tickDate(clock, t), tickDate(clock, n))).toBe(1);
+        expect(daysBetween(tickDate(clock, t), tickDate(clock, n - 1))).toBe(0);
+      }
+    }
+  });
+
+  it('without a change of π_eff the decay is bit-equal to heatDecay over many days', () => {
+    // A city and a span of 20 days without its events.
+    const clock = createTickClock(Date.UTC(2027, 2, 1, 0, 0), TEN_MIN);
+    for (const cid of Object.keys(p.city)) {
+      const quiet = [0, 2_880].every((t) => !calendarEffects(p, tickDate(clock, t)).police.has(cid));
+      if (!quiet) continue;
+      expect(heatAt(p, clock, cid, 73.5, 5, 2_880)).toBe(heatDecay(p, 73.5, cid, 2_875));
+    }
+    // The simulation's day model (144 ticks per day, constant π) gives the same.
+    const sim = heatDecaySegments(
+      p,
+      40,
+      'berlin',
+      100,
+      5_000,
+      (t) => (Math.floor(t / 144) + 1) * 144,
+      (c) => p.city[c]!.police,
+    );
+    expect(sim).toBe(heatDecay(p, 40, 'berlin', 4_900));
+  });
+
+  it('across the start of an event day: π before midnight, π_eff after, multiplied in this order', () => {
+    // The New Year event (fixed, to < from) of parameters.toml; tick 6 starts at Berlin midnight of its first day.
+    const [, ev] = Object.entries(events).find(([, e]) => e.anchor === 'fixed' && e.to < e.from)!;
+    const o = occurrenceInYear('x', ev, 2027);
+    const midnight = Date.UTC(o.from.year, o.from.month - 1, o.from.day) - 3_600_000;
+    const clock = createTickClock(midnight - 6 * TEN_MIN, TEN_MIN);
+    const pi = p.city[ev.city]!.police;
+    const piEff = Math.min(1, pi * ev.police);
+    expect(piEff).not.toBe(pi);
+    // Heat known after tick 2, read at tick 20: ticks 3–5 with π, ticks 6–20 with π_eff.
+    expect(heatAt(p, clock, ev.city, 50, 2, 20)).toBe(
+      heatDecay(p, heatDecay(p, 50, ev.city, 3, pi), ev.city, 15, piEff),
+    );
+    // Per tick it is the same up to rounding.
+    let h = 50;
+    for (let k = 3; k <= 20; k++) h = heatDecay(p, h, ev.city, 1, k < 6 ? pi : piEff);
+    expect(Math.abs(heatAt(p, clock, ev.city, 50, 2, 20) - h)).toBeLessThan(1e-12);
+    // More police means slower decay.
+    expect(heatAt(p, clock, ev.city, 50, 2, 20)).toBeGreaterThan(heatDecay(p, 50, ev.city, 18));
+  });
+
+  it('asks for the police strength once per day; edge cases', () => {
+    const calls: number[] = [];
+    const h = heatDecaySegments(
+      p,
+      10,
+      'hamburg',
+      0,
+      500,
+      (t) => (Math.floor(t / 144) + 1) * 144,
+      (_c, t) => {
+        calls.push(t);
+        return p.city.hamburg!.police;
+      },
+    );
+    expect(calls).toEqual([1, 144, 288, 432]);
+    expect(h).toBe(heatDecay(p, 10, 'hamburg', 500));
+    const any = () => 0.5;
+    const day = (t: number) => t + 10;
+    expect(heatDecaySegments(p, 0, 'hamburg', 0, 500, day, any)).toBe(0);
+    expect(heatDecaySegments(p, 33, 'hamburg', 7, 7, day, any)).toBe(33);
+    expect(() => heatDecaySegments(p, 33, 'hamburg', 8, 7, day, any)).toThrow(RangeError);
+    expect(() => heatDecaySegments(p, 33, 'hamburg', 0, 9, (t) => t, any)).toThrow(RangeError);
+    // Space locations decay with their own π (no calendar events there).
+    const space = Object.keys(p.space_location)[0]!;
+    const clock = createTickClock(Date.UTC(2027, 2, 1), TEN_MIN);
+    expect(heatAt(p, clock, space, 20, 0, 300)).toBe(heatDecay(p, 20, space, 300));
+  });
+});
+
+describe('heat decay per Berlin day against verify.py (heat_decay_calendar, EX-CTY-07, T-133)', () => {
+  const tickMs = p.meta.tick_minutes * 60_000;
+
+  it('EX-CTY-07: Berlin over the start of Silvester, segments, π_eff and daylight saving days', () => {
+    const e = ex('EX-CTY-07');
+    const segments = e.segments as Array<[string, number]>;
+    // Epoch: local midnight Europe/Berlin of the first segment's day (UTC+1 in winter).
+    const first = date(segments[0]![0]);
+    const clock = createTickClock(Date.UTC(first.year, first.month - 1, first.day) - 3_600_000, tickMs);
+    const n = segments.reduce((sum, [, m]) => sum + m, 0);
+    const from = 155 - n;
+    const to = 155;
+    expect(isoDate(tickDate(clock, from + 1))).toBe(segments[0]![0]);
+    expect(firstTickOfNextDay(clock, from + 1) - (from + 1)).toBe(segments[0]![1]);
+    expect(isoDate(tickDate(clock, to))).toBe(segments[1]![0]);
+    const pis = [from + 1, to].map((t) => policeEff(p, 'berlin', calendarEffects(p, tickDate(clock, t))));
+    expect(pis).toEqual(e.pi_eff);
+
+    expect(roundsTo(heatAt(p, clock, 'berlin', 50, from, to), e.H_piecewise, 4)).toBe(true);
+    expect(roundsTo(heatDecay(p, 50, 'berlin', n), e.H_plain, 4)).toBe(true);
+    expect(roundsTo(heatDecay(p, 50, 'berlin', n, pis[1]), e.H_read_day, 4)).toBe(true);
+
+    // Ticks on the daylight saving days: from the first tick of the day to the first of the next.
+    for (const [key, iso] of [
+      ['ticks_2028_03_26', '2028-03-26'],
+      ['ticks_2028_10_29', '2028-10-29'],
+    ] as const) {
+      let t = 0;
+      while (isoDate(tickDate(clock, t)) !== iso) t = firstTickOfNextDay(clock, t);
+      expect(firstTickOfNextDay(clock, t) - t, key).toBe(e[key]);
+    }
+  });
+
+  it('every city, epoch and interval matches verify.py (pow: relative 1e-12, BACKEND_TESTING §5)', () => {
+    const grid = formulas.heat_calendar;
+    expect(grid.length).toBeGreaterThan(0);
+    expect(new Set(grid.map((r) => r.city))).toEqual(new Set(Object.keys(p.city)));
+    for (const r of grid) {
+      const clock = createTickClock(r.epochMs, tickMs);
+      const actual = heatAt(p, clock, r.city, r.H, r.from, r.to);
+      expect(close(actual, r.value), `${r.epochMs} ${r.city} (${r.from}, ${r.to}] ${actual} ${r.value}`).toBe(
+        true,
+      );
+    }
   });
 });

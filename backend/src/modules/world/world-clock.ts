@@ -54,6 +54,26 @@ export class WorldMismatchError extends Error {
   }
 }
 
+/** Thrown at startup if the database does not run in UTC (T-133, TD-032). */
+export class DatabaseTimeZoneError extends Error {
+  constructor(timeZone: string) {
+    super(
+      `Database TimeZone is ${timeZone}, but UTC is required: Prisma writes timestamps in UTC, ` +
+        `defaults such as WorldTick.startedAt use the session time zone, and heat ticks are derived ` +
+        `from comparing both (TD-032). Set timezone = 'UTC' on the server or add ` +
+        `options=-c%20timezone%3DUTC to DATABASE_URL.`,
+    );
+    this.name = 'DatabaseTimeZoneError';
+  }
+}
+
+/** Fail-closed startup check (like epoch and seed): the database session must run in UTC. */
+export async function assertDatabaseUtc(db: Db): Promise<void> {
+  const [row] = await db.$queryRaw<{ TimeZone: string }[]>`SHOW TimeZone`;
+  const timeZone = row?.TimeZone ?? 'unknown';
+  if (timeZone !== 'UTC' && timeZone !== 'Etc/UTC') throw new DatabaseTimeZoneError(timeZone);
+}
+
 const sha256 = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -199,7 +219,7 @@ export async function processTick(
       // Step 3: travel – controls past their decision window and arrivals (F-TRV-04/06, T-202).
       await travelStep(tx, params, world, tick);
       // Step 5: laundering – "Papers" once per game day (F-ML-09, T-121).
-      if (isDayStart(params, tick)) await papersStep(tx, params, world.seed, tick);
+      if (isDayStart(params, tick)) await papersStep(tx, params, world, tick);
 
       await tx.worldTick.update({ where: { tick }, data: { finishedAt: new Date() } });
       return true;

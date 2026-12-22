@@ -3,6 +3,7 @@
  * Pure functions, ported 1:1 from docs/game-design/tools/verify.py. Costs are bigint cents rounded up
  * (the player pays, ADR-019). F-TRV-06 (consequences of a control) is `bust` in laundering.ts.
  */
+import { loc } from './economy.js';
 import { ceilCt, ROUNDING_EPS } from './money.js';
 import type { GameParameters } from './parameters/schema.js';
 import { uniform } from './rng.js';
@@ -71,6 +72,58 @@ export function cargoHeat(p: GameParameters, cargo: TripCargo): { hv: number; g:
   }
   const hv = sum / 100_000;
   return { hv, g: 1 + hv / (hv + p.travel.cargo_heat_half) };
+}
+
+/**
+ * F-CTY-01: heat decay H_{t+n} = H_t · (1 − δ_0 · (1 − d · π))^n (verify.py heat_decay). `police` overrides π
+ * of the city, e.g. with π_eff of a calendar event (F-CTY-04); same signature as the simulation.
+ */
+export function heatDecay(p: GameParameters, H: number, cid: string, ticks: number, police?: number): number {
+  const pi = police ?? loc(p, cid).c.police;
+  const delta = p.heat.decay_base * (1 - p.heat.police_decay_damping * pi);
+  return H * (1 - delta) ** ticks;
+}
+
+/**
+ * F-CTY-01 with a police strength that changes from day to day (π_eff, F-CTY-04, T-133): heat known after
+ * tick `fromTick`, decayed over the ticks fromTick + 1 … toTick. Tick k decays with `policeOn(cid, k)`;
+ * `policeOn` is asked once per day, with the day's first tick in the interval. `nextDayStart(k)` is the
+ * first tick of the day after the day of tick k (the backend: Europe/Berlin incl. daylight saving time,
+ * calendar.ts heatAt; the simulation: fixed 144 ticks per day).
+ *
+ * Consecutive days with the same police strength are decayed in one step, so a constant π gives exactly
+ * heatDecay(p, H, cid, toTick − fromTick) (bit-equal; (1 − δ)^a · (1 − δ)^b is not in float). Days with
+ * different strengths are multiplied in chronological order.
+ */
+export function heatDecaySegments(
+  p: GameParameters,
+  H: number,
+  cid: string,
+  fromTick: number,
+  toTick: number,
+  nextDayStart: (tick: number) => number,
+  policeOn: (cid: string, tick: number) => number,
+): number {
+  if (!Number.isSafeInteger(fromTick) || !Number.isSafeInteger(toTick) || toTick < fromTick) {
+    throw new RangeError(`invalid tick interval (${fromTick}, ${toTick}]`);
+  }
+  let h = H;
+  let police: number | null = null;
+  let ticks = 0;
+  for (let k = fromTick + 1; k <= toTick && h !== 0;) {
+    const next = nextDayStart(k);
+    if (!Number.isSafeInteger(next) || next <= k) throw new RangeError(`nextDayStart(${k}) = ${next}`);
+    const end = Math.min(toTick, next - 1);
+    const pi = policeOn(cid, k);
+    if (police !== null && pi !== police) {
+      h = heatDecay(p, h, cid, ticks, police);
+      ticks = 0;
+    }
+    police = pi;
+    ticks += end - k + 1;
+    k = end + 1;
+  }
+  return police === null || h === 0 ? h : heatDecay(p, h, cid, ticks, police);
 }
 
 /** F-CTY-02: police pressure Π = police · (1 + H / 100). */

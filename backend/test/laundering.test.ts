@@ -507,6 +507,7 @@ describe('police control (F-TRV-06)', () => {
         policeAvg: policeAvg(),
         lSchmuggel: L_SCHMUGGEL,
         decision: 'COOPERATE',
+        clock: app.world.clock,
         ...over,
       }),
     );

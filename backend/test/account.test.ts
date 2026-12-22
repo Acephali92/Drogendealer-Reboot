@@ -77,6 +77,9 @@ describe('GET /api/v1/players/me/export', () => {
       data: { playerId: me.playerId, type: 'X', title: 'Hallo', body: 'Welt' },
     });
     await app.prisma.player.update({ where: { id: me.playerId }, data: { currentCityId: city.id } });
+    await app.prisma.$executeRaw`
+      INSERT INTO "PlayerCityHeat" ("playerId", "cityId", "heat", "heatTick", "updatedAt")
+      VALUES (${me.playerId}, ${city.id}, 12.5, 0, now())`;
 
     const res = await exportData(me.token);
     expect(res.statusCode).toBe(200);
@@ -84,7 +87,7 @@ describe('GET /api/v1/players/me/export', () => {
     expect(res.headers['cache-control']).toBe('no-store');
 
     const body = res.json();
-    expect(body.formatVersion).toBe(5);
+    expect(body.formatVersion).toBe(6);
     expect(body.player).toMatchObject({
       professions: [],
       launderingEntries: [],
@@ -114,6 +117,10 @@ describe('GET /api/v1/players/me/export', () => {
       actorPlayerId: null,
     });
     expect(body.player.notifications).toHaveLength(1);
+    // Stored heat with the tick it is valid after (T-133); decay is computed on reads, not stored.
+    expect(body.player.heat).toEqual([
+      expect.objectContaining({ heat: 12.5, heatTick: 0, city: { slug: 'berlin' } }),
+    ]);
 
     expect(res.body).not.toContain('passwordHash');
     expect(res.body).not.toContain('tokenHash');

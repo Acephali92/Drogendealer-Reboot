@@ -17,6 +17,8 @@ import {
   runDueTicks,
   startTickScheduler,
   WorldMismatchError,
+  assertDatabaseUtc,
+  DatabaseTimeZoneError,
   type WorldRuntime,
 } from '../src/modules/world/world-clock.js';
 import { createTestApp, truncateAll } from './helpers.js';
@@ -127,6 +129,16 @@ describe('world bootstrap (ADR-016)', () => {
     await expect(app.prisma.world.update({ where: { id: 1 }, data: { epochMs: 0n } })).rejects.toThrow(
       /append-only/,
     );
+  });
+
+  it('refuses to start unless the database session runs in UTC (T-133, TD-032)', async () => {
+    await expect(assertDatabaseUtc(app.prisma)).resolves.toBeUndefined();
+    await expect(
+      app.prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SET LOCAL TimeZone = 'Europe/Berlin'`;
+        await assertDatabaseUtc(tx);
+      }),
+    ).rejects.toThrow(DatabaseTimeZoneError);
   });
 
   it('stores the loaded parameters.toml as a ParameterSet (hash of the exact text)', async () => {

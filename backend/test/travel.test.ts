@@ -71,8 +71,9 @@ async function setup(opts: { kokain?: number; vehicle?: boolean; heat?: number }
   }
   if (opts.heat) {
     await app.prisma.$executeRaw`
-      INSERT INTO "PlayerCityHeat" ("playerId", "cityId", "heat", "updatedAt")
-      VALUES (${u.playerId}, ${from.id}, ${exactFloat(opts.heat)}, now())`;
+      INSERT INTO "PlayerCityHeat" ("playerId", "cityId", "heat", "heatTick", "updatedAt")
+      VALUES (${u.playerId}, ${from.id}, ${exactFloat(opts.heat)},
+        COALESCE((SELECT MAX("tick") FROM "WorldTick"), 0), now())`;
   }
   return { u, from, to, kokain };
 }
@@ -727,7 +728,7 @@ describe('account deletion and export during a trip', () => {
     const { u } = await setup({ kokain: 200, vehicle: true });
     const trip = await departPlanned(u.playerId, 'VEHICLE', cargo, { segment: 2 });
     const exported = (await api('GET', '/players/me/export', u.token)).json();
-    expect(exported.formatVersion).toBe(5);
+    expect(exported.formatVersion).toBe(6);
     expect(exported.player.travels[0]).toMatchObject({
       id: trip.id,
       controlTick: null,

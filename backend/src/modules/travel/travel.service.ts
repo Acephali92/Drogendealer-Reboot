@@ -41,6 +41,7 @@ import { serialize } from '../../lib/serialize.js';
 import { citySummaryView, vehicleTypeView } from '../catalog/catalog.js';
 import { setJournalContext } from '../journal/context.js';
 import { recordGameEvent, resolvePoliceControl } from '../laundering/control.service.js';
+import { heatOf } from '../player/heat.js';
 import { addProfessionXp, professionXp } from '../laundering/professions.service.js';
 import { payCashFirst } from '../money/ledger.js';
 import { missingControlNotices, noticeArrival, noticeControl } from './travel-notices.js';
@@ -64,13 +65,6 @@ async function carried(db: Db, params: GameParameters, playerId: string, tick: n
     volume += q * params.goods[lot.slug]!.volume;
   }
   return { cargo: cargo as TripCargo, volume };
-}
-
-async function heatIn(db: Db, playerId: string, cityId: string): Promise<number> {
-  // Raw read: Prisma 6 rounds floats on model reads (TD-023).
-  const [row] = await db.$queryRaw<{ heat: number }[]>`
-    SELECT "heat" FROM "PlayerCityHeat" WHERE "playerId" = ${playerId} AND "cityId" = ${cityId}`;
-  return row?.heat ?? 0;
 }
 
 async function activeVehicle(db: Db, playerId: string) {
@@ -144,7 +138,7 @@ export async function quoteTravel(
   const [{ cargo, volume }, vehicle, startHeat, xp] = await Promise.all([
     carried(prisma, params, playerId, tick),
     activeVehicle(prisma, playerId),
-    heatIn(prisma, playerId, player.currentCity.id),
+    heatOf(prisma, params, world.clock, playerId, player.currentCity.id, tick),
     professionXp(prisma, playerId, 'schmuggel'),
   ]);
   const base = {
@@ -203,7 +197,7 @@ export async function depart(
   const tick = await currentTick(tx);
   const [{ cargo, volume }, startHeat, xp] = await Promise.all([
     carried(tx, params, playerId, tick),
-    heatIn(tx, playerId, player.currentCity.id),
+    heatOf(tx, params, world.clock, playerId, player.currentCity.id, tick),
     professionXp(tx, playerId, 'schmuggel'),
   ]);
   const lSchmuggel = level(params, xp);
@@ -342,6 +336,7 @@ async function resolveControl(
     bribeRoll:
       decision === 'BRIBE' ? uniform(world.seed, t.controlTick!, bribeEntity(t.id), segment) : undefined,
     detail,
+    clock: world.clock,
   });
   if (!r.controlled) throw new Error(`control plan of ${t.id} does not match its draw`);
   const outcome: ControlOutcome = timedOut

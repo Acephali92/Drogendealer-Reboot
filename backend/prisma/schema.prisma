@@ -140,7 +140,10 @@ model Player {
 model PlayerCityHeat {
   playerId  String
   cityId    String
+  /// Heat after tick `heatTick` (F-CTY-01 decays it lazily from there, T-133, TD-032).
   heat      Float    @default(0)
+  /// Tick after which `heat` holds (the current tick when it was written).
+  heatTick  Int
   updatedAt DateTime @updatedAt
 
   player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)

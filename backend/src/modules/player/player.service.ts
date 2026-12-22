@@ -1,10 +1,12 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
-import type { GameParameters } from '../../domain/index.js';
+import type { GameParameters, TickClock } from '../../domain/index.js';
 import { AppError, notFound } from '../../lib/errors.js';
 import type { Pagination } from '../../lib/pagination.js';
 import { serialize } from '../../lib/serialize.js';
 import { citySummaryView } from '../catalog/catalog.js';
 import { bookMoney } from '../money/ledger.js';
+import { currentTick } from '../world/world-clock.js';
+import { heatOf } from './heat.js';
 
 /** A player counts as online if they made an authenticated request within this window. */
 export const ONLINE_WINDOW_MS = 5 * 60_000;
@@ -56,6 +58,7 @@ export async function createPlayerForUser(
 export async function setStartCity(
   tx: Prisma.TransactionClient,
   params: GameParameters,
+  clock: TickClock,
   playerId: string,
   citySlug: string,
 ) {
@@ -74,25 +77,32 @@ export async function setStartCity(
   if (placedBefore)
     throw new AppError(409, 'START_CITY_ALREADY_SET', 'The start city has already been chosen');
   await tx.player.update({ where: { id: playerId }, data: { currentCityId: city.id } });
-  return { player: await getPlayerProfileById(tx, params, playerId) };
+  return { player: await getPlayerProfileById(tx, params, clock, playerId) };
 }
 
-export function getPlayerProfileByUserId(prisma: PrismaClient, params: GameParameters, userId: string) {
-  return playerProfile(prisma, params, { userId });
+export function getPlayerProfileByUserId(
+  prisma: PrismaClient,
+  params: GameParameters,
+  clock: TickClock,
+  userId: string,
+) {
+  return playerProfile(prisma, params, clock, { userId });
 }
 
 /** Profile by player id; also usable inside a transaction (e.g. the response of a trade). */
 export function getPlayerProfileById(
   db: PrismaClient | Prisma.TransactionClient,
   params: GameParameters,
+  clock: TickClock,
   playerId: string,
 ) {
-  return playerProfile(db, params, { id: playerId });
+  return playerProfile(db, params, clock, { id: playerId });
 }
 
 async function playerProfile(
   prisma: PrismaClient | Prisma.TransactionClient,
   params: GameParameters,
+  clock: TickClock,
   where: { userId: string } | { id: string },
 ) {
   const player = await prisma.player.findUnique({
@@ -112,7 +122,6 @@ async function playerProfile(
       createdAt: true,
       currentCityId: true,
       currentCity: { select: { id: true, slug: true } },
-      heat: { select: { cityId: true, heat: true } },
       clanMembership: {
         select: { role: true, clan: { select: { id: true, name: true, tag: true } } },
       },
@@ -120,11 +129,14 @@ async function playerProfile(
   });
   if (!player) throw notFound('PLAYER_NOT_FOUND', 'No player exists for this account');
 
-  const { clanMembership, heat, currentCity, currentCityId, ...rest } = player;
+  const { clanMembership, currentCity, currentCityId, ...rest } = player;
+  // Heat in the current city at the current tick (trade.md §2: per player and city; decays, T-133).
+  const heat = currentCityId
+    ? await heatOf(prisma, params, clock, player.id, currentCityId, await currentTick(prisma))
+    : 0;
   return serialize({
     ...rest,
-    /** Heat in the current city (trade.md §2: heat is per player and city). */
-    heat: heat.find((h) => h.cityId === currentCityId)?.heat ?? 0,
+    heat,
     currentCity: currentCity ? citySummaryView(params, currentCity) : null,
     experienceForNextLevel: experienceForNextLevel(player.level),
     clanId: clanMembership?.clan.id ?? null,

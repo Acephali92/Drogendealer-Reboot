@@ -312,7 +312,7 @@ Golden Vectors aus `verify.py` getestet.
 |---|---|---|---|---|
 | [economy.md](economy.md) | `F-ECO` | M1 (T-103, T-104) | ✅ Preise, Tick, Journal | ✅ Markt (T-302) |
 | [trade.md](trade.md) | `F-TRD` | M1 (T-106) | ✅ Kaufen/Verkaufen | ✅ Handel mit Preisvorschau (T-302) |
-| [cities.md](cities.md) | `F-CTY` | M1 (T-102), W (T-127, T-129) | ✅ Startstadt (T-125); 16 Erdstädte (T-127); Kalender-Events (T-129) mit Wirkung auf Nachfrage und Kontrollen sowie `GET /calendar-events` (T-131); offen: π_eff im Heat-Zerfall (T-133), Anzeige (T-132) | ✅ Startstadt-Wahl |
+| [cities.md](cities.md) | `F-CTY` | M1 (T-102), W (T-127, T-129) | ✅ Startstadt (T-125); 16 Erdstädte (T-127); Kalender-Events (T-129) mit Wirkung auf Nachfrage und Kontrollen sowie `GET /calendar-events` (T-131); Heat-Zerfall lazy mit π_eff je Tag (T-133); Anzeige (T-132) | ✅ Startstadt-Wahl |
 | [travel.md](travel.md) | `F-TRV` | M2 (T-201, T-202, T-204) | ✅ Reisen, Kontrollen, Beschlagnahme; Fahrzeugkauf offen | ✅ Reise, Kontrolle, Countdown (T-303) |
 | [professions.md](professions.md) | `F-PRF` | M2 (T-205), M5 (T-505 Aufhol-XP) | ✅ Funktionen; Anzeige in der API offen | offen |
 | [money-laundering.md](money-laundering.md) | `F-ML` | M1 (T-120, T-121), M5 (W2 mit T-501) | ✅ W0/W1/W3/W4, Kredithai | offen (T-122) |

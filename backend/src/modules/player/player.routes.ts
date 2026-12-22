@@ -16,7 +16,12 @@ const startCitySchema = z
 /** Registered inside the authenticated scope (see app.ts). */
 const playerRoutes: FastifyPluginAsync = async (app) => {
   app.get('/me', async (request) => {
-    const player = await getPlayerProfileByUserId(app.prisma, app.gameParams, request.user.sub);
+    const player = await getPlayerProfileByUserId(
+      app.prisma,
+      app.gameParams,
+      app.world.clock,
+      request.user.sub,
+    );
     return { player };
   });
 
@@ -33,7 +38,7 @@ const playerRoutes: FastifyPluginAsync = async (app) => {
       },
       async (tx) => ({
         statusCode: 200,
-        body: await setStartCity(tx, app.gameParams, request.user.pid, body.citySlug),
+        body: await setStartCity(tx, app.gameParams, app.world.clock, request.user.pid, body.citySlug),
       }),
     );
     return reply.status(result.statusCode).send(result.body);

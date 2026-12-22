@@ -79,7 +79,8 @@ export async function exportAccountData(prisma: PrismaClient, userId: string) {
     // 3: journal rows carry seq, tick, correlationId, actorType, actorPlayerId (TD-022).
     // 4: professions, launderingEntries, loanSharkLoans, gameEvents (T-121).
     // 5: travels with mode, ticks, cost, control plan and outcome (T-202).
-    formatVersion: 5,
+    // 6: heat rows carry heatTick (stored heat is valid after this tick, T-133).
+    formatVersion: 6,
     account,
     sessions: refreshTokens,
     player: playerView,

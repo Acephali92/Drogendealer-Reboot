@@ -6,6 +6,7 @@ import {
   distanceKm,
   firstControlSegment,
   fuelCost,
+  heatDecay,
   policePressure,
   trainCost,
   travelTicks,
@@ -114,5 +115,28 @@ describe('control plan (F-TRV-04, at most one control per trip)', () => {
     expect(controlTick(100, 58, 9, 9)).toBe(158);
     expect(controlTick(0, 2, 1, 1)).toBe(2);
     for (let j = 1; j <= 9; j++) expect(controlTick(10, 58, j, 9)).toBeLessThanOrEqual(68);
+  });
+});
+
+describe('heat decay (F-CTY-01, T-133)', () => {
+  it('EX-CTY-02: half a day of decay in München and Amsterdam', () => {
+    const e = ex('EX-CTY-02');
+    expect(Math.round(heatDecay(p, 50, 'muenchen', 144) * 100) / 100).toBe(e.H_muenchen);
+    expect(Math.round(heatDecay(p, 50, 'amsterdam', 144) * 100) / 100).toBe(e.H_amsterdam);
+  });
+
+  it('every city, heat and number of ticks matches verify.py (pow: relative 1e-12, BACKEND_TESTING §5)', () => {
+    expect(T.heat_decay.length).toBe(Object.keys(p.city).length * 8);
+    for (const r of T.heat_decay) {
+      expect(close(heatDecay(p, r.H, r.city, r.ticks), r.value), `${r.city} ${r.H} ${r.ticks}`).toBe(true);
+    }
+  });
+
+  it('a police override replaces π; π itself as override changes nothing', () => {
+    for (const cid of Object.keys(p.city)) {
+      expect(heatDecay(p, 70, cid, 144, p.city[cid]!.police)).toBe(heatDecay(p, 70, cid, 144));
+    }
+    expect(heatDecay(p, 70, 'berlin', 144, 1)).toBeGreaterThan(heatDecay(p, 70, 'berlin', 144));
+    expect(() => heatDecay(p, 70, 'atlantis', 1)).toThrow(RangeError);
   });
 });

@@ -70,7 +70,7 @@ Grundsatz: Katalogwerte (Waren, Orte, Fahrzeuge, Ausrüstung) kommen ausschließ
 
 - `cash` ist das **Bargeld** (Schwarzgeld, mitgeführt), `bank` das **Bankkonto** (gewaschen), siehe ADR-023.
 - Neue Spieler starten mit `player.start_cash_black`/`start_cash_white` aus `parameters.toml`. Diese Werte werden als `START_CAPITAL` im Kontobuch gebucht.
-- `heat` ist der Fahndungsdruck in der aktuellen Stadt (Float 0–100).
+- `heat` ist der Fahndungsdruck in der aktuellen Stadt (Float 0–100) **zum aktuellen Tick**. Er sinkt mit der Zeit (F-CTY-01, während Kalender-Events mit π_eff langsamer; T-133) und steigt durch Handel, Beschlagnahme und „Papers“.
 - `status`: `IDLE | TRAVELING | IN_COMBAT | HOSPITAL | JAIL` (gelöschte Spieler: `DELETED`, nie über die API sichtbar).
 - `experienceForNextLevel` bleibt `null`, bis die Levelkurve feststeht.
 
@@ -102,13 +102,15 @@ Body `{ "citySlug": "berlin" }`, Header `Idempotency-Key` empfohlen. Antwort `20
 ### GET `/players/me/export`
 
 Liefert alle zum Konto gespeicherten Daten als JSON-Download (`Content-Disposition: attachment`, `Cache-Control: no-store`):
-`{ exportedAt, formatVersion: 5, account: { id, email, username, role, createdAt, updatedAt, lastLoginAt, ageConfirmedAt }, sessions: [{ createdAt, expiresAt, revokedAt, ip, userAgent }], player: { …alle Spielerfelder, currentCity, heat, inventoryLots, inventoryMovements, tradeTransactions, moneyTransactions, vehicles, travels, equipment, attacks, defenses, clanMembership, clanInvites, sentClanInvites, clanTreasuryTxs, sentMessages, receivedMessages, notifications } }`.
+`{ exportedAt, formatVersion: 6, account: { id, email, username, role, createdAt, updatedAt, lastLoginAt, ageConfirmedAt }, sessions: [{ createdAt, expiresAt, revokedAt, ip, userAgent }], player: { …alle Spielerfelder, currentCity, heat, inventoryLots, inventoryMovements, tradeTransactions, moneyTransactions, vehicles, travels, equipment, attacks, defenses, clanMembership, clanInvites, sentClanInvites, clanTreasuryTxs, sentMessages, receivedMessages, notifications } }`.
 
 `formatVersion` 3 (Datenmodell-Nachtrag „Journalkontext“, additiv): Jede Zeile in `moneyTransactions`, `inventoryMovements`, `tradeTransactions` und `clanTreasuryTxs` enthält zusätzlich `seq` (String), `tick`, `correlationId`, `actorType` und `actorPlayerId`. Die Listen sind nach `seq` sortiert.
 
 `formatVersion` 4 (T-121, additiv): zusätzlich `professions` (XP je Feld), `launderingEntries`, `loanSharkLoans` und `gameEvents` (Kontrollen, „Papers“).
 
 `formatVersion` 5 (T-202, additiv): `travels` enthalten `mode`, `distanceKm`, `cost`, die Ticks, die Eingaben der Kontrollwahrscheinlichkeit und Ausgang der Kontrolle. Der Kontrollplan einer laufenden Reise (`controlSegment`, `controlTick`) bleibt bis zur Kontrolle `null` (Spielgeheimnis, TD-026).
+
+`formatVersion` 6 (T-133, additiv): Jede Zeile in `heat` enthält `heatTick`. `heat` ist der gespeicherte Wert, gültig nach diesem Tick; der Zerfall bis heute wird beim Lesen berechnet (TD-032).
 
 - Katalogeinträge erscheinen mit ihrem technischen Schlüssel (`slug`).
 - Passwort-Hash und Token-Hashes sind nie enthalten.
