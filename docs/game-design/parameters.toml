@@ -386,6 +386,7 @@ fuel_price = 185                  # ct pro Liter
 spaceport = false
 supply = { speed = 1.5, ecstasy = 1.5 }
 demand = { speed = 1.4, ecstasy = 1.6 }
+reputation = "Die Nacht ist lang, die Schlange vor dem Club noch länger."   # Stadtsatz für den Ruf (F-FAIR-01), ohne Preisaussage
 
 [city.hamburg]
 name = "Hamburg"
@@ -396,6 +397,7 @@ fuel_price = 185
 spaceport = false
 supply = { kokain = 2.0, heroin = 1.5 }
 demand = {}
+reputation = "Am Hafen fällt mehr aus den Containern als nur Bananen."   # Stadtsatz für den Ruf (F-FAIR-01), ohne Preisaussage
 
 [city.muenchen]
 name = "München"
@@ -406,6 +408,7 @@ fuel_price = 190
 spaceport = false
 supply = { kokain = 0.5, gras = 0.6, haschisch = 0.7 }
 demand = { kokain = 1.4 }
+reputation = "Hier dealt man im Trachtenjanker und rechnet in Maß."   # Stadtsatz für den Ruf (F-FAIR-01), ohne Preisaussage
 
 [city.koeln]
 name = "Köln"
@@ -416,6 +419,7 @@ fuel_price = 185
 spaceport = false
 supply = {}
 demand = { gras = 1.3 }
+reputation = "Hier kifft man gesellig – und zu Karneval sowieso."   # Stadtsatz für den Ruf (F-FAIR-01), ohne Preisaussage
 
 [city.frankfurt]
 name = "Frankfurt"
@@ -426,6 +430,7 @@ fuel_price = 185
 spaceport = true
 supply = { heroin = 1.3, sternenstaub = 0.2, mondkristall = 0.2, marsmoos = 0.2, nullgrav = 0.2 }
 demand = { kokain = 1.5, sternenstaub = 1.0, mondkristall = 1.0, marsmoos = 1.0, nullgrav = 1.0 }
+reputation = "Oben Bankentürme, unten Bahnhofsviertel – das Heroin wartet gleich neben den Gleisen."   # Stadtsatz für den Ruf (F-FAIR-01), ohne Preisaussage
 
 [city.leipzig]
 name = "Leipzig"
@@ -436,6 +441,7 @@ fuel_price = 180
 spaceport = false
 supply = { speed = 2.5 }
 demand = {}
+reputation = "Klein-Paris mit großem Hunger auf Wachmacher."   # Stadtsatz für den Ruf (F-FAIR-01), ohne Preisaussage
 
 [city.amsterdam]
 name = "Amsterdam"
@@ -446,6 +452,7 @@ fuel_price = 200
 spaceport = false
 supply = { gras = 3.0, haschisch = 3.0, pilze = 3.0, ecstasy = 2.0 }
 demand = {}
+reputation = "Die Coffeeshop-Hauptstadt – hier riecht sogar die Gracht entspannt."   # Stadtsatz für den Ruf (F-FAIR-01), ohne Preisaussage
 
 [city.rotterdam]
 name = "Rotterdam"
@@ -456,6 +463,7 @@ fuel_price = 200
 spaceport = false
 supply = { kokain = 2.5, heroin = 1.8 }
 demand = {}
+reputation = "Größter Hafen des Kontinents – und der Zoll kann nicht jede Kiste öffnen."   # Stadtsatz für den Ruf (F-FAIR-01), ohne Preisaussage
 
 [city.mailand]
 name = "Mailand"
@@ -466,6 +474,7 @@ fuel_price = 185
 spaceport = false
 supply = {}
 demand = { kokain = 1.4, haschisch = 1.2 }
+reputation = "Mode, Espresso und eine feine Nase für das Weiße."   # Stadtsatz für den Ruf (F-FAIR-01), ohne Preisaussage
 
 [city.paris]
 name = "Paris"
@@ -476,6 +485,7 @@ fuel_price = 185
 spaceport = false
 supply = {}
 demand = { kokain = 1.4, haschisch = 1.3, ecstasy = 1.2 }
+reputation = "Savoir-vivre bis zum Morgengrauen."   # Stadtsatz für den Ruf (F-FAIR-01), ohne Preisaussage
 
 [city.wien]
 name = "Wien"
@@ -486,6 +496,7 @@ fuel_price = 165
 spaceport = false
 supply = {}
 demand = { kokain = 1.2, speed = 1.2 }
+reputation = "Walzer, Kaffeehaus und eine Prise Melancholie."   # Stadtsatz für den Ruf (F-FAIR-01), ohne Preisaussage
 
 [city.barcelona]
 name = "Barcelona"
@@ -496,6 +507,7 @@ fuel_price = 160
 spaceport = false
 supply = { haschisch = 2.5, kokain = 1.5 }
 demand = { ecstasy = 1.3 }
+reputation = "Strand, Tapas und Haschisch direkt aus dem Süden."   # Stadtsatz für den Ruf (F-FAIR-01), ohne Preisaussage
 
 [city.antwerpen]
 name = "Antwerpen"
@@ -506,6 +518,7 @@ fuel_price = 180
 spaceport = false
 supply = { kokain = 2.0 }
 demand = {}
+reputation = "Diamanten im Schaufenster, weißes Pulver im Container."   # Stadtsatz für den Ruf (F-FAIR-01), ohne Preisaussage
 
 [city.prag]
 name = "Prag"
@@ -516,6 +529,7 @@ fuel_price = 160
 spaceport = false
 supply = { speed = 2.0, pilze = 1.3 }
 demand = {}
+reputation = "Altstadt, Bier und Hinterhof-Labore mit langer Tradition."   # Stadtsatz für den Ruf (F-FAIR-01), ohne Preisaussage
 
 [city.lissabon]
 name = "Lissabon"
@@ -526,6 +540,7 @@ fuel_price = 175
 spaceport = false
 supply = { kokain = 1.8, haschisch = 1.5 }
 demand = {}
+reputation = "Sieben Hügel, Fado und ein Hafen mit Blick nach Südamerika."   # Stadtsatz für den Ruf (F-FAIR-01), ohne Preisaussage
 
 [city.kopenhagen]
 name = "Kopenhagen"
@@ -536,6 +551,7 @@ fuel_price = 195
 spaceport = false
 supply = { haschisch = 1.5 }
 demand = { kokain = 1.3, gras = 1.2 }
+reputation = "Hyggelig – und in der Freistadt nimmt man es nicht so genau."   # Stadtsatz für den Ruf (F-FAIR-01), ohne Preisaussage
 
 # Straßendistanzen in km (Schlüssel alphabetisch sortiert, "a-b") ------------
 [distances]
@@ -1198,6 +1214,42 @@ handover_step_days = 7            # weitere Schritte im Wochenabstand
 handover_top_routes = 10
 
 # -----------------------------------------------------------------------------
+# Marktwissen aus Erfahrung (ADR-026, ADR-027, fairness.md)
+# -----------------------------------------------------------------------------
+[reputation]                      # F-FAIR-01: Ruf der Stadt aus q = m_d / m_s des Stadtprofils
+ecke_min = 1.4                    # m_s und m_d beide ≥ → „an jeder Ecke“ (Umsatz, Preis normal)
+spottbillig_max_q = 0.5
+billig_max_q = 0.8
+teuer_min_q = 1.25
+suendhaft_min_q = 2.0
+wealth_expensive_min = 1.5        # Wohlstand W ≥ → „teures Pflaster“
+wealth_cheap_max = 0.9            # Wohlstand W ≤ → „billiges Pflaster“
+
+[reputation.phrases]              # Satzbausteine, {waren} = Warennamen („A, B und C“)
+ecke = "{waren} an jeder Ecke"
+spottbillig = "{waren} spottbillig"
+billig = "{waren} günstig"
+teuer = "{waren} gefragt und teuer"
+suendhaft = "{waren} sündhaft teuer"
+wealth_expensive = "Teures Pflaster"
+wealth_cheap = "Billiges Pflaster"
+
+[trend]                           # F-FAIR-02: verzögerte Tendenz P / P* (P* ohne Events)
+steps3 = [0.92, 1.08]             # Grenzen, halboffen [a, b)
+labels3 = ["gerade billiger als sonst", "wie immer", "gerade teurer als sonst"]
+steps5 = [0.85, 0.95, 1.05, 1.15]
+labels5 = ["deutlich billiger als sonst", "etwas billiger als sonst", "wie immer", "etwas teurer als sonst", "deutlich teurer als sonst"]
+
+[knowledge]                       # F-FAIR-04: Ortskenntnis je Spieler und Stadt
+min_daily_turnover = 10_000       # 100 € Tagesumsatz (Kauf + Verkauf) in der Stadt = 1 Handelstag
+max_days = 30
+decay_grace_days = 14             # so lange ohne Handel kein Verfall, danach −1 Handelstag pro Tag
+levels = [0, 3, 10, 20]           # ab so vielen Handelstagen gilt die Stufe
+level_names = ["Fremd", "Bekannt", "Stammkunde", "Einheimisch"]
+trend_steps = [3, 5, 5, 5]        # Tendenz mit 3 oder 5 Stufen
+trend_period_ticks = [36, 36, 18, 6]  # Schnappschuss-Periode p, gezeigt mit Alter p … 2p−1 Ticks
+
+# -----------------------------------------------------------------------------
 # Bilder (ADR-020) – Pfade relativ zu frontend/public/images/
 # Konvention: <kategorie>/<schlüssel>.webp (auch .png/.svg erlaubt). Fehlt eine Datei oder
 # lässt sie sich nicht laden, zeigt das Frontend den Fallback der Kategorie.
@@ -1218,6 +1270,10 @@ ships = "ships/_fallback.svg"
 # Wertebereiche für die Invariantenprüfung: "abschnitt.schluessel" = [min, max]
 # -----------------------------------------------------------------------------
 [bounds]
+"reputation.billig_max_q" = [0.6, 0.95]
+"reputation.teuer_min_q" = [1.1, 1.6]
+"knowledge.max_days" = [10, 60]
+"knowledge.decay_grace_days" = [7, 30]
 "economy.elasticity" = [0.2, 1.0]
 "economy.wealth_price_exponent" = [0.0, 1.0]
 "economy.reversion_rate" = [0.001, 0.2]
