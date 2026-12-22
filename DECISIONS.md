@@ -33,6 +33,7 @@ Status-Werte: `Vorgeschlagen` · `Akzeptiert` · `Abgelehnt` · `Ersetzt durch A
 | ADR-024 | Parameteränderungen samt Schema in einem PR; CI nur einmal pro Änderung | Akzeptiert | 2026-11-17 |
 | ADR-025 | Echte Namen, echte Städte und Events, reale Daten als Info | Akzeptiert | 2026-12-11 |
 | ADR-026 | Fairness-Schicht gegen Bots, Skripte und Scraper | Akzeptiert | 2026-12-15 |
+| ADR-027 | Marktwissen aus Erfahrung: Ruf der Stadt, Tendenz, Ortskenntnis, Clan-Notizbuch | Akzeptiert | 2026-12-22 |
 
 ---
 
@@ -327,6 +328,31 @@ Status-Werte: `Vorgeschlagen` · `Akzeptiert` · `Abgelehnt` · `Ersetzt durch A
   - Neue Aufgaben T-801 bis T-808 (Abschnitt „F – Fairness“ in TASKS.md).
   - **Release-Blocker für M6:** T-803 bis T-806.
   - Mehrfachkonten werden über den HMAC-Hash aus T-605 erkannt. Das ist ein eigenes Thema, das hier nur angebunden wird.
+
+## ADR-027 – Marktwissen aus Erfahrung: Ruf der Stadt, Tendenz, Ortskenntnis, Clan-Notizbuch
+- **Status:** Akzeptiert · **Datum:** 2026-12-22 · **Entschieden von:** Product Owner (gegenüber Agent 1)
+- **Kontext:**
+  - ADR-026 Punkt 1 lässt offen, was Spieler über Preise anderer Städte erfahren („Gerüchte“). Der Vorschlag von Agent 2 zu T-801 (Preisbänder alle 6 h, verzögert) ist fair gegenüber Bots, macht Erfahrung aber fast überflüssig.
+  - Wunsch des PO: Vieles soll über die **Spielerfahrung** laufen. Bekannte **Klischees** sollen Anfängern Orientierung geben, etwa Cannabis in Amsterdam billig, Partydrogen in Berlin.
+  - Die Klischees stecken bereits in den Stadtprofilen (`[city.*] supply`/`demand` in `parameters.toml`), sind aber nirgends sichtbar.
+- **Optionen (vom PO entschieden):**
+  - Fernsicht ohne Erfahrung: Preisbänder / nur Tendenz / nur der Ruf. **Gewählt: Ruf plus Tendenz.**
+  - Wissensquellen neben der eigenen Erinnerung: Ortskenntnis, Geheimtipps, Clan-Notizbuch, Informant. **Gewählt: Ortskenntnis und Clan-Notizbuch** (keine Geheimtipps, kein Informant).
+  - Frankfurt Kokain billig: ja / nein. **Gewählt: nein**, Frankfurt bleibt Heroin-Quelle und teurer Kokain-Markt.
+  - Crack als neue Ware: ja / nein. **Gewählt: ja**, Schwerpunkt Frankfurt.
+- **Entscheidung:**
+  1. **Ruf der Stadt (öffentlich):** Jede Stadt zeigt ihren Ruf als kurze, humorvolle Klischee-Texte ohne Zahlen („Amsterdam: Gras und Hasch spottbillig“). Der Ruf wird aus dem Stadtprofil abgeleitet (eine Quelle, keine zweite Liste). Er muss **verlässlich** sein: Agent 5 belegt eine Klischee-Treue (z. B. Amsterdam-Gras in den meisten Takten unter den billigsten Städten).
+  2. **Tendenz statt Zahlen:** Für andere Städte gibt es ohne eigene Erfahrung nur eine verzögerte Tendenz relativ zum Ruf bzw. zum Normalpreis („gerade teurer als sonst“). Verzögerung und Stufen legt Agent 2 fest; für alle gleich, häufiges Abfragen bringt nichts (ADR-026).
+  3. **Erinnerung:** Der genaue Preis beim letzten eigenen Besuch, mit Altersangabe.
+  4. **Ortskenntnis:** Wer oft in einer Stadt handelt, schätzt sie auch aus der Ferne genauer ein (z. B. engere Stufen oder kürzere Verzögerung). Erfahrung ist Spielfortschritt, erworben durch Handeln vor Ort, nicht durch Abfragen.
+  5. **Clan-Notizbuch:** Die Erinnerungen der Clan-Mitglieder sind für den Clan sichtbar, mit Alter und Namen. Mehrfachkonten fallen unter T-404/T-605.
+  6. **Genaue Preise, Handelsvorschau und Handel** gibt es weiter nur vor Ort (ADR-026).
+  7. **Neue Ware Crack** mit Schwerpunkt Frankfurt; Werte (Preis, Heat, Verderb, Volumen) legt Agent 2 fest, Balance prüft Agent 5. Bild über den Fallback, bis ein lizenzgeprüftes Bild vorliegt (ADR-025 Punkt 7).
+- **Konsequenzen:**
+  - T-801 (a) wird nach dieser Entscheidung geschrieben; der Preisband-Vorschlag ist verworfen. T-801 (b) und (c) (Türsteher, Texte) sind von A1 freigegeben.
+  - Klischee-Routen sind allen bekannt; weil alle Spieler dieselben Märkte nutzen, werden sie voll und ihre Spanne sinkt. Agent 5 misst das mit vielen Spielern (T-802).
+  - Neue Aufgaben T-809 (Backend: Erinnerung, Ortskenntnis, Clan-Notizbuch, Ruf/Tendenz) und T-135 (Crack). T-803 und T-807 liefern Ruf und Tendenz statt Preisbändern.
+  - Für Erinnerung und Ortskenntnis werden Daten pro Spieler und Stadt gespeichert (Spielstand, kein Tracking); sie werden mit dem Konto gelöscht (ADR-017) und sind Teil des Datenexports.
 
 ---
 
