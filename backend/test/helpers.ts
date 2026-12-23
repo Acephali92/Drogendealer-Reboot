@@ -13,6 +13,9 @@ export async function createTestApp(overrides: Record<string, string> = {}): Pro
     TICK_SCHEDULER: 'off',
     AUTH_RATE_LIMIT_MAX: '1000',
     ACCOUNT_RATE_LIMIT_MAX: '1000',
+    // Rate limits off for ordinary tests (all requests come from one IP); test/rate-limit.test.ts turns
+    // them on with small limits (T-804).
+    RATE_LIMIT: 'off',
     ...overrides,
   });
   const app = await buildApp(env);

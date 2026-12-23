@@ -44,12 +44,12 @@ const playerRoutes: FastifyPluginAsync = async (app) => {
     return reply.status(result.statusCode).send(result.body);
   });
 
-  app.get('/me/transactions', async (request) => {
+  app.get('/me/transactions', { config: { rateClass: 'lists' } }, async (request) => {
     const page = paginationSchema.parse(request.query);
     return listMoneyTransactions(app.prisma, request.user.pid, page);
   });
 
-  app.get('/online', async () => listOnlinePlayers(app.prisma));
+  app.get('/online', { config: { rateClass: 'lists' } }, async () => listOnlinePlayers(app.prisma));
 };
 
 export default playerRoutes;
