@@ -652,7 +652,9 @@ function clanDetail(s: MockState, c: ClanRow, viewerId: string | null): C.ClanDe
   };
 }
 
-const wealthOf = (p: PlayerRow) => (p.isBot ? (p.botWealth ?? 0) : p.cash + p.bank);
+/** Nettovermögen, vereinfacht (F-GLB-03 ohne Sachwerte): Bargeld + Bank − Kredithai-Restschuld. Kann negativ sein. */
+const wealthOf = (p: PlayerRow) =>
+  p.isBot ? (p.botWealth ?? 0) : p.cash + p.bank - (p.loan?.outstanding ?? 0);
 
 /* ------------------------------------------------------------------- Auth */
 

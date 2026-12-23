@@ -102,8 +102,9 @@ dann Name aufsteigend, zuletzt die id. Das UI kann schon heute blättern. Zwei F
   zeigt das UI „Dein Platz: X von Y“ und springt auf die passende Seite. Fehlt das Feld, entfällt die Zeile.
 - `updatedAt: ISO | null`: Stand der Liste. Vorerst `null`, weil das Backend live rechnet.
 
-`value` darf negativ sein (Cent-String mit optionalem `-`). Das UI zeigt es dann rot mit „−“. Ob das
-Nettovermögen den Kredit abzieht, klärt Agent 3 mit Agent 2.
+`value` kann negativ sein (Cent-String mit optionalem `-`): Das Nettovermögen zieht die Kredithai-Restschuld ab
+(Agent 2, EX-GLB-03). Das UI zeigt negative Werte rot mit „−“. Verbindlich ist `docs/api/API-CONTRACT.md` → GET
+`/rankings`.
 
 ### Fehlercodes, die das UI gezielt übersetzt
 
