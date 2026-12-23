@@ -12,6 +12,7 @@ import { buyCost, carryCapacity, sellRevenue, spoiledQuantity, spread, tradeHeat
 import { availability, bust, controlProbability, distance, fuelCost, heatDecay, level, trainCost, travelTicks, xpForLevel, xpHandel, xpSchmuggel } from '../src/model/travel.js';
 import { loadParams, paramsAvailable, REPO_ROOT } from '../src/params.js';
 import { normal, uniform } from '../src/rng.js';
+import { knowledgeDays, knowledgeLevel, knowledgeTradeDay, reputation, trendLabel, trendSnapshotTick } from '../src/model/knowledge.js';
 import { handoverRun, npcEquilibrium, npcRouteFlow } from '../src/model/npc.js';
 import { dailyCap, gamblingRate, loanShark, loanSharkEligible, loanSharkRepay, loanSharkRepayTotal, papersConfiscation, tiers, wash as washTier } from '../src/model/laundering.js';
 
@@ -215,5 +216,35 @@ describe.skipIf(!ready)('Golden Vectors (Agent 2, verify.py)', () => {
     expect(r(spread(p, 10))).toBeCloseTo(e3.spread_L10 as number, 6);
     expect(r(spread(p, 20))).toBeCloseTo(e3.spread_L20 as number, 6);
     expect(r(bonus(p, 'schmuggel_control_reduction', 10))).toBeCloseTo(e3.control_red_L10 as number, 6);
+  });
+
+  it('EX-FAIR-01…03 Marktwissen (F-FAIR-01, 02, 04)', () => {
+    const G2 = G as unknown as Record<string, Record<string, unknown>>;
+    const e1 = G2['EX-FAIR-01']!;
+    for (const c of Object.keys(e1)) expect(reputation(p, c), `EX-FAIR-01.${c}`).toEqual(e1[c]);
+    const e2 = G2['EX-FAIR-02']!;
+    const snaps = ([[100, 36], [107, 36], [108, 36], [20, 36], [100, 6]] as const).map(([t, per]) => trendSnapshotTick(t, per));
+    expect(snaps).toEqual(e2.snapshots);
+    const pStar = equilibriumPrice(p, 'muenchen', 'kokain');
+    expect(r(pStar, 2)).toBeCloseTo(e2.P_star as number, 6);
+    const ratio = 14_000 / pStar;
+    expect(r(ratio)).toBeCloseTo(e2.r as number, 6);
+    expect(trendLabel(p, ratio, 3)).toBe(e2.level3);
+    expect(trendLabel(p, ratio, 5)).toBe(e2.level5);
+    // EX-FAIR-03 mit Spieltag-Index statt Datum (Tag 0 = 01.03.2027)
+    let D = 0;
+    let last: number | null = null;
+    const log: number[][] = [];
+    for (let i = 0; i < 12; i++) [D, last] = knowledgeTradeDay(p, D, last, i, i === 5 ? 5_000 : 20_000);
+    log.push([D, knowledgeLevel(p, D)]);
+    [D, last] = knowledgeTradeDay(p, D, last, last!, 50_000);
+    log.push([D, knowledgeLevel(p, D)]);
+    for (const gap of [14, 15, 20]) {
+      const e = knowledgeDays(p, D, last, last! + gap);
+      log.push([e, knowledgeLevel(p, e)]);
+    }
+    [D, last] = knowledgeTradeDay(p, D, last, last! + 20, 10_000);
+    log.push([D, knowledgeLevel(p, D)]);
+    expect(log).toEqual(G2['EX-FAIR-03']!.log);
   });
 });

@@ -1,6 +1,7 @@
 /**
- * Entscheidungslogik der Bots (MARKET_SIMULATION.md §4). Bots sehen, was die API zeigt:
- * aktuelle Preise und Bestände aller Städte (GET /cities/:slug/market, /market/overview).
+ * Entscheidungslogik der Bots (MARKET_SIMULATION.md §4). Bots sehen, was die API zeigt.
+ * Ohne `fairInfo`: aktuelle Preise und Bestände aller Städte (Stand vor ADR-026).
+ * Mit `fairInfo` (T-802, ADR-026/027): genaue Preise nur vor Ort, Fernpreise geschätzt (World.expectedSell/-Buy).
  */
 import { maxOrder } from '../model/trade.js';
 import { uniform } from '../rng.js';
@@ -14,6 +15,9 @@ export interface Plan {
   expectedRevenue: number;
   /** Erlös zum Abfahrtszeitpunkt ohne Korrektur (Lernbasis) */
   rawRevenue: number;
+  /** T-802: Herkunft der Erlös-Schätzung und Ortskenntnis-Stufe der Zielstadt */
+  estSrc?: string;
+  estLevel?: number;
 }
 
 interface Option {
@@ -27,6 +31,8 @@ interface Option {
   profit: number;
   ticks: number;
   score: number;
+  estSrc?: string;
+  estLevel?: number;
 }
 
 /** Erwartete Wartezeit (Ticks) zwischen Ankunft und nächster Entscheidung. */
@@ -50,32 +56,33 @@ function evalTrade(w: World, pl: Player, from: string, to: string, g: string, bu
   const travel = w.travelCost(pl, from, to);
   const money = budget - travel.cost;
   if (money <= 0) return null;
-  const unit = w.quoteBuy(pl, from, g, 1);
+  const unit = w.expectedBuy(pl, from, g, 1);
   if (unit === null || unit <= 0) return null;
   let qMax = Math.min(Math.floor(capacity / good.volume), maxOrder(w.p, src.S), Math.floor(money / unit));
   if (qMax <= 0) return null;
   // Budget einhalten (Slippage): q verkleinern, bis Kosten ≤ Budget
-  let costMax = w.quoteBuy(pl, from, g, qMax);
+  let costMax = w.expectedBuy(pl, from, g, qMax);
   for (let i = 0; i < 12 && (costMax === null || costMax > money); i++) {
     qMax = Math.floor(qMax * (costMax ? Math.min(0.97, money / costMax) : 0.8));
     if (qMax <= 0) return null;
-    costMax = w.quoteBuy(pl, from, g, qMax);
+    costMax = w.expectedBuy(pl, from, g, qMax);
   }
   if (costMax === null || costMax > money) return null;
   let best: Option | null = null;
   for (const f of quick ? [1] : [1, 0.6, 0.3]) {
     const q = f === 1 ? qMax : Math.max(1, Math.round(qMax * f));
-    const cost = f === 1 ? costMax : w.quoteBuy(pl, from, g, q);
+    const cost = f === 1 ? costMax : w.expectedBuy(pl, from, g, q);
     if (cost === null) continue;
     // Erlös am Ziel heute × gelernter Prognosefaktor (Preise ändern sich während der Fahrt)
-    const revenue = Math.floor(w.quoteSell(pl, to, g, q) * pl.forecastBias);
+    const exp = w.expectedSell(pl, to, g, q);
+    const revenue = Math.floor(exp.value * pl.forecastBias);
     const risk = w.quoteRisk(pl, from, to, { [g]: q });
     // ADR-023: Bei Kontrolle sind Ware und das nicht gewaschene Restbargeld weg (keine Strafe)
     const carried = w.o.adr023 ? Math.max(0, pl.cash - cost - travel.cost) * (w.o.laundering ? 1 - pl.profile.washShare : 1) : 0;
     const expLoss = risk.pTotal * (revenue + (w.o.adr023 ? carried : risk.fine));
     const profit = revenue - cost - travel.cost - pl.profile.riskAversion * expLoss;
     const ticks = travel.ticks + overhead(w, pl);
-    const opt: Option = { kind: 'trade', from, to, good: g, q, cost, revenue, profit, ticks, score: profit / ticks };
+    const opt: Option = { kind: 'trade', from, to, good: g, q, cost, revenue, profit, ticks, score: profit / ticks, estSrc: exp.src, estLevel: exp.level };
     if (!best || opt.score > best.score) best = opt;
   }
   return best;
@@ -157,6 +164,7 @@ export function decide(w: World, pl: Player): void {
     if (!w.market(pl.city, g)) continue;
     const rev = w.sell(pl, g);
     // Lernen: Verhältnis tatsächlicher zu ungekorrigiert erwartetem Erlös (nicht Profil D)
+    if (plan && plan.good === g && plan.expectedRevenue > 0 && pl.city === plan.to) w.logPlan(plan.estSrc ?? 'local', plan.estLevel ?? -1, rev / plan.expectedRevenue);
     if (plan && plan.good === g && plan.rawRevenue > 0 && pl.city === plan.to && pl.profile.id !== 'D') {
       const ratio = Math.min(1.5, Math.max(0.3, rev / plan.rawRevenue));
       pl.forecastBias = 0.8 * pl.forecastBias + 0.2 * ratio;
@@ -220,7 +228,7 @@ export function decide(w: World, pl: Player): void {
     if (!w.buy(pl, choice.good, choice.q)) return;
     pl.marginSum += choice.revenue / Math.max(1, choice.cost) - 1;
     pl.marginN += 1;
-    const plan: Plan = { to: choice.to, good: choice.good, q: choice.q, expectedRevenue: choice.revenue, rawRevenue: Math.round(choice.revenue / pl.forecastBias) };
+    const plan: Plan = { to: choice.to, good: choice.good, q: choice.q, expectedRevenue: choice.revenue, rawRevenue: Math.round(choice.revenue / pl.forecastBias), estSrc: choice.estSrc, estLevel: choice.estLevel };
     if (!w.depart(pl, choice.to, plan)) {
       // Abfahrt scheitert (Bargeld): Ware sofort zurückverkaufen
       w.sell(pl, choice.good);

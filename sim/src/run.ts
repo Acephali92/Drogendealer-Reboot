@@ -117,6 +117,15 @@ export interface SeedResult {
   events: number;
   invariantViolations: string[];
   stateHash: string;
+  /** T-802: realisierter ÷ erwarteter Erlös je Handelsfahrt nach `<Quelle>/<Ortskenntnis-Stufe>` */
+  plan: Record<string, number[]>;
+  /** T-802 (nur mit fairInfo) */
+  fair?: {
+    fidelity: Record<string, { cls: string; hit: number; n: number }>;
+    dayTurnoverCt: number[];
+    /** je Spieler: Profil, höchste Ortskenntnis-Stufe, Städte ab Stufe 1 (Bekannt) */
+    knowledge: Array<{ profile: string; maxLevel: number; known: number }>;
+  };
 }
 
 export function runSeed(p: Params, pr: Proposals, sc: Scenario, seed: string): SeedResult {
@@ -254,6 +263,22 @@ export function runSeed(p: Params, pr: Proposals, sc: Scenario, seed: string): S
     events: w.events,
     invariantViolations: w.invariantViolations,
     stateHash: simpleHash(hashInput),
+    plan: Object.fromEntries(w.planLog),
+    fair: w.fair ? fairResult(w) : undefined,
+  };
+}
+
+function fairResult(w: World): NonNullable<SeedResult['fair']> {
+  const f = w.fair!;
+  f.finish(w.players.flatMap((pl) => (pl.fair ? [pl.fair] : [])));
+  const day = Math.floor(w.t / w.tpd);
+  return {
+    fidelity: Object.fromEntries([...f.fidelity].map(([k, v]) => [k, { ...v }])),
+    dayTurnoverCt: f.dayTurnovers,
+    knowledge: w.players.map((pl) => {
+      const lv = w.cities.map((c) => f.level(pl.fair!, c, day));
+      return { profile: pl.profile.id, maxLevel: Math.max(...lv), known: lv.filter((x) => x >= 1).length };
+    }),
   };
 }
 

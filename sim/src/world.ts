@@ -46,6 +46,7 @@ import {
 import { expectedRate, loanSharkEligible, loanSharkRepay, loanSharkRepayTotal, papersConfiscation, tiers, wash as washTier } from './model/laundering.js';
 import { npcTraderFlows } from './model/npc.js';
 import { type CalendarEvent, calendarEffects, dateOfDay } from './model/calendar.js';
+import { type EstSource, type FairPlayer, FairWorld } from './fairworld.js';
 import type { Params, Proposals } from './params.js';
 import { normal, uniform } from './rng.js';
 
@@ -84,6 +85,13 @@ export interface SimOptions {
   loanAfterConfiscation?: boolean;
   /** [Design] Kredithai zahlt aufs Bankkonto (Weißgeld) statt als Schwarzgeld */
   loanToBank?: boolean;
+  /**
+   * T-802 (a), ADR-026/027: Bots kennen genaue Preise nur vor Ort; Fernpreise aus Ruf, Tendenz und Erinnerung
+   * (fairness.md F-FAIR-01 … 04, sim/src/fairworld.ts). Aus = bitgleich zum Vollwissen.
+   */
+  fairInfo?: boolean;
+  /** T-802: Schwelle knowledge.min_daily_turnover (ct) für Experimente überschreiben */
+  fairMinTurnover?: number;
 }
 
 export interface Market {
@@ -196,6 +204,8 @@ export interface Player {
   lastConfiscationTick: number;
   /** Diagnose B-13: jede Beschlagnahme (reine Messung, beeinflusst den Ablauf nicht) */
   bustLog: BustRecord[];
+  /** T-802: Erinnerung und Ortskenntnis (nur mit fairInfo) */
+  fair?: FairPlayer;
 }
 
 /** Diagnose B-13: eine Kontrolle mit Beschlagnahme (ADR-023). */
@@ -233,6 +243,15 @@ export class World {
   events = 0;
   /** NPC-Händler: bewegte Warenmenge × P_base (ct) */
   npcVolume = 0;
+  /** T-802: Marktwissen (null ohne fairInfo) */
+  readonly fair: FairWorld | null = null;
+  /** T-802: realisierter ÷ erwarteter Erlös je Handelsfahrt, nach Schätzquelle/Ortskenntnis-Stufe (reine Messung) */
+  readonly planLog = new Map<string, number[]>();
+
+  logPlan(src: string, level: number, ratio: number): void {
+    const k = `${src}/${level}`;
+    (this.planLog.get(k) ?? this.planLog.set(k, []).get(k)!).push(ratio);
+  }
 
   constructor(p: Params, pr: Proposals, o: SimOptions) {
     this.p = p;
@@ -271,6 +290,7 @@ export class World {
       this.crisisUntil.set(c, -1);
       this.policePressure.set(c, 0);
     }
+    if (o.fairInfo) this.fair = new FairWorld(p, [...this.markets.values()], (key) => this.price(this.markets.get(key)!), o.fairMinTurnover);
   }
 
   // ---------------------------------------------------------------- Spieler
@@ -318,6 +338,7 @@ export class World {
       lastConfiscationTick: -1e9,
       bustLog: [],
     };
+    if (this.fair) pl.fair = this.fair.newPlayer();
     this.players.push(pl);
     return pl;
   }
@@ -555,6 +576,7 @@ export class World {
       if (m.S / sRef < 0.5) m.dayScarceTicks += 1;
     }
     if (o.npcExt) for (const c of this.cities) this.policePressure.set(c, policePressureDecay(this.pr, this.policePressure.get(c)!));
+    this.fair?.afterMarkets(t);
   }
 
   /** F-NPC-01 (Agent 2, npc.md): NPC-Händlerflüsse, gleichzeitig aus demselben Zustand. */
@@ -598,6 +620,7 @@ export class World {
     lots.push({ q0: q, t0: this.t });
     pl.lots.set(good, lots);
     pl.buyCity.set(good, pl.city);
+    if (pl.fair) this.fair!.onTrade(pl.fair, pl.city, Math.floor(this.t / this.tpd), res.cost);
     this.marketLastTx.set(m.key, this.t);
     pl.xpHandel += xpHandel(this.p, res.cost);
     this.addHeat(pl, pl.city, (H) => tradeHeat(this.p, H, res.cost, good));
@@ -620,6 +643,7 @@ export class World {
       this.routeSellers.get(rk)!.set(pl.id, this.t);
     }
     m.dayVolumeCt += res.revenue;
+    if (pl.fair) this.fair!.onTrade(pl.fair, pl.city, Math.floor(this.t / this.tpd), res.revenue);
     this.book(pl, 'sale', res.revenue);
     pl.cash += res.revenue;
     if (pl.debt > 0) {
@@ -687,6 +711,7 @@ export class World {
       const hit = firstControlSegment(this.o.seed, this.t, id, c.n, c.pSeg);
       if (hit) controlTick = controlTickAt(this.t, T, hit.segment, c.n);
     }
+    if (pl.fair) this.fair!.onDepart(pl.fair, pl.city, this.t, [...this.byCity.get(pl.city)!.values()].map((m) => m.key));
     pl.trip = { id, from: pl.city, to, departTick: this.t, arriveTick: this.t + T, controlTick, vehicle, km: d, hv: c.hv, plan };
     pl.trips += 1;
     return true;
@@ -962,6 +987,24 @@ export class World {
     const m = this.market(city, good);
     if (!m || q <= 0) return 0;
     return sellRevenue(this.p, city, good, this.marketState(m), q, this.levelHandel(pl)).revenue;
+  }
+
+  /**
+   * T-802: Erlös bzw. Kosten, wie der Spieler sie erwartet. Vor Ort genau; mit fairInfo in Fernstädten
+   * skaliert mit P̂ / P (Schätzung aus Ruf, Tendenz, Erinnerung). [Annahme] Die Markttiefe (Slippage) ist bekannt.
+   */
+  expectedSell(pl: Player, city: string, good: string, q: number): { value: number; src: EstSource; level: number } {
+    const v = this.quoteSell(pl, city, good, q);
+    if (!this.fair || !pl.fair || city === pl.city) return { value: v, src: 'local', level: -1 };
+    const est = this.fair.estimate(pl.fair, city, good, this.t, this.tpd);
+    return { value: Math.floor((v * est.P) / this.price(this.market(city, good)!)), src: est.src, level: est.level };
+  }
+
+  expectedBuy(pl: Player, city: string, good: string, q: number): number | null {
+    const v = this.quoteBuy(pl, city, good, q);
+    if (v === null || !this.fair || !pl.fair || city === pl.city) return v;
+    const est = this.fair.estimate(pl.fair, city, good, this.t, this.tpd);
+    return Math.ceil((v * est.P) / this.price(this.market(city, good)!));
   }
 
   quoteBuy(pl: Player, city: string, good: string, q: number): number | null {

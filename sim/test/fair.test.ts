@@ -1,0 +1,46 @@
+/**
+ * T-802 (a): Marktwissen ohne Fernsicht (fairInfo, ADR-026/027, fairness.md).
+ */
+import { describe, expect, it } from 'vitest';
+import { stepRepresentatives } from '../src/fairworld.js';
+import { loadParams, loadProposals, paramsAvailable } from '../src/params.js';
+import { runSeed, type Scenario } from '../src/run.js';
+import { World } from '../src/world.js';
+
+const base = { economyExt: false, npc: true, npcIntensity: 1, safetyNet: false, adr023: true, laundering: true, loanShark: true };
+
+describe('Marktwissen (T-802)', () => {
+  it('Vertreter der Tendenzstufen: Intervallmitte, außen Grenze ∓ halbe innere Breite', () => {
+    const r3 = stepRepresentatives([0.92, 1.08]).map((x) => Math.round(x * 1000) / 1000);
+    expect(r3).toEqual([0.84, 1, 1.16]);
+    const r5 = stepRepresentatives([0.85, 0.95, 1.05, 1.15]).map((x) => Math.round(x * 1000) / 1000);
+    expect(r5).toEqual([0.8, 0.9, 1, 1.1, 1.2]);
+  });
+
+  it.skipIf(!paramsAvailable())('vor Ort genau, in der Ferne geschätzt; Erinnerung bei Abfahrt', () => {
+    const w = new World(loadParams().data, loadProposals().data, { ...base, seed: 'fair', days: 2, fairInfo: true });
+    const pl = w.addPlayer('x', 'B', false, 'berlin');
+    // Nur die Märkte laufen lassen: der Spieler bleibt in Berlin (keine Entscheidung ohne Tick-Aktionen)
+    w.players.length = 0;
+    for (let i = 0; i < 100; i++) w.tick();
+    w.players.push(pl);
+    expect(w.expectedSell(pl, 'berlin', 'kokain', 5).value).toBe(w.quoteSell(pl, 'berlin', 'kokain', 5));
+    const far = w.expectedSell(pl, 'muenchen', 'kokain', 5);
+    expect(far.src).toBe('reputation+trend');
+    expect(far.value).not.toBe(w.quoteSell(pl, 'muenchen', 'kokain', 5));
+    expect(w.depart(pl, 'hamburg', null)).toBe(true);
+    expect(pl.fair!.memory.get('berlin/kokain')?.t).toBe(w.t);
+  });
+
+  it.skipIf(!paramsAvailable())('fairInfo: Lauf ohne Invariantenverletzung, Kennzahlen vorhanden', () => {
+    const sc: Scenario = { id: 'fair', title: 'fair', days: 3, seeds: 1, background: 10, tracked: ['A', 'B', 'E'], options: { ...base, fairInfo: true }, checkpoints: [3] };
+    const r = runSeed(loadParams().data, loadProposals().data, sc, 'fair-1');
+    expect(r.invariantViolations).toEqual([]);
+    expect(Object.keys(r.fair!.fidelity).length).toBeGreaterThan(10);
+    expect(r.fair!.dayTurnoverCt.length).toBeGreaterThan(0);
+    expect(Object.keys(r.plan).some((k) => k !== 'local/-1')).toBe(true);
+    const off = runSeed(loadParams().data, loadProposals().data, { ...sc, options: base }, 'fair-1');
+    expect(off.stateHash).not.toBe(r.stateHash);
+    expect(off.fair).toBeUndefined();
+  });
+});

@@ -240,6 +240,28 @@ export const EXPERIMENTS: Record<string, Experiment> = {
     scenario: { ...sc('t129-cal-365', 'T-129: wie t120-final-365, mit Kalender-Events ab 01.01.2027 (gepaart)', 365, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, calendarStart: '2027-01-01' }), seedPrefix: 't120-final-365' },
     hypothesis: 'Großevents heben Nachfrage und Polizei in der Event-Stadt zeitweise; die Fairness-Ziele (A/B ≤ 10 %, P/P* im Korridor) bleiben erhalten.',
   },
+  // ---------------------------------------------------------------- T-802 (a): Marktwissen ohne Fernsicht (ADR-026/027)
+  // Basis = t120-final (Stand des balance-checks), gepaart über die Seeds t120-final-1 … n; genau eine Änderung je Szenario.
+  't802-full': {
+    scenario: { ...sc('t802-full', 'T-802: wie t120-final mit 24 Seeds, Vollwissen (Vergleichsbasis, = balance-check)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1 }), seedPrefix: 't120-final' },
+    hypothesis: 'Vergleichsbasis für t802-fair (Bots sehen alle Preise wie vor ADR-026).',
+  },
+  't802-fair': {
+    scenario: { ...sc('t802-fair', 'T-802: wie t802-full, Fernpreise nur aus Ruf, Tendenz und Erinnerung (fairInfo, gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true }), seedPrefix: 't120-final' },
+    hypothesis: 'Ohne Fernsicht sinken Marge und Vermögen, vor allem früh; die Fairness-Ziele (A/B ≤ 10 % ohne Schuldenfalle, P/P* im Korridor) bleiben erhalten, weil Ruf und Erinnerung die Grundrouten tragen.',
+  },
+  't802-fair-365': {
+    scenario: { ...sc('t802-fair-365', 'T-802: wie t120-final-365 mit fairInfo (gepaart)', 365, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true }), seedPrefix: 't120-final-365' },
+    hypothesis: 'Langfristig holen die Bots über Erinnerung und Ortskenntnis auf; der Abstand zum Vollwissen schrumpft.',
+  },
+  't802-fair-t50': {
+    scenario: { ...sc('t802-fair-t50', 'T-802: wie t802-fair, knowledge.min_daily_turnover 100 € → 50 € (gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairMinTurnover: 5_000 }), seedPrefix: 't120-final' },
+    hypothesis: 'Die Schwelle trifft normale Handelstage kaum; halbiert ändert sie Ortskenntnis und Vermögen nur wenig.',
+  },
+  't802-fair-t1000': {
+    scenario: { ...sc('t802-fair-t1000', 'T-802: wie t802-fair, knowledge.min_daily_turnover 100 € → 1 000 € (gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairMinTurnover: 100_000 }), seedPrefix: 't120-final' },
+    hypothesis: 'Eine hohe Schwelle bremst vor allem Einsteiger (A, D) beim Aufbau von Ortskenntnis.',
+  },
   // ---------------------------------------------------------------- B-2: Kokain-Dominanz
   // Basis = b11-theta45 (ADR-023-Empfehlung + NPC-Händler k = 1, θ₀ = 0,45); je eine Änderung.
   'b2-coke-cons': {
