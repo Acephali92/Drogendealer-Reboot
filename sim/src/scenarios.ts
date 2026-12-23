@@ -262,6 +262,10 @@ export const EXPERIMENTS: Record<string, Experiment> = {
     scenario: { ...sc('t802-fair-t1000', 'T-802: wie t802-fair, knowledge.min_daily_turnover 100 € → 1 000 € (gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairMinTurnover: 100_000 }), seedPrefix: 't120-final' },
     hypothesis: 'Eine hohe Schwelle bremst vor allem Einsteiger (A, D) beim Aufbau von Ortskenntnis.',
   },
+  't802-fair-vet': {
+    scenario: { ...sc('t802-fair-vet', 'T-802: wie t802-fair, beobachtete Bots A–E starten als Veteranen (Einheimisch überall, Erinnerung an alle Märkte; gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairVeteranTracked: true }), seedPrefix: 't120-final' },
+    hypothesis: 'Erfahrung lohnt sich messbar: Veteranen erreichen bei gleichem Profil ein höheres Vermögen als Neulinge (t802-fair), bleiben aber unter dem Vollwissen (t802-full).',
+  },
   // ---------------------------------------------------------------- B-2: Kokain-Dominanz
   // Basis = b11-theta45 (ADR-023-Empfehlung + NPC-Händler k = 1, θ₀ = 0,45); je eine Änderung.
   'b2-coke-cons': {

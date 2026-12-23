@@ -92,6 +92,8 @@ export interface SimOptions {
   fairInfo?: boolean;
   /** T-802: Schwelle knowledge.min_daily_turnover (ct) für Experimente überschreiben */
   fairMinTurnover?: number;
+  /** T-802: beobachtete Spieler starten als Veteranen (Ortskenntnis „Einheimisch“ überall, Erinnerung an alle Märkte) */
+  fairVeteranTracked?: boolean;
 }
 
 export interface Market {
@@ -338,7 +340,10 @@ export class World {
       lastConfiscationTick: -1e9,
       bustLog: [],
     };
-    if (this.fair) pl.fair = this.fair.newPlayer();
+    if (this.fair) {
+      pl.fair = this.fair.newPlayer();
+      if (tracked && this.o.fairVeteranTracked) this.fair.makeVeteran(pl.fair, this.cities, Math.floor(this.t / this.tpd), this.t, [...this.markets.keys()]);
+    }
     this.players.push(pl);
     return pl;
   }

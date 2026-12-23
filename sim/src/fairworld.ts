@@ -152,6 +152,13 @@ export class FairWorld {
     [k.D, k.L] = knowledgeTradeDay(this.p, k.D, k.L, day, k.turnover, this.minTurnover);
   }
 
+  /** T-802: Veteran – höchste Ortskenntnis in allen Städten und Erinnerung an alle Märkte. */
+  makeVeteran(fp: FairPlayer, cities: readonly string[], day: number, t: number, keys: Iterable<string>): void {
+    const D = fairParams(this.p).knowledge.max_days;
+    for (const c of cities) fp.know.set(c, { D, L: day, day, turnover: 0 });
+    for (const key of keys) fp.memory.set(key, { P: this.priceOf(key), t });
+  }
+
   /** Laufende Tagesumsätze abschließen (Laufende). */
   finish(players: Iterable<FairPlayer>): void {
     for (const fp of players) for (const k of fp.know.values()) if (k.turnover > 0) this.dayTurnovers.push(k.turnover);
