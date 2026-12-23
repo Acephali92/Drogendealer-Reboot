@@ -35,7 +35,7 @@ import {
   firstControlSegment,
   distance,
   fuelCost,
-  heatDecay,
+  heatDecaySegments,
   level,
   trainCost,
   travelTicks,
@@ -354,18 +354,51 @@ export class World {
     this.calendarLog.push({ day, active: eff.active });
   }
 
-  police(city: string): number {
+  /** Polizeistärke ohne Kalender: Basis, mit NPC-4 um den aktuellen Polizeidruck erhöht. */
+  private npcPolice(city: string): number {
     const base = this.p.city[city]!.police;
-    const npc = this.o.npcExt ? Math.min(1, base * (1 + (this.policePressure.get(city) ?? 0))) : base;
+    return this.o.npcExt ? Math.min(1, base * (1 + (this.policePressure.get(city) ?? 0))) : base;
+  }
+
+  police(city: string): number {
+    const npc = this.npcPolice(city);
     const cal = this.calPolice.get(city);
     return cal === undefined ? npc : Math.min(1, npc * cal);
   }
 
+  /** Kalender-Polizeifaktoren je Spieltag (T-133, für vergangene Tage im Heat-Zerfall). */
+  private readonly calPoliceByDay = new Map<number, ReadonlyMap<string, number>>();
 
+  /**
+   * T-133: π_eff am Spieltag `day` = min(1, π_NPC · Kalenderfaktor des Tages) (F-CTY-04).
+   * [Annahme] Der NPC-4-Anteil (Polizeidruck) wird zum Lesezeitpunkt genommen, nicht je Tag nachgehalten.
+   */
+  policeOnDay(city: string, day: number): number {
+    const npc = this.npcPolice(city);
+    if (!this.calendar) return npc;
+    let m = this.calPoliceByDay.get(day);
+    if (!m) {
+      m = calendarEffects(this.calendar, dateOfDay(this.o.calendarStart!, day)).police;
+      this.calPoliceByDay.set(day, m);
+    }
+    const cal = m.get(city);
+    return cal === undefined ? npc : Math.min(1, npc * cal);
+  }
+
+  /** F-CTY-01 mit π_eff je Tag (T-133): Tick k zerfällt mit π des Spieltags ⌊k / tpd⌋, k = t_Heat + 1 … t. */
   heatOf(pl: Player, city: string): number {
     const h = pl.heat.get(city);
     if (!h) return 0;
-    return heatDecay(this.p, h.H, city, this.t - h.t, this.police(city));
+    const tpd = this.tpd;
+    return heatDecaySegments(
+      this.p,
+      h.H,
+      city,
+      h.t,
+      this.t,
+      (k) => (Math.floor(k / tpd) + 1) * tpd,
+      (c, k) => this.policeOnDay(c, Math.floor(k / tpd)),
+    );
   }
 
   addHeat(pl: Player, city: string, f: (H: number) => number): void {

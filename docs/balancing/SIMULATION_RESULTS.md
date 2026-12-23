@@ -1305,3 +1305,25 @@ Statischer Exploit-Faktor = beste Route (Einsteiger, Bahn) in die Event-Stadt w�
 Werte ohne Abzug der Schuldenfalle, 0 Invariantenverletzungen. Die Events verschieben die Kennzahlen nur im Rahmen der Streuung. Das Preisniveau bleibt im Korridor, die Geldmenge steigt um ≈ 2 %. Mit Polizei-Faktoren liegt C etwas niedriger (6,9 % gegenüber 9,7 %): Der Polizei-Aufschlag trifft vor allem die riskanten großen Ladungen.
 
 **Bewertung:** Die Events sind fair und kein planbarer Exploit (statischer Faktor ≤ 1,5). Die demand-Werte aus §9.1 gehen an Agent 2. Offen ist sein Termin für den Kölner Karneval: −47 ist Fastnachtsdienstag, Rosenmontag wäre −48.
+
+### 9.3 Heat-Zerfall mit π_eff je Tag (T-133) [gemessen]
+
+Seit #128 zerfällt Heat stückweise je Tag (F-CTY-01 mit π_eff nach F-CTY-04): Tick k zerfällt mit der Polizeistärke des Tages von k. Die Sim nutzt dafür den Domain-Kern `heatDecaySegments` (ADR-012). Vorher galt das π des Lesezeitpunkts für das ganze Intervall. [Annahme] Der NPC-4-Anteil (Polizeidruck) wird weiter zum Lesezeitpunkt genommen; je Tag wechselt nur der Kalenderfaktor.
+
+| Prüfung (alt = main vor der Umstellung, neu = mit T-133) | Ergebnis |
+|---|---|
+| balance-check `t120-final` (90 × 24, ohne Kalender) | Zustands-Hashes 24/24 gleich, bestanden; Schuldenfalle unverändert A 7,7 %, B 5,6 % |
+| Kurzläufe `t120-final`, `t129-cal` mit npcExt und Start 01.01./15.09. (je 3 Seeds × 20 Tage) | Hashes 9/9 gleich |
+| Anteil abweichender Heat-Abfragen in `t129-cal` (3 Seeds × 120 Tage) | 1,1 %, im Mittel 0,016 Heat-Punkte |
+| `t129-cal-365` (365 × 24, mit Kalender) | Hashes 20/24 gleich, 0 Invariantenverletzungen |
+
+`t129-cal-365`, alle Spieler, unter Startkapital am Laufende (roh / ohne Schuldenfalle / Schuldenfalle) und Median-Vermögen:
+
+| Profil | alt | neu | Median-Vermögen alt → neu |
+|---|---|---|---|
+| A | 9,9 / 2,1 / 8,0 % | 9,9 / 2,1 / 8,0 % | 43.771 → 44.705 € |
+| B | 5,1 / 0,5 / 4,6 % | 5,1 / 0,5 / 4,6 % | 498.041 → 489.078 € |
+| C | 6,9 / 0 / 6,9 % | 6,9 / 0 / 6,9 % | 629.400 → 617.956 € |
+| E | 1,4 / 0 / 1,4 % | 1,4 / 0 / 1,4 % | 1.611.008 → 1.604.486 € |
+
+P/P* bleibt 0,99–1,039, die Geldmenge am Ende sinkt im Median von 11,29 auf 11,05 Mio. €, Beschlagnahmen steigen um 0,9 %. Ohne Kalender ist die Umstellung bitgleich ([Regel]: gleiche π benachbarter Tage werden zusammengefasst, also (1 − δ)^n in einem Schritt). Mit Kalender ändern sich nur einzelne Kontrollausgänge; die Fairness-Kennzahlen bleiben gleich.

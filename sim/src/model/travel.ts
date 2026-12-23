@@ -1,21 +1,36 @@
 /**
  * Städte, Reisen, Kontrollen (cities.md F-CTY-01…03, travel.md F-TRV-01…06), Progression (F-PRF-01/02).
  * F-TRV-01…05 kommen aus backend/src/domain/travel.ts (T-202), F-TRV-06 und F-PRF aus laundering.ts /
- * professions.ts (T-121); dieses Modul ist dafür nur Adapter (ADR-012). Eigen bleiben F-CTY-01/03
- * (Heat-Abbau, Verfügbarkeitsstufe) und die Distanz mit Cache inkl. Weltraum.
+ * professions.ts (T-121), F-CTY-01 (Heat-Abbau, auch mit π_eff je Tag) seit T-133; dieses Modul ist dafür
+ * nur Adapter (ADR-012). Eigen bleiben F-CTY-03 (Verfügbarkeitsstufe) und die Distanz mit Cache inkl. Weltraum.
  */
 import * as L from '../../../backend/src/domain/laundering.js';
 import * as TRV from '../../../backend/src/domain/travel.js';
 import * as PRF from '../../../backend/src/domain/professions.js';
 import type { GameParameters } from '../../../backend/src/domain/parameters/schema.js';
 import { domainParams, type Params } from '../params.js';
-import { ceilCt, gp, loc } from './economy.js';
+import { ceilCt, gp } from './economy.js';
 
-/** F-CTY-01: H_{t+n} = H_t · (1 − δ_0 · (1 − d · Polizei))^n. */
+/** F-CTY-01: H_{t+n} = H_t · (1 − δ_0 · (1 − d · Polizei))^n (Domain, T-133). */
 export function heatDecay(p: Params, H: number, cid: string, ticks = 1, policeOverride?: number): number {
-  const police = policeOverride ?? loc(p, cid).c.police;
-  const delta = p.heat.decay_base * (1 - p.heat.police_decay_damping * police);
-  return H * (1 - delta) ** ticks;
+  return TRV.heatDecay(gp(p), H, cid, ticks, policeOverride);
+}
+
+/**
+ * F-CTY-01 mit π_eff je Tag (F-CTY-04, T-133, Domain): Heat nach Tick `fromTick`, Zerfall über die Ticks
+ * fromTick + 1 … toTick; Tick k mit `policeOn(cid, k)`. Gleiche π benachbarter Tage werden zusammengefasst
+ * (bei konstantem π bitgleich zu `heatDecay(…, toTick − fromTick, π)`).
+ */
+export function heatDecaySegments(
+  p: Params,
+  H: number,
+  cid: string,
+  fromTick: number,
+  toTick: number,
+  nextDayStart: (tick: number) => number,
+  policeOn: (cid: string, tick: number) => number,
+): number {
+  return TRV.heatDecaySegments(gp(p), H, cid, fromTick, toTick, nextDayStart, policeOn);
 }
 
 /** F-CTY-02: Fahndungsdruck Π = Polizei · (1 + H/100) (Domain). */
