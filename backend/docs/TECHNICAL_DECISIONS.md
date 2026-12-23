@@ -479,6 +479,8 @@
 
 ## TD-034 – Rangliste nach Nettovermögen (F-GLB-03), live berechnet (T-304)
 
+> **Ergänzt durch TD-035:** Seit T-804 wird jede Rangliste höchstens einmal je Takt berechnet; `updatedAt` ist der Beginn des Takts statt `null`.
+
 - **Kontext:** `type=wealth` sortierte bisher nach `cash + bank` (Platzhalter). F-GLB-03 legt das Nettovermögen fest, mit derselben Definition für Anfängerschutz, Vermögensband, Weltraum und Rangliste. Seit #122 (Agent 2) wird die offene Kredithai-Restschuld abgezogen, NW kann also negativ sein. Das Frontend (Agent 4, #121/#123) zeigt negative Werte rot und erwartet `me` und `updatedAt`.
 - **Entscheidung:**
   - Domain `src/domain/networth.ts`, 1:1 aus verify.py `networth`:
@@ -496,3 +498,41 @@
 - **Konsequenzen:**
   - Die Rangliste ändert sich bei verderbender Ware auch ohne eigene Aktion.
   - Neue Sachwerte (Raumschiffe, Betriebe) müssen in `assetValue` und in der Abfrage ergänzt werden.
+
+## TD-035 – Ratenbegrenzung, Antworten je Takt und ETag (T-804, ADR-026 Punkte 2 und 3)
+
+- **Kontext:** ADR-026 verlangt drei Dinge.
+  - Ratenbegrenzung je Konto und je IP mit gleitendem Fenster, je Aktionsart. Der Speicher liegt hinter einer Schnittstelle und vorerst im Arbeitsspeicher.
+  - Antworten höchstens im Stand des Takts.
+  - Listen nur seitenweise.
+  - Bisher gab es Grenzen nur für Anmeldung und Konto (`@fastify/rate-limit`, feste Fenster). Die wealth-Rangliste wurde seit T-304 bei jeder Anfrage live in O(N) berechnet.
+- **Entscheidung** (Plan von Agent 1 freigegeben, Auflagen eingearbeitet):
+  - **Speicher** `src/lib/rate-limit/store.ts`: Schnittstelle `RateLimitStore.hit(key, limit, windowMs, now)`.
+    - `MemoryRateLimitStore` ist ein Zeitstempel-Log je Schlüssel mit höchstens `limit` Einträgen. Es zählen nur zugelassene Anfragen; wer weiter anfragt, verlängert seine Sperre also nicht.
+    - **Speicher begrenzt** (Auflage 1): höchstens `RATE_LIMIT_MAX_KEYS` Schlüssel. Jeder Zugriff schiebt seinen Schlüssel nach hinten, über der Grenze fällt der am längsten ungenutzte weg.
+    - Redis ersetzt später nur die Implementierung.
+  - **IP-Schlüssel** (Auflage 2): IPv4 bleibt, wie es ist; `::ffff:a.b.c.d` wird zu IPv4; IPv6 zählt **je /64**, weil ein Anschluss meist einen ganzen /64-Block bekommt.
+  - **Plugin** `src/plugins/rate-limit.ts`:
+    - Die IP-Prüfung läuft in `onRequest`, also vor der Token-Prüfung, damit auch Anfragen ohne gültiges Token zählen.
+    - Die Konto-Prüfung läuft in `preHandler` mit `request.user.pid`.
+    - Die Aktionsart kommt aus der Routen-Konfiguration `rateClass`: `auth`, `account`, `trade`, `travel`, `finance`, `lists`, `read` (Standard) oder `none` (Health).
+    - Reine Abfragen zählen mit (Scraping); für die Verhaltenssignale T-805 zählen sie nicht (Agent 1).
+  - **429-Format:** Header `Retry-After` in ganzen Sekunden, Body mit `details { action, scope, retryAfterSeconds }`. **Keine `RateLimit-*`-Header** (Agent 1): Ein Bot soll sein Restbudget nicht ablesen können.
+  - **Konfiguration:** `RATE_LIMIT=on|off` (in Produktion ist `off` verboten) und `RATE_LIMIT_<ART>_ACCOUNT` / `_IP` im Format `<Anzahl>/<Fenster>`.
+    - Im Code stehen nur **Entwicklungswerte**: trade 60, travel 30, finance 20, lists 60, read 240 je Minute und Konto, IP jeweils ×5; auth je IP `AUTH_RATE_LIMIT_MAX`, account `ACCOUNT_RATE_LIMIT_MAX`.
+    - Produktion setzt eigene, nicht veröffentlichte Werte (ADR-026 Punkt 7, T-602). Hinter Caddy ist `TRUST_PROXY=true` Pflicht.
+  - **Antworten je Takt** `src/lib/tick-cache.ts`:
+    - je Schlüssel nur der neueste Takt, also wenige Einträge;
+    - gleichzeitige Anfragen teilen sich eine Berechnung; Fehler werden nicht gemerkt.
+    - Ranglisten (die ganze sortierte Liste je Typ), Online-Liste und Clan-Liste werden je Takt berechnet und daraus seitenweise ausgeliefert. `me` stammt aus derselben Liste (Agent 1), `updatedAt` ist der Beginn des Takts.
+    - Bei einer Kontolöschung wird der Cache sofort geleert, damit der alte Name nicht bis zum nächsten Takt sichtbar bleibt (ADR-017).
+  - **ETag** `src/plugins/etag.ts`:
+    - schwacher Tag über den serialisierten Body; `If-None-Match` → 304 ohne Body; `Cache-Control: private, no-cache`.
+    - Gilt für Ranglisten, Online, Clans, Ticker, Kalender und Markt einer Stadt.
+    - Der Body-Hash deckt auch den Markt ab, der sich durch Handel ändert, ohne eigene Versionsabfrage.
+  - **Seitengrenzen:** `/players/online` hat jetzt `limit`/`offset` (Standard 100 wie bisher, höchstens 100). Alle anderen Listen nutzen schon `paginationSchema` mit `MAX_PAGE_SIZE` 100.
+- **Konsequenzen:**
+  - Ranglisten sind bis zu einem Takt alt. Wer in diesem Takt neu dazukommt, hat bis zum nächsten Takt `me: null`.
+  - Die Grenzen bremsen Server-Last und Scraping, aber kaum Bots mit menschlichem Tempo (Messung A5). Dafür sind die Verhaltenssignale von T-805 da.
+  - Mehrere Serverprozesse brauchen einen gemeinsamen Speicher (Redis) für Grenzen und Takt-Cache.
+  - Ein neuer Endpunkt bekommt ohne Angabe die Aktionsart `read`. Schreibende Spielzüge brauchen eine passende `rateClass`.
