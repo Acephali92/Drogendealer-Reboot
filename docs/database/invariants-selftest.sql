@@ -7,7 +7,7 @@
 --
 -- Baut in EINER Transaktion ein Szenario über die echten Trigger und Defaults des Schemas auf:
 -- Startkapital, Kauf und Verkauf, Markt-Tick, Wäsche, Kredithai, Polizeikontrolle, Clan-Einzahlung,
--- Kontolöschung. Danach müssen alle Prüfungen leer sein. Anschließend wird jede Prüfgruppe einzeln
+-- Heat, Kontolöschung. Danach müssen alle Prüfungen leer sein. Anschließend wird jede Prüfgruppe einzeln
 -- an den Triggern vorbei verletzt (session_replication_role = replica) und muss genau anschlagen.
 -- Am Ende ROLLBACK: die Datenbank bleibt leer.
 -- pg_temp.book() bildet bookMoney() nach (backend/src/modules/money/ledger.ts).
@@ -142,6 +142,9 @@ SELECT pg_temp.book('p_b','CASH',-50000,'CLAN_DEPOSIT');
 UPDATE "Clan" SET "treasuryCash" = 50000 WHERE "id"='cl1';
 INSERT INTO "ClanTreasuryTransaction" ("id","clanId","playerId","account","amount","balanceAfter","reason") VALUES ('ct1','cl1','p_b','CASH',50000,50000,'DEPOSIT');
 
+-- ── Heat (T-133): Bert hat in Tick 1 Heat in Berlin bekommen ──────────────────
+INSERT INTO "PlayerCityHeat" ("playerId","cityId","heat","heatTick","updatedAt") VALUES ('p_b','c_ber',12.5,1,now());
+
 -- ── Spielzug-Protokoll ────────────────────────────────────────────────────────
 INSERT INTO "CommandLog" ("id","playerId","idempotencyKey","command","requestHash","statusCode","response","tick")
   VALUES ('cmd1','p_a','k-1','POST /trade','h',201,'{}',1);
@@ -203,7 +206,12 @@ SELECT pg_temp.expect($$INSERT INTO "MoneyTransaction" ("id","playerId","account
                       'M-1 money_projection,X-07 loot_creates_money');
 SELECT pg_temp.expect($$INSERT INTO "WorldTick" ("tick","parameterSetHash") VALUES (3,'sha-self')$$, 'J-2 world_tick_gap,J-2 world_tick_unfinished');
 SELECT pg_temp.expect($$UPDATE "CommandLog" SET "tick" = 7$$, 'J-2 command_tick');
-SELECT pg_temp.expect($$INSERT INTO "PlayerCityHeat" ("playerId","cityId","heat","updatedAt") VALUES ('p_a','c_ber',1,now())$$, 'L-1 deleted_player');
+SELECT pg_temp.expect($$INSERT INTO "PlayerCityHeat" ("playerId","cityId","heat","heatTick","updatedAt") VALUES ('p_a','c_ber',1,1,now())$$, 'L-1 deleted_player');
+SELECT pg_temp.expect($$UPDATE "PlayerCityHeat" SET "heatTick" = 99 WHERE "playerId"='p_b'$$, 'H-1 heat_tick_future');
+-- Der CHECK gilt auch mit session_replication_role = replica; für die Gegenprobe wird er im Rahmen der
+-- zurückgerollten Untertransaktion entfernt.
+SELECT pg_temp.expect($$ALTER TABLE "PlayerCityHeat" DROP CONSTRAINT "PlayerCityHeat_heat_nonnegative";
+                        UPDATE "PlayerCityHeat" SET "heat" = -1 WHERE "playerId"='p_b'$$, 'H-2 heat_negative');
 
 SET LOCAL session_replication_role = origin;
 SELECT pg_temp.ok(pg_temp.violations() = '', 'all counter-checks rolled back, data consistent again');
