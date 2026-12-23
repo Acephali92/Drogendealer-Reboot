@@ -21,6 +21,8 @@ const accountRoutes: FastifyPluginAsync = async (app) => {
   app.delete('/me', { config: rateLimit }, async (request, reply) => {
     const { password } = deleteAccountSchema.parse(request.body);
     await deleteAccount(app.prisma, request.user.sub, password);
+    // Cached lists (rankings, online, clans) must not show the old name until the next tick (ADR-017).
+    app.tickCache.clear();
     return reply.status(204).send();
   });
 };

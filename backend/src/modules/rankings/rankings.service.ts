@@ -1,8 +1,9 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
-import type { GameParameters } from '../../domain/index.js';
+import { tickStartMs, type GameParameters } from '../../domain/index.js';
 import type { Pagination } from '../../lib/pagination.js';
+import type { TickCache } from '../../lib/tick-cache.js';
 import { rankedPlayersWithNetWorth } from '../player/networth.js';
-import { currentTick } from '../world/world-clock.js';
+import { currentTick, type WorldRuntime } from '../world/world-clock.js';
 
 export const RANKING_TYPES = ['wealth', 'reputation', 'level', 'clans'] as const;
 export type RankingType = (typeof RANKING_TYPES)[number];
@@ -13,7 +14,7 @@ const PLAYER_RANKING_VALUE: Record<'reputation' | 'level', Prisma.Sql> = {
   level: Prisma.sql`p."level"::bigint`,
 };
 
-interface PlayerRankRow {
+interface PlayerRank {
   id: string;
   name: string;
   level: number;
@@ -21,7 +22,7 @@ interface PlayerRankRow {
   value: bigint;
 }
 
-interface ClanRankRow {
+interface ClanRank {
   id: string;
   name: string;
   tag: string;
@@ -29,66 +30,28 @@ interface ClanRankRow {
   value: bigint;
 }
 
-interface MeRow {
-  rank: bigint;
-  value: bigint;
+/** Value ↓, name ↑, id ↑ (codepoint order, like the SQL lists' tie-break on equal values). */
+function byValueNameId(a: PlayerRank, b: PlayerRank): number {
+  if (a.value !== b.value) return a.value > b.value ? -1 : 1;
+  if (a.name !== b.name) return a.name < b.name ? -1 : 1;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
-const meView = (row: MeRow | undefined) =>
-  row ? { rank: Number(row.rank), value: row.value.toString() } : null;
-
-/**
- * Leaderboards (T-304, TD-034). `value` is always a string (it can exceed JS number precision, and the
- * net worth can be negative). Ties: value descending, then name ascending, then id – stable across pages.
- * - wealth: net worth F-GLB-03 (cash + bank + asset values + goods at base price + clan treasury share −
- *   open loan-shark debt), computed live at the current tick
- * - level: level, tie-break experience
- * - clans: PLACEHOLDER definition = clan treasury (cash + bank) + summed cash + bank of all members
- * `me` is the requesting player's place (with `type=clans` the own clan's), or null if not ranked.
- * `updatedAt` is null: the lists are computed live, not cached.
- * Deleted players (ADR-017) and dissolved clans are not ranked.
- */
-export async function getRanking(
+/** The whole ordered list of one ranking type at the current state (cached per tick by the caller). */
+async function fullRanking(
   prisma: PrismaClient,
   params: GameParameters,
   type: RankingType,
-  page: Pagination,
-  playerId: string,
-) {
-  const head = { type, limit: page.limit, offset: page.offset, updatedAt: null };
-
+  tick: number,
+): Promise<PlayerRank[] | ClanRank[]> {
   if (type === 'wealth') {
-    const players = await rankedPlayersWithNetWorth(prisma, params, await currentTick(prisma));
-    players.sort((a, b) =>
-      a.netWorth !== b.netWorth
-        ? a.netWorth > b.netWorth
-          ? -1
-          : 1
-        : a.name !== b.name
-          ? a.name < b.name
-            ? -1
-            : 1
-          : a.id < b.id
-            ? -1
-            : a.id > b.id
-              ? 1
-              : 0,
-    );
-    const mine = players.findIndex((p) => p.id === playerId);
-    return {
-      ...head,
-      total: players.length,
-      me: mine < 0 ? null : { rank: mine + 1, value: players[mine]!.netWorth.toString() },
-      entries: players.slice(page.offset, page.offset + page.limit).map((p, i) => ({
-        rank: page.offset + i + 1,
-        player: { id: p.id, name: p.name, level: p.level, clanTag: p.clanTag },
-        value: p.netWorth.toString(),
-      })),
-    };
+    const players = await rankedPlayersWithNetWorth(prisma, params, tick);
+    return players
+      .map((p) => ({ id: p.id, name: p.name, level: p.level, clanTag: p.clanTag, value: p.netWorth }))
+      .sort(byValueNameId);
   }
-
   if (type === 'clans') {
-    const ranked = Prisma.sql`
+    return prisma.$queryRaw<ClanRank[]>`
       SELECT c."id", c."name", c."tag",
              COUNT(m."id") AS "memberCount",
              (c."treasuryCash" + c."treasuryBank" + COALESCE(SUM(p."cash" + p."bank"), 0))::bigint AS "value"
@@ -96,26 +59,61 @@ export async function getRanking(
       LEFT JOIN "ClanMember" m ON m."clanId" = c."id"
       LEFT JOIN "Player" p ON p."id" = m."playerId"
       WHERE c."dissolvedAt" IS NULL
-      GROUP BY c."id"`;
-    const [rows, total, me] = await Promise.all([
-      prisma.$queryRaw<ClanRankRow[]>`
-        ${ranked}
-        ORDER BY "value" DESC, c."name" ASC, c."id" ASC
-        LIMIT ${page.limit} OFFSET ${page.offset}`,
-      prisma.clan.count({ where: { dissolvedAt: null } }),
-      prisma.$queryRaw<MeRow[]>`
-        SELECT r."rank", r."value" FROM (
-          SELECT x."id", x."value",
-                 ROW_NUMBER() OVER (ORDER BY x."value" DESC, x."name" ASC, x."id" ASC) AS "rank"
-          FROM (${ranked}) x
-        ) r
-        JOIN "ClanMember" own ON own."clanId" = r."id" AND own."playerId" = ${playerId}`,
-    ]);
+      GROUP BY c."id"
+      ORDER BY "value" DESC, c."name" ASC, c."id" ASC`;
+  }
+  const value = PLAYER_RANKING_VALUE[type];
+  const tieBreak = type === 'level' ? Prisma.sql`p."experience" DESC,` : Prisma.empty;
+  return prisma.$queryRaw<PlayerRank[]>`
+    SELECT p."id", p."name", p."level", c."tag" AS "clanTag", ${value} AS "value"
+    FROM "Player" p
+    LEFT JOIN "ClanMember" m ON m."playerId" = p."id"
+    LEFT JOIN "Clan" c ON c."id" = m."clanId"
+    WHERE p."status" <> 'DELETED'
+    ORDER BY ${value} DESC, ${tieBreak} p."name" ASC, p."id" ASC`;
+}
+
+/**
+ * Leaderboards (T-304, TD-034; cached per tick since T-804, TD-035). `value` is always a string (it can
+ * exceed JS number precision, and the net worth can be negative). Ties: value descending, then name
+ * ascending, then id – stable across pages.
+ * - wealth: net worth F-GLB-03 (cash + bank + asset values + goods at base price + clan treasury share −
+ *   open loan-shark debt)
+ * - level: level, tie-break experience
+ * - clans: PLACEHOLDER definition = clan treasury (cash + bank) + summed cash + bank of all members
+ * Each list is computed at most once per tick (ADR-026 point 2) and can be up to one tick old;
+ * `updatedAt` is the start of that tick. `me` is the requesting player's place in the same list (with
+ * `type=clans` the own clan's), or null if not listed (yet).
+ * Deleted players (ADR-017) and dissolved clans are not ranked.
+ */
+export async function getRanking(
+  prisma: PrismaClient,
+  params: GameParameters,
+  world: WorldRuntime,
+  cache: TickCache,
+  type: RankingType,
+  page: Pagination,
+  playerId: string,
+) {
+  const tick = await currentTick(prisma);
+  const list = await cache.get(`rankings:${type}`, tick, () => fullRanking(prisma, params, type, tick));
+  const head = {
+    type,
+    total: list.length,
+    limit: page.limit,
+    offset: page.offset,
+    updatedAt: new Date(tickStartMs(world.clock, tick)).toISOString(),
+  };
+  const slice = list.slice(page.offset, page.offset + page.limit);
+
+  if (type === 'clans') {
+    const clans = list as ClanRank[];
+    const own = await prisma.clanMember.findUnique({ where: { playerId }, select: { clanId: true } });
+    const mine = own ? clans.findIndex((c) => c.id === own.clanId) : -1;
     return {
       ...head,
-      total,
-      me: meView(me[0]),
-      entries: rows.map((r, i) => ({
+      me: mine < 0 ? null : { rank: mine + 1, value: clans[mine]!.value.toString() },
+      entries: (slice as ClanRank[]).map((r, i) => ({
         rank: page.offset + i + 1,
         clan: { id: r.id, name: r.name, tag: r.tag, memberCount: Number(r.memberCount) },
         value: r.value.toString(),
@@ -123,32 +121,12 @@ export async function getRanking(
     };
   }
 
-  const value = PLAYER_RANKING_VALUE[type];
-  const tieBreak = type === 'level' ? Prisma.sql`p."experience" DESC,` : Prisma.empty;
-  const order = Prisma.sql`ORDER BY ${value} DESC, ${tieBreak} p."name" ASC, p."id" ASC`;
-  const [rows, total, me] = await Promise.all([
-    prisma.$queryRaw<PlayerRankRow[]>`
-      SELECT p."id", p."name", p."level", c."tag" AS "clanTag", ${value} AS "value"
-      FROM "Player" p
-      LEFT JOIN "ClanMember" m ON m."playerId" = p."id"
-      LEFT JOIN "Clan" c ON c."id" = m."clanId"
-      WHERE p."status" <> 'DELETED'
-      ${order}
-      LIMIT ${page.limit} OFFSET ${page.offset}`,
-    prisma.player.count({ where: { status: { not: 'DELETED' } } }),
-    prisma.$queryRaw<MeRow[]>`
-      SELECT r."rank", r."value" FROM (
-        SELECT p."id", ${value} AS "value", ROW_NUMBER() OVER (${order}) AS "rank"
-        FROM "Player" p
-        WHERE p."status" <> 'DELETED'
-      ) r
-      WHERE r."id" = ${playerId}`,
-  ]);
+  const players = list as PlayerRank[];
+  const mine = players.findIndex((p) => p.id === playerId);
   return {
     ...head,
-    total,
-    me: meView(me[0]),
-    entries: rows.map((r, i) => ({
+    me: mine < 0 ? null : { rank: mine + 1, value: players[mine]!.value.toString() },
+    entries: (slice as PlayerRank[]).map((r, i) => ({
       rank: page.offset + i + 1,
       player: { id: r.id, name: r.name, level: r.level, clanTag: r.clanTag },
       value: r.value.toString(),

@@ -5,7 +5,14 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { assetValue, loanSharkRepayTotal, netWorth, spoiledQuantity } from '../src/domain/index.js';
+import {
+  assetValue,
+  loanSharkRepayTotal,
+  netWorth,
+  spoiledQuantity,
+  tickStartMs,
+} from '../src/domain/index.js';
+import { currentTick } from '../src/modules/world/world-clock.js';
 import { createTestApp, truncateAll } from './helpers.js';
 import {
   addLot,
@@ -30,6 +37,10 @@ afterAll(async () => {
 beforeEach(async () => {
   await truncateAll(app);
 });
+
+/** Start of the current tick as ISO: the `updatedAt` of lists cached per tick (T-804). */
+const tickStartIso = async () =>
+  new Date(tickStartMs(app.world.clock, await currentTick(app.prisma))).toISOString();
 
 const rankings = async (token: string, query: string) => {
   const res = await app.inject({ method: 'GET', url: `/api/v1/rankings?${query}`, headers: auth(token) });
@@ -96,7 +107,7 @@ describe('net-worth ranking (F-GLB-03, T-304)', () => {
     expect(nwC).toBeGreaterThan(nwB);
 
     const body = await rankings(b.token, 'type=wealth');
-    expect(body).toMatchObject({ type: 'wealth', total: 3, updatedAt: null });
+    expect(body).toMatchObject({ type: 'wealth', total: 3, updatedAt: await tickStartIso() });
     expect(
       body.entries.map((e: { player: { name: string }; value: string }) => [e.player.name, e.value]),
     ).toEqual([
@@ -137,7 +148,7 @@ describe('net-worth ranking (F-GLB-03, T-304)', () => {
     expect((await rankings(low.token, 'type=level')).me).toEqual({ rank: 2, value: '1' });
     expect((await rankings(top.token, 'type=reputation')).me).toEqual({ rank: 1, value: '50' });
     const clans = await rankings(top.token, 'type=clans');
-    expect(clans).toMatchObject({ total: 2, updatedAt: null });
+    expect(clans).toMatchObject({ total: 2, updatedAt: await tickStartIso() });
     expect(clans.me).toEqual({ rank: 1, value: clans.entries[0].value });
     expect((await rankings(low.token, 'type=clans')).me).toBeNull();
   });

@@ -4,6 +4,8 @@ import helmet from '@fastify/helmet';
 import { corsOrigins, type Env } from './config/env.js';
 import prismaPlugin from './plugins/prisma.js';
 import rateLimitPlugin from './plugins/rate-limit.js';
+import etagPlugin from './plugins/etag.js';
+import { TickCache } from './lib/tick-cache.js';
 import { MemoryRateLimitStore } from './lib/rate-limit/store.js';
 import { loadGameParameterFile, type LoadedGameParameters } from './config/parameters.js';
 import { syncCatalog } from './modules/catalog/catalog.js';
@@ -48,6 +50,8 @@ declare module 'fastify' {
     world: WorldRuntime;
     /** Real-world datasets, information only, never used by game rules (ADR-025, T-128). */
     realWorld: RealWorldData;
+    /** Lists computed at most once per tick (T-804, TD-035); cleared on account deletion. */
+    tickCache: TickCache;
   }
 }
 
@@ -105,6 +109,8 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
     rules: env.rateLimits,
     store: new MemoryRateLimitStore(env.RATE_LIMIT_MAX_KEYS),
   });
+  // ETag / 304 for routes with config.etag (T-804).
+  await app.register(etagPlugin);
   await app.register(prismaPlugin, { databaseUrl: env.DATABASE_URL });
   // Catalog keys (goods, locations, vehicle/equipment types) must match parameters.toml (data model v2).
   // World clock and seed must match the stored world (ADR-016); missing markets are created (T-104).
@@ -119,6 +125,8 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
       seed: env.GAME_SEED,
     });
     app.decorate('world', world);
+    // Lists computed at most once per tick (T-804, ADR-026 point 2).
+    app.decorate('tickCache', new TickCache());
     const created = await initMarkets(app.prisma, gameParams);
     if (created > 0) app.log.info({ created }, 'Markets created');
   } catch (err) {

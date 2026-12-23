@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { netWorth } from '../src/domain/index.js';
+import { netWorth, tickStartMs } from '../src/domain/index.js';
+import { currentTick } from '../src/modules/world/world-clock.js';
 import { bookMoney } from '../src/modules/money/ledger.js';
 import { createTestApp, truncateAll } from './helpers.js';
 import { auth, createClan, createUser, inJournal, setMoney } from './fixtures.js';
@@ -73,6 +74,8 @@ describe('player profile & presence', () => {
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({
       count: 1,
+      limit: 100,
+      offset: 0,
       players: [{ id: a.playerId, name: 'alice', level: 1, clanTag: 'ABC' }],
     });
   });
@@ -170,6 +173,10 @@ describe('clans', () => {
   });
 });
 
+/** Start of the current tick as ISO: the `updatedAt` of lists cached per tick (T-804). */
+const tickStartIso = async () =>
+  new Date(tickStartMs(app.world.clock, await currentTick(app.prisma))).toISOString();
+
 describe('rankings', () => {
   async function seedPlayers() {
     const rich = await createUser(app, 'rich');
@@ -202,7 +209,7 @@ describe('rankings', () => {
   ])('ranks players by %s', async (type, leader, value) => {
     const { token } = await seedPlayers();
     const body = (await request('GET', `/rankings?type=${type}`, token)).json();
-    expect(body).toMatchObject({ type, total: 3, offset: 0, updatedAt: null });
+    expect(body).toMatchObject({ type, total: 3, offset: 0, updatedAt: await tickStartIso() });
     expect(body.entries[0]).toMatchObject({ rank: 1, player: { name: leader }, value: value() });
     expect(body.entries.map((e: { rank: number }) => e.rank)).toEqual([1, 2, 3]);
   });
