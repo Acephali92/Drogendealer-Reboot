@@ -1079,6 +1079,22 @@ def ex_eco_06():
     return {"x1": r(x1, 6), "N": r(math.exp(x1), 6)}
 
 
+def route_run(a: str, b: str, g: str, v: str) -> dict:
+    """Eine Fahrt im Gleichgewicht: Menge q wie INV-05, Einkauf, Verkauf, Treibstoff, Gewinn (ct)."""
+    q = min(carry_capacity(v) // GOODS[g]["volume"], max_order(target_stock(a, g)) // 2)
+    cost, _ = buy_cost(a, g, target_stock(a, g), q)
+    rev, _ = sell_revenue(b, g, target_stock(b, g), q)
+    fuel = fuel_cost(distance(a, b), v, a)
+    return {"q": q, "cost": cost, "rev": rev, "fuel": fuel, "profit": rev - cost - fuel}
+
+
+def ex_eco_07():
+    crack = route_run("frankfurt", "paris", "crack", "transporter")
+    coke = route_run("rotterdam", "muenchen", "kokain", "transporter")
+    return {"P_frankfurt": r(equilibrium_price("frankfurt", "crack"), 2), "P_paris": r(equilibrium_price("paris", "crack"), 2),
+            "crack": crack, "kokain_profit": coke["profit"], "ratio": r(crack["profit"] / coke["profit"])}
+
+
 def ex_trd_01():
     c, g = "rotterdam", "kokain"
     cost, S1 = buy_cost(c, g, target_stock(c, g), 200)
@@ -1513,6 +1529,7 @@ EXAMPLES = {
     "EX-GLB-01": ex_glb_01, "EX-GLB-02": ex_glb_02, "EX-GLB-03": ex_glb_03,
     "EX-ECO-01": ex_eco_01, "EX-ECO-02": ex_eco_02, "EX-ECO-03": ex_eco_03,
     "EX-ECO-04": ex_eco_04, "EX-ECO-05": ex_eco_05, "EX-ECO-06": ex_eco_06,
+    "EX-ECO-07": ex_eco_07,
     "EX-TRD-01": ex_trd_01, "EX-TRD-02": ex_trd_02, "EX-TRD-03": ex_trd_03,
     "EX-TRD-04": ex_trd_04, "EX-TRD-05": ex_trd_05, "EX-TRD-06": ex_trd_06,
     "EX-CTY-01": ex_cty_01, "EX-CTY-02": ex_cty_02, "EX-CTY-03": ex_cty_03,
@@ -1555,12 +1572,15 @@ EXPECTED: dict[str, dict] = {
     'EX-CTY-05': {'12-29': False, '12-30': True, '12-31': True, '01-01': True, '01-02': False},
     'EX-CTY-06': {'easter_2027': '2027-03-28', 'easter_2028': '2028-04-16', 'karneval_koeln': ['2027-02-04', '2027-02-09'],
                   'karneval_der_kulturen': ['2027-05-15', '2027-05-17']},
+    'EX-ECO-07': {'P_frankfurt': 2142.79, 'P_paris': 4087.16,
+                  'crack': {'q': 561, 'cost': 1449316, 'rev': 2000694, 'fuel': 11008, 'profit': 540370},
+                  'kokain_profit': 2850415, 'ratio': 0.1896},
     'EX-FAIR-01': {'amsterdam': ['Cannabis, Haschisch, Psilocybin-Pilze und Ecstasy spottbillig',
                                  'Die Coffeeshop-Hauptstadt – hier riecht sogar die Gracht entspannt.'],
                    'berlin': ['Speed und Ecstasy an jeder Ecke', 'Die Nacht ist lang, die Schlange vor dem Club noch länger.'],
                    'muenchen': ['Cannabis und Haschisch gefragt und teuer', 'Kokain sündhaft teuer', 'Teures Pflaster',
                                 'Hier dealt man im Trachtenjanker und rechnet in Maß.'],
-                   'wien': ['Walzer, Kaffeehaus und eine Prise Melancholie.']},
+                   'wien': ['Speed und Kokain gefragt und teuer', 'Walzer, Kaffeehaus und eine Prise Melancholie.']},
     'EX-FAIR-02': {'snapshots': [36, 36, 72, None, 90], 'P_star': 15413.63, 'r': 0.9083,
                    'level3': 'gerade billiger als sonst', 'level5': 'etwas billiger als sonst'},
     'EX-FAIR-03': {'log': [[11, 2], [11, 2], [11, 2], [10, 2], [5, 1], [6, 1]]},

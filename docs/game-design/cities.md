@@ -27,13 +27,13 @@ Stadtattribute selbst sind **statisch** (nur durch Content-Updates änderbar).
 | Hamburg | 1 850 | 1,2 | 0,65 | 185 | – | Kokain 2,0 · Heroin 1,5 | – |
 | München | 1 500 | 1,6 | 0,80 | 190 | – | Kokain 0,5 · Cannabis 0,6 · Haschisch 0,7 | Kokain 1,4 |
 | Köln | 1 080 | 1,1 | 0,60 | 185 | – | – | Cannabis 1,3 |
-| Frankfurt | 770 | 1,5 | 0,70 | 185 | **ja** | Heroin 1,3 · Weltraumwaren 0,2 | Kokain 1,5 · Weltraumwaren 1,0 |
+| Frankfurt | 770 | 1,5 | 0,70 | 185 | **ja** | Heroin 2,0 · Crack 2,5 · Weltraumwaren 0,2 | Kokain 1,5 · Weltraumwaren 1,0 |
 | Leipzig | 620 | 0,8 | 0,50 | 180 | – | Speed 2,5 | – |
 | Amsterdam | 900 | 1,3 | 0,30 | 200 | – | Cannabis · Haschisch · Psilocybin-Pilze 3,0 · Ecstasy 2,0 | – |
 | Rotterdam | 650 | 1,0 | 0,45 | 200 | – | Kokain 2,5 · Heroin 1,8 | – |
 | Mailand | 1 370 | 1,5 | 0,70 | 185 | – | – | Kokain 1,4 · Haschisch 1,2 |
-| Paris | 2 100 | 1,6 | 0,75 | 185 | – | – | Kokain 1,4 · Haschisch 1,3 · Ecstasy 1,2 |
-| Wien | 2 000 | 1,3 | 0,65 | 165 | – | – | Kokain 1,2 · Speed 1,2 |
+| Paris | 2 100 | 1,6 | 0,75 | 185 | – | – | Kokain 1,4 · Haschisch 1,3 · Ecstasy 1,2 · Crack 1,4 |
+| Wien | 2 000 | 1,3 | 0,65 | 165 | – | – | Kokain 1,3 · Speed 1,3 |
 | Barcelona | 1 650 | 1,1 | 0,50 | 160 | – | Haschisch 2,5 · Kokain 1,5 | Ecstasy 1,3 |
 | Antwerpen | 540 | 1,1 | 0,50 | 180 | – | Kokain 2,0 | – |
 | Prag | 1 350 | 0,9 | 0,45 | 160 | – | Speed 2,0 · Psilocybin-Pilze 1,3 | – |
@@ -41,6 +41,8 @@ Stadtattribute selbst sind **statisch** (nur durch Content-Updates änderbar).
 | Kopenhagen | 650 | 1,5 | 0,55 | 195 | – | Haschisch 1,5 | Kokain 1,3 · Cannabis 1,2 |
 
 Die acht Städte ab Mailand kamen mit T-127 hinzu (vom PO bestätigt 2026-12-11; Angebot/Nachfrage: Agent 5).
+Mit T-135 (ADR-027) kamen Crack (Frankfurt, Paris) hinzu, Frankfurt-Heroin 1,3 → 2,0 und Wien 1,2 → 1,3,
+damit der Ruf der Stadt (F-FAIR-01) verlässlich ist.
 
 Beispiel-Schlüssel: `city.muenchen.police`, `city.amsterdam.supply.gras`, `city.frankfurt.spaceport`.
 
@@ -179,18 +181,20 @@ Erzeugt mit `python3 docs/game-design/tools/verify.py --price-table`.
 | Ecstasy | 10,33 | 10,56 | 11,51 | 10,29 | 11,29 | 9,35 | 7,65 | 10,00 |
 | LSD | 15,00 | 15,84 | 17,27 | 15,44 | 16,94 | 14,03 | 16,23 | 15,00 |
 | Kokain | 80,00 | 59,75 | 154,14 | 82,32 | 110,65 | 74,82 | 86,55 | 50,60 |
-| Heroin | 60,00 | 51,74 | 69,09 | 61,74 | 59,43 | 56,11 | 64,91 | 44,72 |
+| Heroin | 60,00 | 51,74 | 69,09 | 61,74 | 47,91 | 56,11 | 64,91 | 44,72 |
+| Crack | 30,00 | 31,69 | 34,54 | 30,87 | 21,43 | 28,06 | 32,46 | 30,00 |
 
 | Ware | Mailand | Paris | Wien | Barcelona | Antwerpen | Prag | Lissabon | Kopenhagen |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Cannabis | 11,29 | 11,51 | 10,82 | 10,29 | 10,29 | 9,69 | 9,69 | 12,37 |
 | Haschisch | 14,85 | 15,75 | 12,98 | 7,81 | 12,35 | 11,63 | 9,49 | 11,07 |
 | Psilocybin-Pilze | 16,94 | 17,27 | 16,23 | 15,44 | 15,44 | 12,75 | 14,53 | 16,94 |
-| Speed | 22,59 | 23,03 | 23,70 | 20,58 | 20,58 | 13,70 | 19,38 | 22,59 |
+| Speed | 22,59 | 23,03 | 24,67 | 20,58 | 20,58 | 13,70 | 19,38 | 22,59 |
 | Ecstasy | 11,29 | 12,61 | 10,82 | 11,73 | 10,29 | 9,69 | 9,69 | 11,29 |
 | LSD | 16,94 | 17,27 | 16,23 | 15,44 | 15,44 | 14,53 | 14,53 | 16,94 |
-| Kokain | 106,90 | 108,99 | 94,81 | 67,21 | 58,21 | 77,51 | 57,77 | 103,01 |
+| Kokain | 106,90 | 108,99 | 98,68 | 67,21 | 58,21 | 77,51 | 57,77 | 103,01 |
 | Heroin | 67,76 | 69,09 | 64,91 | 61,74 | 61,74 | 58,13 | 58,13 | 67,76 |
+| Crack | 33,88 | 40,87 | 32,46 | 30,87 | 30,87 | 29,07 | 29,07 | 33,88 |
 
 **Lesart:** Die besten Einkaufsorte sind Amsterdam (Cannabis, Haschisch, Psilocybin-Pilze, Ecstasy), Leipzig (Speed) und
 Rotterdam/Hamburg (Kokain, Heroin). Die besten Absatzorte sind München und Frankfurt. LSD hat keine
@@ -198,6 +202,8 @@ Spezialisierung und dient als „Rauschware“ für Kurzstrecken-Spekulation.
 Mit T-127 kommen weitere Einkaufsorte hinzu: Antwerpen und Lissabon für Kokain, Barcelona für Haschisch, Prag für Speed.
 Neue Absatzorte sind Paris, Mailand und Kopenhagen (Kokain) sowie Wien (Speed). Die stärkste Route bleibt
 Rotterdam → Amsterdam; keine neue Route ist laut Simulation (Agent 5, T-127) profitabler.
+Crack (T-135) kauft man in Frankfurt und verkauft es in Paris. Die Route bringt etwa ein Fünftel der
+Kokain-Referenzroute (EX-ECO-07).
 
 ## 6. Grenzwerte & Edge-Cases
 
