@@ -456,6 +456,8 @@
 
 ## TD-033 – Tick-Lock: Spielzüge teilen, der Tick sperrt exklusiv; Sitzungen in UTC (T-134)
 
+> **Nachtrag (DB-Review nach dem Merge):** Wer den Tick-Lock hält, verwendet nur `tx` und öffnet keine zweite Transaktion oder Verbindung (also nicht `prisma` statt `tx`, kein verschachteltes `$transaction`/`runCommand`). Auf so ein Warten in Node kann die Datenbank keinen Deadlock erkennen: Die Anfrage hinge bis zum Transaktions-Timeout, solange ein Tick wartet. Heute gibt es keinen solchen Pfad.
+
 - **Kontext:**
   - Der Handel sperrt erst die `Player`-Zeile und dann `MarketState` (Kurs mit `FOR UPDATE`).
   - Der Tick-Job sperrt erst alle Märkte (`tickMarkets`) und am Tagesbeginn danach in „Papers“ den Spieler (`bookMoney`, `addHeat`).
@@ -474,3 +476,23 @@
   - Neue Tick-Schritte und neue Spielzüge brauchen keine eigene Sperrlogik, solange Spielzüge über `runCommand` laufen.
   - Ein neuer Schreibpfad außerhalb von `runCommand` muss `lockTickShared` selbst als Erstes aufrufen.
   - Der Nebenläufigkeitstest (`test/tick-lock.test.ts`) handelt parallel zu Tagesbeginn-Ticks mit „Papers“-Treffer, also mit `bookMoney` und `addHeat`. Ohne den Lock bricht er in 5 von 5 Läufen mit 40P01 ab, mit dem Lock ist er grün.
+
+## TD-034 – Rangliste nach Nettovermögen (F-GLB-03), live berechnet (T-304)
+
+- **Kontext:** `type=wealth` sortierte bisher nach `cash + bank` (Platzhalter). F-GLB-03 legt das Nettovermögen fest, mit derselben Definition für Anfängerschutz, Vermögensband, Weltraum und Rangliste. Seit #122 (Agent 2) wird die offene Kredithai-Restschuld abgezogen, NW kann also negativ sein. Das Frontend (Agent 4, #121/#123) zeigt negative Werte rot und erwartet `me` und `updatedAt`.
+- **Entscheidung:**
+  - Domain `src/domain/networth.ts`, 1:1 aus verify.py `networth`:
+    - `netWorth(p, …)` in BigInt-Cent; der Clan-Anteil wird wie `floor_ct(s · Kasse / max(1, Mitglieder))` berechnet;
+    - `assetValue(p, …)` aus den Kaufpreisen in `[vehicles|weapons|armor.*]`.
+    - Tests gegen EX-GLB-02 und EX-GLB-03.
+  - Raumschiffe und Betriebe (Kaufpreis + Ausbau) fehlen, weil es sie im Datenmodell noch nicht gibt. Sie kommen mit ihren Aufgaben dazu.
+  - Service `src/modules/player/networth.ts` (`rankedPlayersWithNetWorth`):
+    - eine Abfrage je Bestandteil: Spieler mit Clan, Fahrzeuge, Ausrüstung, offene Kredite, Stapel;
+    - Waren mit der **effektiven Menge zum aktuellen Tick** (lazy Verderb, F-TRD-04) zum Basispreis.
+    - Gedacht auch für Anfängerschutz und Vermögensband (F-CMB-06).
+  - **Live berechnet, nicht gespeichert:** `updatedAt: null`. Die Kosten wachsen mit O(Spieler + Zeilen) je Anfrage. Ein Zwischenspeicher je Tick mit ETag kann mit T-804 kommen; dann trägt `updatedAt` den Stand.
+  - **Reihenfolge** für alle Typen: `value` absteigend, dann Name aufsteigend, dann id (bei `level` vorher die Erfahrung). Das ist stabil über Seiten. `me` ist der eigene Platz in genau dieser Reihenfolge, bei `clans` der des eigenen Clans.
+  - Die Clan-Rangliste bleibt der Platzhalter (Kasse + Geld der Mitglieder). Eine Summe der Mitglieder-NW würde den Kassenanteil doppelt zählen; die Regel ist bei Agent 2 offen.
+- **Konsequenzen:**
+  - Die Rangliste ändert sich bei verderbender Ware auch ohne eigene Aktion.
+  - Neue Sachwerte (Raumschiffe, Betriebe) müssen in `assetValue` und in der Abfrage ergänzt werden.

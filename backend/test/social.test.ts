@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
+import { netWorth } from '../src/domain/index.js';
 import { bookMoney } from '../src/modules/money/ledger.js';
 import { createTestApp, truncateAll } from './helpers.js';
 import { auth, createClan, createUser, inJournal, setMoney } from './fixtures.js';
@@ -183,15 +184,26 @@ describe('rankings', () => {
     return rich;
   }
 
+  /** Net worth of "rich" (F-GLB-03): money plus the per-capita share of the clan treasury (1 member). */
+  const richNetWorth = () =>
+    netWorth(app.gameParams, {
+      cash: 5_000_000_000n,
+      bank: 1n,
+      assetsCt: 0n,
+      goods: {},
+      clanTreasury: 100n,
+      clanMembers: 1,
+    }).toString();
+
   it.each([
-    ['wealth', 'rich', '5000000001'],
-    ['reputation', 'famous', '999'],
-    ['level', 'veteran', '30'],
+    ['wealth', 'rich', richNetWorth],
+    ['reputation', 'famous', () => '999'],
+    ['level', 'veteran', () => '30'],
   ])('ranks players by %s', async (type, leader, value) => {
     const { token } = await seedPlayers();
     const body = (await request('GET', `/rankings?type=${type}`, token)).json();
-    expect(body).toMatchObject({ type, total: 3, offset: 0 });
-    expect(body.entries[0]).toMatchObject({ rank: 1, player: { name: leader }, value });
+    expect(body).toMatchObject({ type, total: 3, offset: 0, updatedAt: null });
+    expect(body.entries[0]).toMatchObject({ rank: 1, player: { name: leader }, value: value() });
     expect(body.entries.map((e: { rank: number }) => e.rank)).toEqual([1, 2, 3]);
   });
 
@@ -199,7 +211,7 @@ describe('rankings', () => {
     const { token } = await seedPlayers();
     const body = (await request('GET', '/rankings?type=wealth&limit=1&offset=0', token)).json();
     expect(body.entries).toEqual([
-      { rank: 1, player: expect.objectContaining({ name: 'rich', clanTag: 'RCH' }), value: '5000000001' },
+      { rank: 1, player: expect.objectContaining({ name: 'rich', clanTag: 'RCH' }), value: richNetWorth() },
     ]);
     // veteran still has the start capital, famous only 10 cents
     const second = (await request('GET', '/rankings?type=wealth&limit=1&offset=1', token)).json();

@@ -201,11 +201,15 @@ Was dabei passiert (ADR-017, Details in `docs/database/DATA_MODEL.md` §5):
   - `treasury` = `{ cash, bank }` (Clan-Kasse, ADR-018) sehen nur Mitglieder; für alle anderen ist das Feld `null`.
   - Aufgelöste Clans liefern `404 CLAN_NOT_FOUND`.
 - **GET `/clan-invites`**: Antwort `{ invites: [{ id, createdAt, clan: { id, name, tag }, invitedBy: { id, name } | null }] }`. Enthält nur die eigenen offenen Einladungen.
-- **GET `/rankings?type=wealth|reputation|level|clans&limit&offset`**: Antwort `{ type, total, limit, offset, entries }`.
+- **GET `/rankings?type=wealth|reputation|level|clans&limit&offset`**: Antwort `{ type, total, limit, offset, entries, me, updatedAt }` (T-304).
   - Bei Spieler-Rankings sieht ein Eintrag so aus: `{ rank, player: { id, name, level, clanTag }, value }`.
   - Beim Typ `clans` sieht ein Eintrag so aus: `{ rank, clan: { id, name, tag, memberCount }, value }`.
-  - `value` ist immer ein String. Gelöschte Spieler und aufgelöste Clans werden nicht gelistet.
-  - wealth = cash + bank. clans = Clan-Kasse (cash + bank) + Vermögen aller Mitglieder; das ist eine vorläufige Definition, bis Agent 2 festlegt, wie Clans bewertet werden.
+  - `value` ist immer ein String (Cent bei `wealth` und `clans`). Gelöschte Spieler und aufgelöste Clans werden nicht gelistet.
+  - **wealth = Nettovermögen nach F-GLB-03** (TD-034): Bargeld + Bankkonto + Sachwerte (Kaufpreise von Fahrzeugen, Waffen, Rüstung) + Waren mit ihrer aktuellen Menge (nach Verderb) zum Basispreis + ⌊Pro-Kopf-Anteil der Clan-Kasse⌋ − offene Kredithai-Restschuld. **`value` kann negativ sein** (z. B. `"-195000"` bei offenem Kredit).
+  - clans = Clan-Kasse (cash + bank) + Bargeld und Bankkonto aller Mitglieder. Das ist eine vorläufige Definition, bis Agent 2 festlegt, wie Clans bewertet werden.
+  - Reihenfolge: `value` absteigend, bei Gleichstand Name aufsteigend, dann id (bei `level` vorher die Erfahrung). Damit ist sie stabil über Seiten hinweg.
+  - `me: { rank, value } | null`: der eigene Platz des Spielers, bei `type=clans` der des eigenen Clans. `null`, wenn er nicht gelistet ist (z. B. ohne Clan). Er hängt nicht von `limit`/`offset` ab.
+  - `updatedAt: null`: Die Listen werden bei jeder Anfrage live berechnet, nicht zwischengespeichert.
 - **GET `/notifications?unreadOnly=true|false&limit&offset`**: Antwort `{ items: [{ id, type, title, body, data, readAt, createdAt }], total, unreadCount, limit, offset }`.
 - **POST `/notifications/:id/read`**: Antwort `{ notification }`. Mehrfaches Aufrufen schadet nicht. Bei fremden IDs kommt `404 NOTIFICATION_NOT_FOUND`.
 - **POST `/notifications/read-all`**: Antwort `{ updated }`.
