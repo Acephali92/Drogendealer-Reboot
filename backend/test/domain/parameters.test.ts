@@ -444,3 +444,48 @@ describe('calendar events (T-129, F-CTY-04)', () => {
     expect(spaceIssues.some((i) => i.message.includes('only earth goods'))).toBe(true);
   });
 });
+
+describe('market knowledge (T-801, ADR-027, F-FAIR-01/02/04)', () => {
+  it('loads reputation, trend and knowledge with a city sentence for every city', () => {
+    const p = parseGameParameters(PARAMETERS_TOML);
+    expect(p.reputation?.phrases.spottbillig).toContain('{waren}');
+    expect(p.trend?.labels5).toHaveLength(5);
+    expect(p.knowledge?.levels[0]).toBe(0);
+    expect(p.knowledge?.min_daily_turnover).toBeTypeOf('bigint');
+    for (const c of Object.values(p.city)) expect(c.reputation?.length).toBeGreaterThan(0);
+  });
+
+  it('still loads without the sections (optional)', () => {
+    const r = raw();
+    delete r.reputation;
+    delete r.trend;
+    delete r.knowledge;
+    for (const c of Object.values(section(r, 'city'))) delete (c as Record<string, unknown>).reputation;
+    for (const b of Object.keys(section(r, 'bounds')))
+      if (/^(reputation|knowledge)\./.test(b)) delete section(r, 'bounds')[b];
+    expect(validateGameParameters(r).ok).toBe(true);
+  });
+
+  it('rejects thresholds in the wrong order and phrases without {waren}', () => {
+    expect(issuesFor((r) => (section(r, 'reputation').billig_max_q = 1.1)).length).toBeGreaterThan(0);
+    expect(
+      issuesFor((r) => (section(r, 'reputation', 'phrases').billig = 'alles günstig')).some((i) =>
+        i.path.startsWith('reputation.phrases.billig'),
+      ),
+    ).toBe(true);
+  });
+
+  it('rejects trend steps that do not increase or have the wrong count', () => {
+    expect(issuesFor((r) => (section(r, 'trend').steps3 = [1.08, 0.92])).length).toBeGreaterThan(0);
+    expect(issuesFor((r) => (section(r, 'trend').labels3 = ['a', 'b'])).length).toBeGreaterThan(0);
+  });
+
+  it('rejects inconsistent knowledge levels', () => {
+    expect(issuesFor((r) => (section(r, 'knowledge').levels = [1n, 3n, 10n, 20n])).length).toBeGreaterThan(0);
+    expect(issuesFor((r) => (section(r, 'knowledge').trend_steps = [3n, 4n, 5n, 5n])).length).toBeGreaterThan(
+      0,
+    );
+    expect(issuesFor((r) => (section(r, 'knowledge').level_names = ['Fremd'])).length).toBeGreaterThan(0);
+    expect(issuesFor((r) => (section(r, 'knowledge').max_days = 15n)).length).toBeGreaterThan(0);
+  });
+});

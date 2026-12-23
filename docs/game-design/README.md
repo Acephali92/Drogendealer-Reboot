@@ -18,6 +18,7 @@ implementieren können – ohne Interpretationsspielraum.
 | [real-estate.md](real-estate.md) | Immobilien | Bordelle und weitere Geschäftsmodelle, Produktion | `F-RE` |
 | [space.md](space.md) | Weltraum | Fortgeschrittene Spielwelt und besondere Waren | `F-SPC` |
 | [npc.md](npc.md) | NPCs | NPC-Händler, Kuriere, Banden, Rückbau bei wachsender Spielerzahl | `F-NPC` |
+| [fairness.md](fairness.md) | Fairness | Marktwissen aus Erfahrung (Ruf, Tendenz, Erinnerung, Ortskenntnis, Clan-Notizbuch), Verdachtsstufen, Türsteher-Kontrolle (ADR-026/027) | `F-FAIR` |
 
 Ergänzend:
 
@@ -321,6 +322,7 @@ Golden Vectors aus `verify.py` getestet.
 | [real-estate.md](real-estate.md) | `F-RE` | M5 (T-501) | offen | offen |
 | [npc.md](npc.md) | `F-NPC` | M5 (T-506) | offen | offen |
 | [space.md](space.md) | `F-SPC` | M7 (T-701 – T-703) | offen | offen |
+| [fairness.md](fairness.md) | `F-FAIR` | M6 (T-801 Regeln; T-802 – T-809) | offen | offen |
 
 Pflicht-Erweiterungen aus §1.1, die noch offen sind: Geldsenken und Aufhol-XP (T-505), Ranglisten nach Zuwachs
 (T-508). Großevents (T-129) wirken über das Ereignissystem (T-502) als Multiplikatoren auf Nachfrage (Agent 5) und

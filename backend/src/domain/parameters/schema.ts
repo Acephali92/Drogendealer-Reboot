@@ -178,6 +178,8 @@ const city = z
     spaceport: z.boolean(),
     supply: multipliers,
     demand: multipliers,
+    /** City sentence of the reputation (F-FAIR-01, ADR-027): local colour without a price statement. */
+    reputation: name.optional(),
   })
   .strict();
 
@@ -412,6 +414,86 @@ const laundering = z
   })
   .strict();
 
+/** Strictly increasing list of numbers. */
+const increasing = (xs: number[]) => xs.every((x, i) => i === 0 || x > (xs[i - 1] ?? -Infinity));
+
+/** [reputation]: city reputation derived from q = m_d / m_s (F-FAIR-01, ADR-027). */
+const reputationPhrase = name.refine((s) => s.includes('{waren}'), 'must contain {waren}');
+const reputation = z
+  .object({
+    ecke_min: nonNegReal,
+    spottbillig_max_q: nonNegReal,
+    billig_max_q: nonNegReal,
+    teuer_min_q: nonNegReal,
+    suendhaft_min_q: nonNegReal,
+    wealth_expensive_min: nonNegReal,
+    wealth_cheap_max: nonNegReal,
+    phrases: z
+      .object({
+        ecke: reputationPhrase,
+        spottbillig: reputationPhrase,
+        billig: reputationPhrase,
+        teuer: reputationPhrase,
+        suendhaft: reputationPhrase,
+        wealth_expensive: name,
+        wealth_cheap: name,
+      })
+      .strict(),
+  })
+  .strict()
+  .refine(
+    (r) =>
+      r.spottbillig_max_q < r.billig_max_q &&
+      r.billig_max_q < 1 &&
+      1 < r.teuer_min_q &&
+      r.teuer_min_q < r.suendhaft_min_q,
+    {
+      message: 'thresholds must satisfy spottbillig_max_q < billig_max_q < 1 < teuer_min_q < suendhaft_min_q',
+    },
+  )
+  .refine((r) => r.wealth_cheap_max < r.wealth_expensive_min, {
+    message: 'wealth_cheap_max must be below wealth_expensive_min',
+  });
+
+/** [trend]: delayed price trend P / P* (F-FAIR-02). */
+const trend = z
+  .object({
+    steps3: z.array(nonNegReal).length(2),
+    labels3: z.array(name).length(3),
+    steps5: z.array(nonNegReal).length(4),
+    labels5: z.array(name).length(5),
+  })
+  .strict()
+  .refine((t) => increasing(t.steps3) && increasing(t.steps5), {
+    message: 'steps must be strictly increasing',
+  });
+
+/** [knowledge]: local knowledge per player and city (F-FAIR-04). */
+const knowledge = z
+  .object({
+    min_daily_turnover: money,
+    max_days: posInt,
+    decay_grace_days: nonNegInt,
+    levels: z.array(nonNegInt).min(1),
+    level_names: z.array(name).min(1),
+    trend_steps: z.array(posInt.pipe(z.number().refine((n) => n === 3 || n === 5, 'must be 3 or 5'))).min(1),
+    trend_period_ticks: z.array(posInt).min(1),
+  })
+  .strict()
+  .refine((k) => k.levels[0] === 0 && increasing(k.levels), {
+    message: 'levels must start at 0 and increase',
+  })
+  .refine(
+    (k) =>
+      k.level_names.length === k.levels.length &&
+      k.trend_steps.length === k.levels.length &&
+      k.trend_period_ticks.length === k.levels.length,
+    { message: 'level_names, trend_steps and trend_period_ticks need one entry per level' },
+  )
+  .refine((k) => (k.levels.at(-1) ?? 0) <= k.max_days, {
+    message: 'highest level must be reachable (≤ max_days)',
+  });
+
 /** [loan_shark]: emergency loan (ADR-023, F-ML-10). */
 const loanShark = z
   .object({
@@ -600,6 +682,9 @@ export const gameParametersSchema = z
     space_distances: distanceTable,
     ships: catalog(ship),
     npc,
+    reputation: reputation.optional(),
+    trend: trend.optional(),
+    knowledge: knowledge.optional(),
     bounds,
     images: images.optional(),
   })

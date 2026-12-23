@@ -935,6 +935,89 @@ def handover_run(days_met: list[bool], k: float = NPC["k_start"]) -> list[float]
 
 
 # =============================================================================
+# Fairness und Marktwissen (fairness.md, ADR-026/027)
+# =============================================================================
+# Reine Textregeln ohne Formel: F-FAIR-03 (Erinnerung), F-FAIR-05 (Clan-Notizbuch), F-FAIR-06 (Verdachtsstufen),
+# F-FAIR-07 (Türsteher-Kontrolle).
+REP = P["reputation"]
+TREND = P["trend"]
+KNOW = P["knowledge"]
+REP_CLASSES = ("ecke", "spottbillig", "billig", "teuer", "suendhaft")
+CHEAP_WORDS = ("billig", "günstig", "preiswert", "schnäppchen")
+EXPENSIVE_WORDS = ("teuer", "teure", "sündhaft", "gefragt")
+PRICE_WORDS = CHEAP_WORDS + EXPENSIVE_WORDS + ("an jeder ecke", "pflaster")
+
+
+def reputation_class(cid: str, g: str) -> str | None:
+    """F-FAIR-01: Klischee-Klasse einer Erdware in einer Stadt aus q = m_d / m_s (None = kein Klischee)."""
+    ms, md = multipliers(cid, g)
+    q = md / ms
+    if ms >= REP["ecke_min"] and md >= REP["ecke_min"]:
+        return "ecke"
+    if q <= REP["spottbillig_max_q"]:
+        return "spottbillig"
+    if q <= REP["billig_max_q"]:
+        return "billig"
+    if q >= REP["suendhaft_min_q"]:
+        return "suendhaft"
+    if q >= REP["teuer_min_q"]:
+        return "teuer"
+    return None
+
+
+def join_names(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " und " + names[-1]
+
+
+def reputation(cid: str) -> list[str]:
+    """F-FAIR-01: Ruf als Textzeilen – Klassen in fester Reihenfolge, Wohlstandszeile, Stadtsatz."""
+    c = P["city"][cid]
+    earth = [g for g in GOODS if GOODS[g]["realm"] == "earth"]
+    out = []
+    for cls in REP_CLASSES:
+        names = [GOODS[g]["name"] for g in earth if reputation_class(cid, g) == cls]
+        if names:
+            out.append(REP["phrases"][cls].replace("{waren}", join_names(names)))
+    if c["wealth"] >= REP["wealth_expensive_min"]:
+        out.append(REP["phrases"]["wealth_expensive"])
+    elif c["wealth"] <= REP["wealth_cheap_max"]:
+        out.append(REP["phrases"]["wealth_cheap"])
+    out.append(c["reputation"])
+    return out
+
+
+def trend_level(ratio: float, steps: int) -> str:
+    """F-FAIR-02: Tendenzstufe aus r = P / P*; Grenzen halboffen [a, b)."""
+    bounds, labels = (TREND["steps3"], TREND["labels3"]) if steps == 3 else (TREND["steps5"], TREND["labels5"])
+    return labels[sum(1 for b in bounds if ratio >= b)]
+
+
+def trend_snapshot_tick(t: int, period: int) -> int | None:
+    """F-FAIR-02: Tick des gezeigten Schnappschusses (Zustand nach diesem Tick), Alter p … 2p−1; None = noch keiner."""
+    s = (t // period - 1) * period
+    return s if s >= 0 else None
+
+
+def knowledge_days(D: int, last_day: date | None, day: date) -> int:
+    """F-FAIR-04: wirksame Handelstage am Tag `day` (lazy Verfall nach decay_grace_days)."""
+    if last_day is None:
+        return 0
+    return max(0, D - max(0, (day - last_day).days - KNOW["decay_grace_days"]))
+
+
+def knowledge_trade_day(D: int, last_day: date | None, day: date, turnover: int) -> tuple[int, date | None]:
+    """F-FAIR-04: Tagesumsatz ≥ min_daily_turnover zählt einmal pro Kalendertag; gibt (D, letzter Handelstag)."""
+    if turnover < KNOW["min_daily_turnover"] or last_day == day:
+        return D, last_day
+    return min(KNOW["max_days"], knowledge_days(D, last_day, day) + 1), day
+
+
+def knowledge_level(days: int) -> int:
+    """F-FAIR-04: Stufe 0 … 3 (Fremd, Bekannt, Stammkunde, Einheimisch)."""
+    return sum(1 for b in KNOW["levels"] if days >= b) - 1
+
+
+# =============================================================================
 # Beispielrechnungen (EX-*) – Werte müssen mit den Markdown-Dokumenten übereinstimmen
 # =============================================================================
 def r(x: float, nd: int = 4) -> float:
@@ -1078,6 +1161,34 @@ def ex_cty_07():
             "H_read_day": r(heat_decay(50, "berlin", n, police_eff("berlin", segs[-1][0])), 4),
             "H_plain": r(heat_decay(50, "berlin", n), 4),
             "ticks_2028_03_26": count(date(2028, 3, 26)), "ticks_2028_10_29": count(date(2028, 10, 29))}
+
+
+def ex_fair_01():
+    return {c: reputation(c) for c in ("amsterdam", "berlin", "muenchen", "wien")}
+
+
+def ex_fair_02():
+    p_star = equilibrium_price("muenchen", "kokain")
+    snaps = [trend_snapshot_tick(t, p) for t, p in [(100, 36), (107, 36), (108, 36), (20, 36), (100, 6)]]
+    ratio = 14_000 / p_star
+    return {"snapshots": snaps, "P_star": r(p_star, 2), "r": r(ratio),
+            "level3": trend_level(ratio, 3), "level5": trend_level(ratio, 5)}
+
+
+def ex_fair_03():
+    D, last, log = 0, None, []
+    d0 = date(2027, 3, 1)
+    for i in range(12):                                # 12 Handelstage in Folge, einer mit zu wenig Umsatz
+        D, last = knowledge_trade_day(D, last, d0 + timedelta(days=i), 5_000 if i == 5 else 20_000)
+    log.append((D, knowledge_level(D)))
+    D, last = knowledge_trade_day(D, last, last, 50_000)   # zweiter Handel am selben Tag zählt nicht
+    log.append((D, knowledge_level(D)))
+    for gap in (14, 15, 20):                          # Abwesenheit ab dem letzten Handelstag
+        e = knowledge_days(D, last, last + timedelta(days=gap))
+        log.append((e, knowledge_level(e)))
+    D, last = knowledge_trade_day(D, last, last + timedelta(days=20), 10_000)
+    log.append((D, knowledge_level(D)))
+    return {"log": [list(x) for x in log]}
 
 
 def ex_trv_01():
@@ -1405,7 +1516,8 @@ EXAMPLES = {
     "EX-TRD-01": ex_trd_01, "EX-TRD-02": ex_trd_02, "EX-TRD-03": ex_trd_03,
     "EX-TRD-04": ex_trd_04, "EX-TRD-05": ex_trd_05, "EX-TRD-06": ex_trd_06,
     "EX-CTY-01": ex_cty_01, "EX-CTY-02": ex_cty_02, "EX-CTY-03": ex_cty_03,
-    "EX-CTY-04": ex_cty_04, "EX-CTY-05": ex_cty_05, "EX-CTY-06": ex_cty_06, "EX-CTY-07": ex_cty_07,
+    "EX-CTY-04": ex_cty_04, "EX-CTY-05": ex_cty_05, "EX-CTY-06": ex_cty_06,
+    "EX-FAIR-01": ex_fair_01, "EX-FAIR-02": ex_fair_02, "EX-FAIR-03": ex_fair_03, "EX-CTY-07": ex_cty_07,
     "EX-TRV-01": ex_trv_01, "EX-TRV-02": ex_trv_02, "EX-TRV-03": ex_trv_03, "EX-TRV-04": ex_trv_04,
     "EX-PRF-01": ex_prf_01, "EX-PRF-02": ex_prf_02, "EX-PRF-03": ex_prf_03,
     "EX-CMB-01": ex_cmb_01, "EX-CMB-02": ex_cmb_02, "EX-CMB-03": ex_cmb_03,
@@ -1443,6 +1555,15 @@ EXPECTED: dict[str, dict] = {
     'EX-CTY-05': {'12-29': False, '12-30': True, '12-31': True, '01-01': True, '01-02': False},
     'EX-CTY-06': {'easter_2027': '2027-03-28', 'easter_2028': '2028-04-16', 'karneval_koeln': ['2027-02-04', '2027-02-09'],
                   'karneval_der_kulturen': ['2027-05-15', '2027-05-17']},
+    'EX-FAIR-01': {'amsterdam': ['Cannabis, Haschisch, Psilocybin-Pilze und Ecstasy spottbillig',
+                                 'Die Coffeeshop-Hauptstadt – hier riecht sogar die Gracht entspannt.'],
+                   'berlin': ['Speed und Ecstasy an jeder Ecke', 'Die Nacht ist lang, die Schlange vor dem Club noch länger.'],
+                   'muenchen': ['Cannabis und Haschisch gefragt und teuer', 'Kokain sündhaft teuer', 'Teures Pflaster',
+                                'Hier dealt man im Trachtenjanker und rechnet in Maß.'],
+                   'wien': ['Walzer, Kaffeehaus und eine Prise Melancholie.']},
+    'EX-FAIR-02': {'snapshots': [36, 36, 72, None, 90], 'P_star': 15413.63, 'r': 0.9083,
+                   'level3': 'gerade billiger als sonst', 'level5': 'etwas billiger als sonst'},
+    'EX-FAIR-03': {'log': [[11, 2], [11, 2], [11, 2], [10, 2], [5, 1], [6, 1]]},
     'EX-CTY-07': {'segments': [['2027-12-29', 6], ['2027-12-30', 12]], 'pi_eff': [0.55, 0.77], 'H_piecewise': 44.4487,
                   'H_read_day': 44.7451, 'H_plain': 43.862, 'ticks_2028_03_26': 138, 'ticks_2028_10_29': 150},
     'EX-TRV-01': {'T_car': 18, 'fuel': 3208, 'T_train': 15, 'train': 4335},
@@ -1777,6 +1898,53 @@ def inv_unlocks_reachable():
     return not bad, f"unerreichbar: {bad}" if bad else "alle Freischaltungen erreichbar"
 
 
+def inv_reputation_fidelity():
+    """INV-20: Klischee-Treue – „billig/spottbillig“ ⇒ Rang ≤ 6 von 16 nach P*, „teuer/sündhaft“ ⇒ Rang ≥ 11."""
+    earth_c = [c for c in P["city"]]
+    bad, n = [], 0
+    for g in [g for g in GOODS if GOODS[g]["realm"] == "earth"]:
+        ranked = sorted(earth_c, key=lambda c: equilibrium_price(c, g))
+        for c in earth_c:
+            cls = reputation_class(c, g)
+            if cls is None or cls == "ecke":
+                continue
+            n += 1
+            rank = ranked.index(c) + 1
+            if cls in ("spottbillig", "billig") and rank > 6 or cls in ("teuer", "suendhaft") and rank < len(earth_c) - 5:
+                bad.append(f"{c}/{g} {cls} Rang {rank}")
+    return not bad, f"{n} Klischees treu" if not bad else f"untreu: {bad}"
+
+
+def inv_reputation_texts():
+    """INV-21: Kein Text sagt mehr, als das Profil hergibt – Stadtsätze ohne Preiswörter, Bausteine passend zur Klasse."""
+    bad = []
+    for c, city in P["city"].items():
+        t = city.get("reputation", "")
+        if not t:
+            bad.append(f"{c}: Stadtsatz fehlt")
+        bad += [f"{c}: Stadtsatz enthält „{w}“" for w in PRICE_WORDS if w in t.lower()]
+    ph = REP["phrases"]
+    for cls in REP_CLASSES:
+        t = ph[cls].lower()
+        if "{waren}" not in t:
+            bad.append(f"phrases.{cls}: {{waren}} fehlt")
+        cheap = any(w in t for w in CHEAP_WORDS)
+        dear = any(w in t for w in EXPENSIVE_WORDS)
+        want = {"ecke": (False, False), "spottbillig": (True, False), "billig": (True, False),
+                "teuer": (False, True), "suendhaft": (False, True)}[cls]
+        if (cheap, dear) != want:
+            bad.append(f"phrases.{cls}: passt nicht zur Klasse")
+    if not any(w in ph["wealth_expensive"].lower() for w in EXPENSIVE_WORDS):
+        bad.append("phrases.wealth_expensive: kein Teuer-Wort")
+    if not any(w in ph["wealth_cheap"].lower() for w in CHEAP_WORDS):
+        bad.append("phrases.wealth_cheap: kein Billig-Wort")
+    lv = KNOW["levels"]
+    lens = {len(lv), len(KNOW["level_names"]), len(KNOW["trend_steps"]), len(KNOW["trend_period_ticks"])}
+    if lv[0] != 0 or lv != sorted(set(lv)) or len(lens) != 1 or any(x not in (3, 5) for x in KNOW["trend_steps"]):
+        bad.append("knowledge: Stufen inkonsistent")
+    return not bad, "Ruf-Texte und Stufen konsistent" if not bad else f"Fehler: {bad}"
+
+
 INVARIANTS = {
     "INV-01 Parametergrenzen": inv_bounds,
     "INV-02 Gleichgewichtspreise": inv_equilibrium_in_bounds,
@@ -1791,6 +1959,8 @@ INVARIANTS = {
     "INV-17 Kredithai": inv_loan_shark,
     "INV-18 Distanzen": inv_distances,
     "INV-19 Kalender-Events": inv_calendar,
+    "INV-20 Klischee-Treue": inv_reputation_fidelity,
+    "INV-21 Ruf-Texte": inv_reputation_texts,
     "INV-10 Freischaltungen": inv_unlocks_reachable,
     "INV-11 Weltraumroute": inv_space_route,
     "INV-12 Beute-Tageslimit": inv_loot_cap,
@@ -1803,7 +1973,7 @@ INVARIANTS = {
 # =============================================================================
 # Dokumentkonsistenz (DOC-*)
 # =============================================================================
-ID_RE = re.compile(r"\b((?:F|EX)-[A-Z]{2,3}-\d{2})\b")
+ID_RE = re.compile(r"\b((?:F|EX)-[A-Z]{2,4}-\d{2})\b")
 KEY_RE = re.compile(r"`([a-z_]+(?:\.[a-z0-9_]+)+)`")
 
 

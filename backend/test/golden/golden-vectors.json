@@ -172,6 +172,66 @@
       "N": 1.004008,
       "x1": 0.004
     },
+    "EX-FAIR-01": {
+      "amsterdam": [
+        "Cannabis, Haschisch, Psilocybin-Pilze und Ecstasy spottbillig",
+        "Die Coffeeshop-Hauptstadt – hier riecht sogar die Gracht entspannt."
+      ],
+      "berlin": [
+        "Speed und Ecstasy an jeder Ecke",
+        "Die Nacht ist lang, die Schlange vor dem Club noch länger."
+      ],
+      "muenchen": [
+        "Cannabis und Haschisch gefragt und teuer",
+        "Kokain sündhaft teuer",
+        "Teures Pflaster",
+        "Hier dealt man im Trachtenjanker und rechnet in Maß."
+      ],
+      "wien": [
+        "Walzer, Kaffeehaus und eine Prise Melancholie."
+      ]
+    },
+    "EX-FAIR-02": {
+      "P_star": 15413.63,
+      "level3": "gerade billiger als sonst",
+      "level5": "etwas billiger als sonst",
+      "r": 0.9083,
+      "snapshots": [
+        36,
+        36,
+        72,
+        null,
+        90
+      ]
+    },
+    "EX-FAIR-03": {
+      "log": [
+        [
+          11,
+          2
+        ],
+        [
+          11,
+          2
+        ],
+        [
+          11,
+          2
+        ],
+        [
+          10,
+          2
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          6,
+          1
+        ]
+      ]
+    },
     "EX-GLB-01": {
       "U": 0.525072,
       "Z": -1.191398
@@ -59889,6 +59949,14 @@
         0.001,
         0.1
       ],
+      "knowledge.decay_grace_days": [
+        7,
+        30
+      ],
+      "knowledge.max_days": [
+        10,
+        60
+      ],
       "laundering.risk_base": [
         0.0,
         0.01
@@ -59928,6 +59996,14 @@
       "real_estate.upgrade_cost_factor": [
         0.05,
         1.0
+      ],
+      "reputation.billig_max_q": [
+        0.6,
+        0.95
+      ],
+      "reputation.teuer_min_q": [
+        1.1,
+        1.6
       ],
       "space.piracy_base": [
         0.0,
@@ -60237,6 +60313,7 @@
         "name": "Amsterdam",
         "police": 0.3,
         "pop": 900,
+        "reputation": "Die Coffeeshop-Hauptstadt – hier riecht sogar die Gracht entspannt.",
         "spaceport": false,
         "supply": {
           "ecstasy": 2.0,
@@ -60252,6 +60329,7 @@
         "name": "Antwerpen",
         "police": 0.5,
         "pop": 540,
+        "reputation": "Diamanten im Schaufenster, weißes Pulver im Container.",
         "spaceport": false,
         "supply": {
           "kokain": 2.0
@@ -60266,6 +60344,7 @@
         "name": "Barcelona",
         "police": 0.5,
         "pop": 1650,
+        "reputation": "Strand, Tapas und Haschisch direkt aus dem Süden.",
         "spaceport": false,
         "supply": {
           "haschisch": 2.5,
@@ -60282,6 +60361,7 @@
         "name": "Berlin",
         "police": 0.55,
         "pop": 3700,
+        "reputation": "Die Nacht ist lang, die Schlange vor dem Club noch länger.",
         "spaceport": false,
         "supply": {
           "ecstasy": 1.5,
@@ -60301,6 +60381,7 @@
         "name": "Frankfurt",
         "police": 0.7,
         "pop": 770,
+        "reputation": "Oben Bankentürme, unten Bahnhofsviertel – das Heroin wartet gleich neben den Gleisen.",
         "spaceport": true,
         "supply": {
           "heroin": 1.3,
@@ -60317,6 +60398,7 @@
         "name": "Hamburg",
         "police": 0.65,
         "pop": 1850,
+        "reputation": "Am Hafen fällt mehr aus den Containern als nur Bananen.",
         "spaceport": false,
         "supply": {
           "heroin": 1.5,
@@ -60332,6 +60414,7 @@
         "name": "Köln",
         "police": 0.6,
         "pop": 1080,
+        "reputation": "Hier kifft man gesellig – und zu Karneval sowieso.",
         "spaceport": false,
         "supply": {},
         "wealth": 1.1
@@ -60345,6 +60428,7 @@
         "name": "Kopenhagen",
         "police": 0.55,
         "pop": 650,
+        "reputation": "Hyggelig – und in der Freistadt nimmt man es nicht so genau.",
         "spaceport": false,
         "supply": {
           "haschisch": 1.5
@@ -60357,6 +60441,7 @@
         "name": "Leipzig",
         "police": 0.5,
         "pop": 620,
+        "reputation": "Klein-Paris mit großem Hunger auf Wachmacher.",
         "spaceport": false,
         "supply": {
           "speed": 2.5
@@ -60369,6 +60454,7 @@
         "name": "Lissabon",
         "police": 0.3,
         "pop": 550,
+        "reputation": "Sieben Hügel, Fado und ein Hafen mit Blick nach Südamerika.",
         "spaceport": false,
         "supply": {
           "haschisch": 1.5,
@@ -60385,6 +60471,7 @@
         "name": "Mailand",
         "police": 0.7,
         "pop": 1370,
+        "reputation": "Mode, Espresso und eine feine Nase für das Weiße.",
         "spaceport": false,
         "supply": {},
         "wealth": 1.5
@@ -60397,6 +60484,7 @@
         "name": "München",
         "police": 0.8,
         "pop": 1500,
+        "reputation": "Hier dealt man im Trachtenjanker und rechnet in Maß.",
         "spaceport": false,
         "supply": {
           "gras": 0.6,
@@ -60415,6 +60503,7 @@
         "name": "Paris",
         "police": 0.75,
         "pop": 2100,
+        "reputation": "Savoir-vivre bis zum Morgengrauen.",
         "spaceport": false,
         "supply": {},
         "wealth": 1.6
@@ -60425,6 +60514,7 @@
         "name": "Prag",
         "police": 0.45,
         "pop": 1350,
+        "reputation": "Altstadt, Bier und Hinterhof-Labore mit langer Tradition.",
         "spaceport": false,
         "supply": {
           "pilze": 1.3,
@@ -60438,6 +60528,7 @@
         "name": "Rotterdam",
         "police": 0.45,
         "pop": 650,
+        "reputation": "Größter Hafen des Kontinents – und der Zoll kann nicht jede Kiste öffnen.",
         "spaceport": false,
         "supply": {
           "heroin": 1.8,
@@ -60454,6 +60545,7 @@
         "name": "Wien",
         "police": 0.65,
         "pop": 2000,
+        "reputation": "Walzer, Kaffeehaus und eine Prise Melancholie.",
         "spaceport": false,
         "supply": {},
         "wealth": 1.3
@@ -60869,6 +60961,35 @@
         "weapons": "weapons/_fallback.svg"
       }
     },
+    "knowledge": {
+      "decay_grace_days": 14,
+      "level_names": [
+        "Fremd",
+        "Bekannt",
+        "Stammkunde",
+        "Einheimisch"
+      ],
+      "levels": [
+        0,
+        3,
+        10,
+        20
+      ],
+      "max_days": 30,
+      "min_daily_turnover": 10000,
+      "trend_period_ticks": [
+        36,
+        36,
+        18,
+        6
+      ],
+      "trend_steps": [
+        3,
+        5,
+        5,
+        5
+      ]
+    },
     "laundering": {
       "closure_ticks": 144,
       "fee_min": 0.05,
@@ -61016,6 +61137,24 @@
       "upgrade_upkeep_bonus": 0.1,
       "wealth_exponent": 0.5
     },
+    "reputation": {
+      "billig_max_q": 0.8,
+      "ecke_min": 1.4,
+      "phrases": {
+        "billig": "{waren} günstig",
+        "ecke": "{waren} an jeder Ecke",
+        "spottbillig": "{waren} spottbillig",
+        "suendhaft": "{waren} sündhaft teuer",
+        "teuer": "{waren} gefragt und teuer",
+        "wealth_cheap": "Billiges Pflaster",
+        "wealth_expensive": "Teures Pflaster"
+      },
+      "spottbillig_max_q": 0.5,
+      "suendhaft_min_q": 2.0,
+      "teuer_min_q": 1.25,
+      "wealth_cheap_max": 0.9,
+      "wealth_expensive_min": 1.5
+    },
     "ships": {
       "frachter": {
         "capacity": 5000,
@@ -61153,6 +61292,30 @@
       "train_price_per_km": 15,
       "train_speed": 120,
       "vehicle_resale_rate": 0.6
+    },
+    "trend": {
+      "labels3": [
+        "gerade billiger als sonst",
+        "wie immer",
+        "gerade teurer als sonst"
+      ],
+      "labels5": [
+        "deutlich billiger als sonst",
+        "etwas billiger als sonst",
+        "wie immer",
+        "etwas teurer als sonst",
+        "deutlich teurer als sonst"
+      ],
+      "steps3": [
+        0.92,
+        1.08
+      ],
+      "steps5": [
+        0.85,
+        0.95,
+        1.05,
+        1.15
+      ]
     },
     "unlocks": {
       "bordell": {
@@ -61842,7 +62005,7 @@
     }
   ],
   "sources": {
-    "parameters.toml": "12f23594d9d70e33950759dc920f0ac1558ede8083f32a960141d5c90e1b51b6",
-    "verify.py": "8fb907571a451548222f723f6b661d2cc119d7b06d8a0cbb30792658aa566f72"
+    "parameters.toml": "fc6322ca5f9caa20c1d30c3970df57d8625651d59cda1158fb07bce3a378e428",
+    "verify.py": "7d6f6c42b6518c2ffdaa92a7f411e837d594ae5fff62ad5caca178409787a48e"
   }
 }
