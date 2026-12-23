@@ -6,6 +6,7 @@ import type { GameParameters } from '../../domain/index.js';
 import type { AccessTokenPayload } from '../../plugins/auth.js';
 import { createPlayerForUser } from '../player/player.service.js';
 import { setJournalContext } from '../journal/context.js';
+import { lockTickShared } from '../world/tick-lock.js';
 import { currentTick } from '../world/world-clock.js';
 import type { LoginInput, RegisterInput } from './auth.schemas.js';
 
@@ -112,6 +113,8 @@ export function createAuthService({
 
       try {
         const result = await prisma.$transaction(async (tx) => {
+          // Creates a player and books money: tick lock first, like every player action (T-134).
+          await lockTickShared(tx);
           const user = await tx.user.create({
             data: {
               email: input.email,

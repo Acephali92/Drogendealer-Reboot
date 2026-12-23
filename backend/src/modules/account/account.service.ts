@@ -4,6 +4,7 @@ import { AppError, notFound } from '../../lib/errors.js';
 import { verifyPassword } from '../../lib/password.js';
 import { serialize } from '../../lib/serialize.js';
 import { setJournalContext } from '../journal/context.js';
+import { lockTickShared } from '../world/tick-lock.js';
 import { currentTick } from '../world/world-clock.js';
 import { forfeitOpenLoan } from '../laundering/loan-shark.service.js';
 import { bookMoney } from '../money/ledger.js';
@@ -118,6 +119,8 @@ export async function deleteAccount(prisma: PrismaClient, userId: string, passwo
   }
 
   await prisma.$transaction(async (tx) => {
+    // Changes player, journals and trips: tick lock first, like every player action (T-134).
+    await lockTickShared(tx);
     if (user.player) {
       // One action, initiated by the player: all journal rows share one correlationId (TD-022).
       await setJournalContext(tx, {

@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { AppError } from '../../lib/errors.js';
 import { serialize } from '../../lib/serialize.js';
+import { lockTickShared } from '../world/tick-lock.js';
 import { currentTick } from '../world/world-clock.js';
 
 export interface CommandResult {
@@ -42,7 +43,8 @@ const hashBody = (body: unknown) =>
     .digest('hex');
 
 /**
- * Runs `run` in one transaction and, with a key, stores its result there as well. Concurrent requests
+ * Runs `run` in one transaction and, with a key, stores its result there as well. The transaction takes the
+ * tick lock shared before anything else (T-134): player actions never interleave with a tick. Concurrent requests
  * with the same key: the unique index (playerId, idempotencyKey) lets only one commit; the other one
  * returns the stored result.
  */
@@ -58,6 +60,8 @@ export async function runCommand(
   }
   try {
     return await prisma.$transaction(async (tx) => {
+      // First lock of every player action: never interleaves with a tick (T-134, TD-033).
+      await lockTickShared(tx);
       const result = await run(tx);
       if (opts.key !== undefined) {
         await tx.commandLog.create({

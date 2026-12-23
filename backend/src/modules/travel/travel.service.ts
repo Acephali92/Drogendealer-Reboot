@@ -46,6 +46,7 @@ import { addProfessionXp, professionXp } from '../laundering/professions.service
 import { payCashFirst } from '../money/ledger.js';
 import { missingControlNotices, noticeArrival, noticeControl } from './travel-notices.js';
 import { effectiveQuantity, playerLots } from '../trade/lots.js';
+import { lockTickShared } from '../world/tick-lock.js';
 import { currentTick, type WorldRuntime } from '../world/world-clock.js';
 
 type Db = Prisma.TransactionClient | PrismaClient;
@@ -446,6 +447,7 @@ export async function resolveDueTravelFor(
   const tick = await currentTick(prisma);
   if ((await dueTravels(prisma, params, tick, playerId)).length === 0) return;
   await prisma.$transaction(async (tx) => {
+    await lockTickShared(tx); // before the player row (T-134)
     await lockPlayer(tx, playerId);
     const tickNow = await currentTick(tx);
     for (const t of await dueTravels(tx, params, tickNow, playerId))
