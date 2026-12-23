@@ -262,6 +262,14 @@ export const EXPERIMENTS: Record<string, Experiment> = {
     scenario: { ...sc('t802-fair-t1000', 'T-802: wie t802-fair, knowledge.min_daily_turnover 100 € → 1 000 € (gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairMinTurnover: 100_000 }), seedPrefix: 't120-final' },
     hypothesis: 'Eine hohe Schwelle bremst vor allem Einsteiger (A, D) beim Aufbau von Ortskenntnis.',
   },
+  't802-fair-cautious': {
+    scenario: { ...sc('t802-fair-cautious', 'T-802 Sensitivität: wie t802-fair, Prognosefaktor startet bei 0,8 statt 1 (Misstrauen gegenüber Gerüchten; gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairForecastStart: 0.8 }), seedPrefix: 't120-final' },
+    hypothesis: 'Die frühen Fehlkäufe aus Ruf-Schätzungen (realisiert ≈ 0,66 × erwartet) treiben die A-Abstürze; mit Abschlag sinkt der Anteil deutlich.',
+  },
+  't802-fair-cliche': {
+    scenario: { ...sc('t802-fair-cliche', 'T-802 Sensitivität: wie t802-fair, ohne Erinnerung nur Klischee-Routen (gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairCliche: true }), seedPrefix: 't120-final' },
+    hypothesis: 'Wer sich an den Ruf hält (billig → teuer), handelt planbarer; A stürzt seltener ab als bei freier Wahl über grobe Schätzungen.',
+  },
   't802-fair-vet': {
     scenario: { ...sc('t802-fair-vet', 'T-802: wie t802-fair, beobachtete Bots A–E starten als Veteranen (Einheimisch überall, Erinnerung an alle Märkte; gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairVeteranTracked: true }), seedPrefix: 't120-final' },
     hypothesis: 'Erfahrung lohnt sich messbar: Veteranen erreichen bei gleichem Profil ein höheres Vermögen als Neulinge (t802-fair), bleiben aber unter dem Vollwissen (t802-full).',

@@ -53,6 +53,7 @@ function evalTrade(w: World, pl: Player, from: string, to: string, g: string, bu
   const src = w.market(from, g);
   const dst = w.market(to, g);
   if (!src || !dst) return null;
+  if (!w.fairAllows(pl, from, to, g)) return null;
   const travel = w.travelCost(pl, from, to);
   const money = budget - travel.cost;
   if (money <= 0) return null;

@@ -92,6 +92,10 @@ export interface SimOptions {
   fairInfo?: boolean;
   /** T-802: Schwelle knowledge.min_daily_turnover (ct) für Experimente überschreiben */
   fairMinTurnover?: number;
+  /** T-802 Sensitivität: Startwert des gelernten Prognosefaktors (Misstrauen gegenüber Gerüchten), Standard 1 */
+  fairForecastStart?: number;
+  /** T-802 Sensitivität: ohne Erinnerung nur Klischee-Routen (Einkauf „billig/spottbillig“, Verkauf „teuer/sündhaft“) */
+  fairCliche?: boolean;
   /** T-802: beobachtete Spieler starten als Veteranen (Ortskenntnis „Einheimisch“ überall, Erinnerung an alle Märkte) */
   fairVeteranTracked?: boolean;
 }
@@ -326,7 +330,7 @@ export class World {
       lastLoanDay: -999,
       stuckDays: 0,
       recoveries: 0,
-      forecastBias: 1,
+      forecastBias: this.o.fairInfo && this.o.fairForecastStart !== undefined ? this.o.fairForecastStart : 1,
       buyCity: new Map(),
       xpFinanzen: 0,
       washedCt: 0,
@@ -1003,6 +1007,19 @@ export class World {
     if (!this.fair || !pl.fair || city === pl.city) return { value: v, src: 'local', level: -1 };
     const est = this.fair.estimate(pl.fair, city, good, this.t, this.tpd);
     return { value: Math.floor((v * est.P) / this.price(this.market(city, good)!)), src: est.src, level: est.level };
+  }
+
+  /**
+   * T-802 Sensitivität `fairCliche`: Ohne Erinnerung an den Markt kommen nur Klischee-Städte in Frage
+   * (Einkauf in „billig/spottbillig“, Verkauf in „teuer/sündhaft“). Vor Ort ist alles erlaubt.
+   */
+  fairAllows(pl: Player, from: string, to: string, good: string): boolean {
+    if (!this.o.fairCliche || !this.fair || !pl.fair) return true;
+    const known = (c: string) => c === pl.city || pl.fair!.memory.has(`${c}/${good}`);
+    const cls = (c: string) => this.fair!.repClass(c, good);
+    if (!known(from) && !['billig', 'spottbillig'].includes(cls(from) ?? '')) return false;
+    if (!known(to) && !['teuer', 'suendhaft'].includes(cls(to) ?? '')) return false;
+    return true;
   }
 
   expectedBuy(pl: Player, city: string, good: string, q: number): number | null {

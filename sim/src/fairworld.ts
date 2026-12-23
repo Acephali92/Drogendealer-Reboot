@@ -92,7 +92,7 @@ export class FairWorld {
     for (const m of marketList) {
       const mm = multipliers(p, m.city, m.good);
       if (!mm) continue;
-      const cls = reputationClass(p, m.city, m.good) ?? 'none';
+      const cls = this.repClass(m.city, m.good) ?? 'none';
       (qs.get(cls) ?? qs.set(cls, []).get(cls)!).push(mm[1] / mm[0]);
       if (cls !== 'none' && cls !== 'ecke') this.fidelity.set(m.key, { cls, hit: 0, n: 0 });
     }
@@ -102,6 +102,11 @@ export class FairWorld {
     }
     for (const [k, v] of qs) this.qRep.set(k, median(v));
     for (const [k, v] of ws) this.wRep.set(k, median(v));
+  }
+
+  /** F-FAIR-01: Klischee nur für Erdwaren (Weltraumwaren am Raumhafen haben keinen Ruf). */
+  repClass(city: string, good: string): RepClass | null {
+    return this.p.goods[good]!.realm === 'earth' ? reputationClass(this.p, city, good) : null;
   }
 
   newPlayer(): FairPlayer {
@@ -172,7 +177,7 @@ export class FairWorld {
 
   /** Ruf-Schätzung des Normalpreises (ohne Besuch). */
   reputationPrice(city: string, good: string): number {
-    const cls = reputationClass(this.p, city, good) ?? 'none';
+    const cls = this.repClass(city, good) ?? 'none';
     const q = this.qRep.get(cls) ?? 1;
     const w = this.wRep.get(wealthClass(this.p, city) ?? 'none') ?? 1;
     return this.p.goods[good]!.base_price * w * q ** this.p.economy.elasticity;
