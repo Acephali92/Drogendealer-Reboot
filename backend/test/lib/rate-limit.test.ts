@@ -44,6 +44,23 @@ describe('sliding window (MemoryRateLimitStore)', () => {
   });
 });
 
+describe('data minimisation (sweep)', () => {
+  it('drops keys whose newest request has left the window, keeps the others', () => {
+    const s = new MemoryRateLimitStore(100);
+    s.hit('ip:a', 5, 60_000, 0);
+    s.hit('ip:a', 5, 60_000, 30_000);
+    s.hit('ip:b', 5, 1_000, 30_000);
+    s.sweep(45_000); // b's window (1 s) has run out, a's newest request is still inside
+    expect(s.size).toBe(1);
+    s.sweep(89_999);
+    expect(s.size).toBe(1);
+    s.sweep(90_000); // a's newest request (30 s) leaves its 60-s window
+    expect(s.size).toBe(0);
+    // A key that comes back starts with a fresh window.
+    expect(s.hit('ip:a', 1, 60_000, 90_001).allowed).toBe(true);
+  });
+});
+
 describe('ipKey (Agent 1, condition 2)', () => {
   it('keeps IPv4 and unwraps IPv4-mapped IPv6', () => {
     expect(ipKey('203.0.113.7')).toBe('203.0.113.7');
