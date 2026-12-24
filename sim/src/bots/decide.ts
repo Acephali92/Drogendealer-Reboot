@@ -207,8 +207,16 @@ export function decide(w: World, pl: Player): void {
     }
   }
 
-  let choice: Option | null;
-  if (prof.errorRate > 0 && rand(w, pl, 'err') < prof.errorRate && opts.length > 0) {
+  let choice: Option | null = null;
+  // T-802 Hebel (c): Einsteiger folgt einmal dem Hinweis (Ware, Zielstadt) ab der Startstadt
+  const hint = pl.fair?.hint;
+  if (hint) {
+    pl.fair!.hint = undefined;
+    if (pl.city === hint.from) choice = evalTrade(w, pl, pl.city, hint.to, hint.good, budget, cap);
+  }
+  if (choice) {
+    // Hinweis befolgt
+  } else if (prof.errorRate > 0 && rand(w, pl, 'err') < prof.errorRate && opts.length > 0) {
     // Fehlentscheidung: zufällige Option (auch unprofitable)
     choice = opts[Math.floor(rand(w, pl, 'pick') * opts.length)]!;
   } else {

@@ -360,7 +360,7 @@ export class World {
     if (this.fair) {
       pl.fair = this.fair.newPlayer();
       if (this.o.fairStartKnowledge) this.fair.startKnowledge(pl.fair, startCity, this.nearest(startCity, 3), Math.floor(this.t / this.tpd), this.t, (c) => [...this.byCity.get(c)!.keys()].map((g) => `${c}/${g}`));
-      if (this.o.fairHint) this.fair.hint(pl.fair, startCity, this.cities, this.t, (a, b) => trainCost(this.p, distance(this.p, a, b)));
+      if (this.o.fairHint) this.fair.hint(pl.fair, startCity, this.cities, this.p.player.backpack_capacity, (a, b) => trainCost(this.p, distance(this.p, a, b)));
       if (tracked && this.o.fairVeteranTracked) this.fair.makeVeteran(pl.fair, this.cities, Math.floor(this.t / this.tpd), this.t, [...this.markets.keys()]);
     }
     this.players.push(pl);

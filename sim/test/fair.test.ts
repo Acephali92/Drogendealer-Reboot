@@ -53,6 +53,7 @@ describe('Marktwissen (T-802)', () => {
     expect(near).toHaveLength(3);
     for (const c of ['berlin', ...near]) expect(pl.fair!.memory.has(`${c}/gras`)).toBe(true);
     expect(pl.fair!.memory.size).toBeGreaterThan(4 * 5);
+    expect(pl.fair!.hint?.from).toBe('berlin');
     const plain = new World(p, loadProposals().data, { ...base, seed: 'lev', days: 1 });
     const q = plain.addPlayer('y', 'A', false, 'berlin');
     expect(w.travelCost(pl, 'berlin', 'hamburg').cost).toBe(Math.ceil(plain.travelCost(q, 'berlin', 'hamburg').cost * 0.5));

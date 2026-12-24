@@ -36,6 +36,8 @@ export type EstSource = 'memory' | 'memory+trend' | 'reputation+trend' | 'reputa
 export interface FairPlayer {
   memory: Map<string, Memory>;
   know: Map<string, Knowledge>;
+  /** T-802 Hebel (c): offener Einsteiger-Hinweis */
+  hint?: { from: string; good: string; to: string };
 }
 
 export interface MarketLike {
@@ -166,24 +168,24 @@ export class FairWorld {
   }
 
   /**
-   * T-802 Hebel (c): Einsteiger-Hinweis auf eine Klischee-Route ab der Startstadt bzw. in die nächste Klischee-Quelle:
-   * Route (Quelle „billig/spottbillig“, Ziel „teuer/sündhaft“) mit dem größten Normalpreis-Abstand je Einheit abzüglich
-   * Bahnkosten für 20 Einheiten; der Spieler kennt danach beide Normalpreise (P*). [Annahme] Umfang des Hinweises.
+   * T-802 Hebel (c), Regel Agent 2: Einsteiger-Hinweis = Ware und Zielstadt der besten Route ab der Startstadt nach
+   * P*-Spanne × Rucksack-Ladung minus Bahnkosten; ohne Zahlen. [Annahme] Der Spieler folgt dem Hinweis bei seiner
+   * ersten Entscheidung in der Startstadt (sofern bezahlbar), danach entscheidet er wie gewohnt.
    */
-  hint(fp: FairPlayer, start: string, cities: readonly string[], t: number, fare: (a: string, b: string) => number): void {
-    let best: { src: string; dst: string; v: number } | null = null;
+  hint(fp: FairPlayer, start: string, cities: readonly string[], backpack: number, fare: (a: string, b: string) => number): void {
+    let best: { good: string; to: string; v: number } | null = null;
     const pStar = new Map(this.marketList.map((m) => [m.key, m.pStar]));
     for (const m of this.marketList) {
-      if (!['billig', 'spottbillig'].includes(this.repClass(m.city, m.good) ?? '')) continue;
+      if (m.city !== start) continue;
+      const units = Math.floor(backpack / this.p.goods[m.good]!.volume);
       for (const c of cities) {
-        if (!['teuer', 'suendhaft'].includes(this.repClass(c, m.good) ?? '')) continue;
-        const dst = `${c}/${m.good}`;
-        const v = 20 * (pStar.get(dst)! - m.pStar) - fare(m.city, c) - (m.city === start ? 0 : fare(start, m.city));
-        if (!best || v > best.v) best = { src: m.key, dst, v };
+        const dst = pStar.get(`${c}/${m.good}`);
+        if (c === start || dst === undefined) continue;
+        const v = units * (dst - m.pStar) - fare(start, c);
+        if (!best || v > best.v) best = { good: m.good, to: c, v };
       }
     }
-    if (!best) return;
-    for (const key of [best.src, best.dst]) if (!fp.memory.has(key)) fp.memory.set(key, { P: pStar.get(key)!, t });
+    if (best && best.v > 0) fp.hint = { from: start, good: best.good, to: best.to };
   }
 
   /** T-802: Veteran – höchste Ortskenntnis in allen Städten und Erinnerung an alle Märkte. */
