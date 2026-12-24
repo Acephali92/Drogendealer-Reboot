@@ -505,7 +505,7 @@
 >
 > - **Speicher im ungünstigsten Fall:** Das Zeitstempel-Log hält je Schlüssel bis zu `limit` Einträge. Bei `RATE_LIMIT_MAX_KEYS` = 100 000 und dem größten IP-Limit (1 200) sind das etwa 1,2 · 10⁸ Zahlen, grob 1 GB, etwa bei einem Angreifer mit vielen /64-Präfixen.
 > - Abhilfe spätestens mit dem Redis-Schritt: ein Speicherbudget statt einer reinen Schlüsselzahl, oder das gleitende Fenster als Näherung mit zwei Zählern (aktuelles und voriges Fenster, gewichtet).
-> - **`/players/online`:** Seit dem Folge-PR gilt der übliche Standard `limit` = 20 statt 100 (Agent 4: das Frontend nutzt nur `count`, die Gesamtzahl).
+> - **Kurs-Vorschau und Order teilen sich die Klasse `trade`** (Agent 4 nach einem Test gegen #140). Ein Handelsdialog kostet zwei Vorschauen (Maximum und Menge, mit 300 ms Entprellung) und den Kauf. Ein sehr schneller Händler mit etwa 15 Käufen pro Minute käme an die Entwicklungsgrenze von 60/min. Beim Festlegen der Produktionswerte (T-602) beachten; falls es im Test auffällt, bekommt die Vorschau eine eigene Klasse.
 
 - **Kontext:** ADR-026 verlangt drei Dinge.
   - Ratenbegrenzung je Konto und je IP mit gleitendem Fenster, je Aktionsart. Der Speicher liegt hinter einer Schnittstelle und vorerst im Arbeitsspeicher.
