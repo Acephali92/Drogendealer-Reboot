@@ -7,7 +7,7 @@ const tickerQuerySchema = z.object({
 
 /** Public live ticker ("X erreicht die Stadt Y"). Events are written by the game systems later. */
 const tickerRoutes: FastifyPluginAsync = async (app) => {
-  app.get('/ticker', async (request) => {
+  app.get('/ticker', { config: { rateClass: 'lists', etag: true } }, async (request) => {
     const { limit } = tickerQuerySchema.parse(request.query);
     const events = await app.prisma.tickerEvent.findMany({
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],

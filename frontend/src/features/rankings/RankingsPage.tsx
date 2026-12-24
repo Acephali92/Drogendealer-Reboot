@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Medal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { RankingRow, RankingType } from '@/api/types';
-import { useRanking } from '@/api/queries';
+import { useMe, useRanking } from '@/api/queries';
 import { RANKING_PAGE } from '@/api/endpoints';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -78,6 +78,14 @@ export function RankingsPage() {
   const pages = Math.max(1, Math.ceil(total / RANKING_PAGE));
   const page = Math.floor(offset / RANKING_PAGE) + 1;
   const myRank = r.data?.me ?? null;
+  const hasClan = !!useMe().data?.clanId;
+  // Ohne eigenen Platz: kein Clan, oder die Liste ist je Takt zwischengespeichert (T-804) und man ist neu
+  const missingText =
+    type === 'clans' && !hasClan
+      ? t('rankings.noClan')
+      : r.data?.updatedAt
+        ? t(type === 'clans' ? 'rankings.clanNotYet' : 'rankings.notYet')
+        : t('rankings.notListed');
   const changeType = (v: RankingType) => {
     setType(v);
     setOffset(0);
@@ -163,7 +171,7 @@ export function RankingsPage() {
                     </Button>
                   </>
                 ) : (
-                  <span className="text-ink-faint">{t('rankings.notListed')}</span>
+                  <span className="text-ink-faint">{missingText}</span>
                 )}
               </div>
             )}

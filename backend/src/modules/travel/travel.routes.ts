@@ -15,12 +15,12 @@ const travelRoutes: FastifyPluginAsync = async (app) => {
     getCurrentTravel(app.prisma, app.gameParams, app.world, request.user.pid),
   );
 
-  app.get('/travel/quote', async (request) => {
+  app.get('/travel/quote', { config: { rateClass: 'travel' } }, async (request) => {
     const q = quoteQuerySchema.parse(request.query);
     return serialize(await quoteTravel(app.prisma, app.gameParams, app.world, request.user.pid, q.to));
   });
 
-  app.post('/travel', async (request, reply) => {
+  app.post('/travel', { config: { rateClass: 'travel' } }, async (request, reply) => {
     const body = departSchema.parse(request.body);
     const result = await runCommand(
       app.prisma,
@@ -41,7 +41,7 @@ const travelRoutes: FastifyPluginAsync = async (app) => {
     return reply.status(result.statusCode).send(result.body);
   });
 
-  app.post('/travel/control', async (request, reply) => {
+  app.post('/travel/control', { config: { rateClass: 'travel' } }, async (request, reply) => {
     const body = controlSchema.parse(request.body);
     const result = await runCommand(
       app.prisma,

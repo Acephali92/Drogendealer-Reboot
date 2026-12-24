@@ -1,9 +1,12 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
-import rateLimit from '@fastify/rate-limit';
 import { corsOrigins, type Env } from './config/env.js';
 import prismaPlugin from './plugins/prisma.js';
+import rateLimitPlugin from './plugins/rate-limit.js';
+import etagPlugin from './plugins/etag.js';
+import { TickCache } from './lib/tick-cache.js';
+import { MemoryRateLimitStore } from './lib/rate-limit/store.js';
 import { loadGameParameterFile, type LoadedGameParameters } from './config/parameters.js';
 import { syncCatalog } from './modules/catalog/catalog.js';
 import {
@@ -47,6 +50,8 @@ declare module 'fastify' {
     world: WorldRuntime;
     /** Real-world datasets, information only, never used by game rules (ADR-025, T-128). */
     realWorld: RealWorldData;
+    /** Lists computed at most once per tick (T-804, TD-035); cleared on account deletion. */
+    tickCache: TickCache;
   }
 }
 
@@ -98,8 +103,14 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   await app.register(errorsPlugin);
   await app.register(helmet);
   await app.register(cors, { origin: corsOrigins(env.CORS_ORIGIN), credentials: true });
-  // Rate limiting is opt-in per route (see auth routes).
-  await app.register(rateLimit, { global: false });
+  // Rate limits per action class, IP (/64 for IPv6) and account; sliding window in memory (T-804).
+  await app.register(rateLimitPlugin, {
+    enabled: env.RATE_LIMIT === 'on',
+    rules: env.rateLimits,
+    store: new MemoryRateLimitStore(env.RATE_LIMIT_MAX_KEYS),
+  });
+  // ETag / 304 for routes with config.etag (T-804).
+  await app.register(etagPlugin);
   await app.register(prismaPlugin, { databaseUrl: env.DATABASE_URL });
   // Catalog keys (goods, locations, vehicle/equipment types) must match parameters.toml (data model v2).
   // World clock and seed must match the stored world (ADR-016); missing markets are created (T-104).
@@ -114,6 +125,8 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
       seed: env.GAME_SEED,
     });
     app.decorate('world', world);
+    // Lists computed at most once per tick (T-804, ADR-026 point 2).
+    app.decorate('tickCache', new TickCache());
     const created = await initMarkets(app.prisma, gameParams);
     if (created > 0) app.log.info({ created }, 'Markets created');
   } catch (err) {
@@ -135,7 +148,6 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
       await api.register(authRoutes, {
         prefix: '/auth',
         refreshTokenTtlDays: env.REFRESH_TOKEN_TTL_DAYS,
-        rateLimitMax: env.AUTH_RATE_LIMIT_MAX,
       });
 
       // Everything below requires a valid access token.
@@ -146,7 +158,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
           await resolveDueTravelFor(app.prisma, app.gameParams, app.world, request.user.pid);
         });
         await game.register(playerRoutes, { prefix: '/players' });
-        await game.register(accountRoutes, { prefix: '/players', rateLimitMax: env.ACCOUNT_RATE_LIMIT_MAX });
+        await game.register(accountRoutes, { prefix: '/players' });
         await game.register(worldRoutes);
         await game.register(realWorldRoutes);
         await game.register(inventoryRoutes);

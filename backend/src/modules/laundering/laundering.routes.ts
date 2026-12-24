@@ -20,7 +20,7 @@ const launderingRoutes: FastifyPluginAsync = async (app) => {
     serialize(await getLaunderingOverview(app.prisma, app.gameParams, app.world, request.user.pid)),
   );
 
-  app.post('/laundering', async (request, reply) => {
+  app.post('/laundering', { config: { rateClass: 'finance' } }, async (request, reply) => {
     const body = launderSchema.parse(request.body);
     const result = await runCommand(
       app.prisma,
@@ -44,7 +44,7 @@ const launderingRoutes: FastifyPluginAsync = async (app) => {
     serialize(await getLoanSharkStatus(app.prisma, app.gameParams, request.user.pid)),
   );
 
-  app.post('/loan-shark', async (request, reply) => {
+  app.post('/loan-shark', { config: { rateClass: 'finance' } }, async (request, reply) => {
     const result = await runCommand(
       app.prisma,
       {
