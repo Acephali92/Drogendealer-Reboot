@@ -481,7 +481,7 @@
     "CLAN_NAME_TAKEN": "Name oder Kürzel ist vergeben.",
     "FORBIDDEN": "Dafür fehlen dir die Rechte.",
     "RATE_LIMITED": "Zu viele Versuche. Kurz durchatmen.",
-    "RATE_LIMITED_WAIT": "Zu viele Anfragen. Kurz durchatmen, in {{seconds}} s geht es weiter.",
+    "RATE_LIMITED_WAIT": "Langsam, Chef. Kurz durchatmen – in {{seconds}} s geht's weiter.",
     "NETWORK_ERROR": "Server nicht erreichbar.",
     "INVALID_PASSWORD": "Das Passwort ist falsch.",
     "INVALID_ACCESS_TOKEN": "Bitte melde dich erneut an.",

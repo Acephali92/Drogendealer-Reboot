@@ -10,7 +10,7 @@ describe('Fehleranzeige bei 429 (T-804)', () => {
   afterEach(() => vi.useRealTimers());
 
   it('nennt die Wartezeit in der Meldung', () => {
-    expect(errorMessage(limited(12))).toBe('Zu viele Anfragen. Kurz durchatmen, in 12 s geht es weiter.');
+    expect(errorMessage(limited(12))).toBe("Langsam, Chef. Kurz durchatmen – in 12 s geht's weiter.");
     expect(errorMessage(limited())).toBe('Zu viele Versuche. Kurz durchatmen.');
   });
 
