@@ -19,6 +19,10 @@ type Fn = (ctx: Ctx) => unknown | Promise<unknown>;
 
 let hybridMode = false;
 
+/** Schreibende Spielzüge (T-806); Konto, Abmelden, Export/Löschung und Meldungen sind nie blockiert. */
+const SPIELZUG =
+  /\/api\/v1\/(trade|travel|laundering|loan-shark|vehicles|equipment|clans|clan-invites)(\/|$)/;
+
 const run =
   (fn: Fn, status = 200) =>
   async ({
@@ -34,6 +38,10 @@ const run =
     const auth = request.headers.get('authorization');
     const token = auth?.startsWith('Bearer ') ? auth.slice(7) : null;
     try {
+      // T-806: schreibende Spielzüge warten bei offener Türsteher-Kontrolle (428)
+      if (request.method !== 'GET' && SPIELZUG.test(new URL(request.url).pathname)) {
+        E.checkpointGate(s, E.playerForToken(s, token, hybridMode), imageFallbacks);
+      }
       const body = await fn({
         s,
         request,
@@ -103,6 +111,15 @@ const gameHandlers: HttpHandler[] = [
   http.get(
     P('/players/online'),
     run((c) => E.online(c.s)),
+  ),
+  /* (geplant) T-806 Türsteher-Kontrolle */
+  http.get(
+    P('/checkpoint'),
+    run((c) => E.checkpointDto(me(c))),
+  ),
+  http.post(
+    P('/checkpoint/:id'),
+    run(async (c) => E.answerCheckpoint(me(c), c.params.id!, await json(c.request), imageFallbacks)),
   ),
   /* T-104, genutzt ab T-807a */
   http.get(

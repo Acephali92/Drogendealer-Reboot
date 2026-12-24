@@ -6,7 +6,7 @@ import { CityArt } from '@/components/ui/CityArt';
 import { Skeleton, ErrorState } from '@/components/ui/Feedback';
 import { Logo } from '@/components/layout/Logo';
 import { toast } from '@/stores/toast';
-import { errorMessage } from '@/lib/errors';
+import { showError } from '@/lib/errors';
 import { formatNumber, formatPercent } from '@/lib/money';
 
 export function StartCityPage() {
@@ -43,7 +43,7 @@ export function StartCityPage() {
                     toast.success(t('start.chosen', { city: c.name }));
                     navigate('/', { replace: true });
                   },
-                  onError: (e) => toast.error(errorMessage(e)),
+                  onError: (e) => showError(e),
                 })
               }
               style={{ animationDelay: `${i * 30}ms` }}

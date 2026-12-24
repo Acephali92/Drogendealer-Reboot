@@ -11,7 +11,7 @@ export class ApiError extends Error {
     message: string,
     /** Fachliche Zusatzinfos (z. B. `total` bei PRICE_CHANGED, `maxOrder`, `owned`) */
     public details?: Record<string, unknown>,
-    /** Bei 429 (T-804): Sekunden bis zum nächsten erlaubten Versuch */
+    /** Bei 429 (T-804) und 409 mit Wartezeit (T-806): Sekunden bis zum nächsten erlaubten Versuch */
     public retryAfterSeconds?: number,
   ) {
     super(message);
@@ -34,6 +34,9 @@ export function retryAfterSeconds(
   now = Date.now(),
 ): number | undefined {
   let s = Number(details?.retryAfterSeconds);
+  // 409 CHECKPOINT_RETRY_LATER (T-806) nennt zusätzlich den Zeitpunkt
+  if (!Number.isFinite(s) && typeof details?.retryAt === 'string')
+    s = (Date.parse(details.retryAt) - now) / 1000;
   if (!Number.isFinite(s) && header) {
     s = /^\s*\d+\s*$/.test(header) ? Number(header) : (Date.parse(header) - now) / 1000;
   }
@@ -117,7 +120,9 @@ async function raw<T>(method: Method, path: string, opts: RequestOptions = {}): 
       err?.code ?? `HTTP_${res.status}`,
       err?.message ?? res.statusText,
       details,
-      res.status === 429 ? retryAfterSeconds(details, res.headers?.get('Retry-After')) : undefined,
+      res.status === 429 || res.status === 409
+        ? retryAfterSeconds(details, res.headers?.get('Retry-After'))
+        : undefined,
     );
   }
   return data as T;

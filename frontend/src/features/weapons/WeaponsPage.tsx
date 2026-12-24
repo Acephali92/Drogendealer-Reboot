@@ -13,7 +13,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Skeleton } from '@/components/ui/Feedback';
 import { EquipmentImage } from '@/components/ui/GameImages';
 import { toCents } from '@/lib/money';
-import { errorMessage } from '@/lib/errors';
+import { showError } from '@/lib/errors';
 import { toast } from '@/stores/toast';
 
 export function WeaponsPage() {
@@ -109,7 +109,7 @@ export function WeaponsPage() {
                       onClick={() =>
                         buy.mutate(e.id, {
                           onSuccess: () => toast.success(t('weapons.bought', { name: e.name })),
-                          onError: (err) => toast.error(errorMessage(err)),
+                          onError: (err) => showError(err),
                         })
                       }
                     >

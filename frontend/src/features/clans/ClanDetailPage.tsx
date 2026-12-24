@@ -13,7 +13,7 @@ import { Modal } from '@/components/ui/Modal';
 import { ErrorState, Skeleton } from '@/components/ui/Feedback';
 import { formatMoney, toCents } from '@/lib/money';
 import { formatDateTime } from '@/lib/time';
-import { errorMessage } from '@/lib/errors';
+import { showError } from '@/lib/errors';
 import { toast } from '@/stores/toast';
 import { canInvite as roleCanInvite, ROLE_ICON, ROLE_ORDER, ROLE_TONE } from './roles';
 
@@ -43,7 +43,7 @@ export function ClanDetailPage() {
         toast.success(t('clans.invited', { name: name.trim() }));
         setName('');
       },
-      onError: (err) => toast.error(errorMessage(err)),
+      onError: (err) => showError(err),
     });
   };
 
@@ -150,7 +150,7 @@ export function ClanDetailPage() {
                     toast.info(t('clans.left'));
                     navigate('/clans');
                   },
-                  onError: (e) => toast.error(errorMessage(e)),
+                  onError: (e) => showError(e),
                 })
               }
             >

@@ -1,4 +1,12 @@
-import { DEFAULT_TICK_MS, toNotification, toPlayer, toRanking, toWorldClock, withTrend } from './adapters';
+import {
+  DEFAULT_TICK_MS,
+  toCheckpoint,
+  toNotification,
+  toPlayer,
+  toRanking,
+  toWorldClock,
+  withTrend,
+} from './adapters';
 import type { PlayerDto } from './contract';
 
 describe('adapters', () => {
@@ -78,5 +86,21 @@ describe('adapters', () => {
         tickMinutes: 0,
       }),
     ).toEqual({ tick: null, nextTickAtMs: null, tickMs: DEFAULT_TICK_MS });
+  });
+
+  it('lässt beim Türsteher nur eigene oder https-Bildpfade zu (T-806)', () => {
+    const c = toCheckpoint({
+      id: 'cp',
+      prompt: 'Zeig mir alle Waffen',
+      cards: [
+        { id: 'a', imageUrl: '/checkpoint/cp/cards/x' },
+        { id: 'b', imageUrl: '//fremd.example/x.png' },
+        { id: 'c', imageUrl: 'javascript:alert(1)' },
+        { id: 'd', imageUrl: 'https://cdn.example/x.webp' },
+      ],
+      textOptions: [{ id: 'o', label: 'Messer' }],
+      expiresAt: '2026-12-24T12:10:00.000Z',
+    });
+    expect(c.cards.map((x) => x.id)).toEqual(['a', 'd']);
   });
 });
