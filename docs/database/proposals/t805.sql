@@ -18,7 +18,7 @@
 --
 --   1. Rohsignale der Spielzüge          PlayerActionSample   (≤ 7 Tage)
 --   2. Türsteher-Kontrollen              DoormanChallenge     (≤ 7 Tage)
---   3. Tageskennzahlen                   PlayerSignalDaily    (bis zur Kontolöschung)
+--   3. Tageskennzahlen                   PlayerSignalDaily, PlayerRejectedDaily (bis zur Kontolöschung)
 --   4. Verdachtsstufe und Historie       PlayerSuspicion + SuspicionChange
 --   5. Löschjob und Prüffunktionen       purge_behaviour_data(), behaviour_violations()
 --   6. Verdachtsliste für den Betreiber  SuspicionList
@@ -56,10 +56,12 @@ BEGIN
   SELECT max("receivedAt") INTO v_same FROM "PlayerActionSample"
    WHERE "playerId" = NEW."playerId" AND "action" = NEW."action" AND "receivedAt" <= NEW."receivedAt";
   SELECT "startedAt" INTO v_tick FROM "WorldTick" WHERE "tick" = NEW."tick";
-  NEW."sincePrevMs"     := (extract(epoch FROM NEW."receivedAt" - v_prev) * 1000)::integer;
-  NEW."sincePrevSameMs" := (extract(epoch FROM NEW."receivedAt" - v_same) * 1000)::integer;
+  -- Abstände über ~24 Tage werden bei 2^31−1 ms gekappt (als Signal ohne Bedeutung).
+  -- Ohne Vorgänger bleibt der Abstand NULL (least() allein würde NULL übergehen und kappen).
+  NEW."sincePrevMs"     := CASE WHEN v_prev IS NOT NULL THEN least(2147483647, extract(epoch FROM NEW."receivedAt" - v_prev) * 1000)::integer END;
+  NEW."sincePrevSameMs" := CASE WHEN v_same IS NOT NULL THEN least(2147483647, extract(epoch FROM NEW."receivedAt" - v_same) * 1000)::integer END;
   -- Eine Anfrage, die vor dem Tick-Beginn empfangen und erst danach verbucht wurde, zählt als 0.
-  NEW."sinceTickMs"     := greatest(0, (extract(epoch FROM NEW."receivedAt" - v_tick) * 1000)::integer);
+  NEW."sinceTickMs"     := CASE WHEN v_tick IS NOT NULL THEN least(2147483647, greatest(0, extract(epoch FROM NEW."receivedAt" - v_tick) * 1000))::integer END;
   RETURN NEW;
 END;
 $$;
@@ -92,100 +94,156 @@ CREATE INDEX "DoormanChallenge_issuedAt_idx" ON "DoormanChallenge" ("issuedAt");
 
 
 -- ───────────── 3. Tageskennzahlen ─────────────
--- Je Spieler und Kalendertag (Europe/Berlin, wie TD-031). Gespeichert werden Summen und Verteilungen,
+-- Je Spieler und Kalendertag in Europe/Berlin (wie TD-031). Gespeichert werden Summen und Verteilungen,
 -- aus denen sich jede Schwelle nachträglich anwenden lässt:
 --   * je Aktion n, Summe und Quadratsumme der Abstände (→ Mittelwert, Standardabweichung, CV),
 --   * Histogramme mit festen Klassengrenzen (bucketVersion), keine Schwellen,
---   * aktive Stunden (Bitmaske 0…23) und längste Folge aktiver Stunden,
+--   * Stundenblöcke ab Berliner Mitternacht: 24, an den Tagen der Zeitumstellung 23 bzw. 25 (dayHours).
+--     Bit i der Maske = mindestens ein Zug in Stunde i des Tages. Kein scheinbarer Dauertag, keine
+--     scheinbare Lücke an der Zeitumstellung (Agent 5),
+--   * längste Folge aktiver Stunden und längste Pause **mit Übertrag vom Vortag** (Agent 5): Eine Pause über
+--     Mitternacht (Schlaf) zählt am Tag ihres Endes ganz. trailingIdleHours ist der Übertrag für den Folgetag;
+--     ist der Vortag unbekannt (erster Tag, ältere Lücke ohne Zeile), ist idleCarryKnown false und der Wert
+--     eine Untergrenze,
 --   * Türsteher: ausgegeben, gelöst, Fehlversuche, Antwortzeiten.
 -- Klassengrenzen v1 in ms: <250 <500 <1000 <2000 <5000 <30000 <300000 ≥300000 (8 Klassen).
 CREATE TABLE "PlayerSignalDaily" (
-  "playerId"         TEXT NOT NULL REFERENCES "Player"("id") ON DELETE RESTRICT,
-  "day"              DATE NOT NULL,
-  "bucketVersion"    SMALLINT NOT NULL DEFAULT 1,
-  "actions"          INTEGER NOT NULL CHECK ("actions" >= 0),
+  "playerId"            TEXT NOT NULL REFERENCES "Player"("id") ON DELETE RESTRICT,
+  "day"                 DATE NOT NULL,
+  "bucketVersion"       SMALLINT NOT NULL DEFAULT 1,
+  "dayHours"            SMALLINT NOT NULL CHECK ("dayHours" IN (23, 24, 25)),
+  "actions"             INTEGER NOT NULL CHECK ("actions" >= 0),
   -- {"TRADE": {"n": 41, "sum": 123456, "sumsq": 9.8e9}, …} über sincePrevSameMs
-  "intervalStats"    JSONB NOT NULL,
-  "sincePrevHist"    INTEGER[] NOT NULL CHECK (cardinality("sincePrevHist") = 8),
-  "sinceTickHist"    INTEGER[] NOT NULL CHECK (cardinality("sinceTickHist") = 8),
-  "activeHoursMask"  INTEGER NOT NULL CHECK ("activeHoursMask" BETWEEN 0 AND 16777215),
-  "longestActiveRun" SMALLINT NOT NULL CHECK ("longestActiveRun" BETWEEN 0 AND 24),
-  "doormanIssued"    SMALLINT NOT NULL DEFAULT 0,
-  "doormanSolved"    SMALLINT NOT NULL DEFAULT 0,
-  "doormanWrong"     SMALLINT NOT NULL DEFAULT 0,
-  "doormanAnswerMs"  INTEGER[] NOT NULL DEFAULT '{}',
-  "computedAt"       TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY ("playerId", "day")
+  "intervalStats"       JSONB NOT NULL,
+  "sincePrevHist"       INTEGER[] NOT NULL CHECK (cardinality("sincePrevHist") = 8),
+  "sinceTickHist"       INTEGER[] NOT NULL CHECK (cardinality("sinceTickHist") = 8),
+  "activeHoursMask"     INTEGER NOT NULL CHECK ("activeHoursMask" >= 0),
+  "longestActiveRun"    SMALLINT NOT NULL CHECK ("longestActiveRun" BETWEEN 0 AND 25),
+  "longestIdleRunHours" INTEGER NOT NULL CHECK ("longestIdleRunHours" >= 0),
+  "trailingIdleHours"   INTEGER NOT NULL CHECK ("trailingIdleHours" >= 0),
+  "idleCarryKnown"      BOOLEAN NOT NULL,
+  "doormanIssued"       SMALLINT NOT NULL DEFAULT 0,
+  "doormanSolved"       SMALLINT NOT NULL DEFAULT 0,
+  "doormanWrong"        SMALLINT NOT NULL DEFAULT 0,
+  "doormanAnswerMs"     INTEGER[] NOT NULL DEFAULT '{}',
+  "computedAt"          TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY ("playerId", "day"),
+  CONSTRAINT "PlayerSignalDaily_mask_fits" CHECK ("activeHoursMask" < (1 << "dayHours")),
+  CONSTRAINT "PlayerSignalDaily_run_fits" CHECK ("longestActiveRun" <= "dayHours")
 );
 CREATE INDEX "PlayerSignalDaily_day_idx" ON "PlayerSignalDaily" ("day");
 
+-- Abgelehnte Spielzüge (Agent 5): nur Zähler je Tag, Aktion und Status, keine Zeitpunkte. Ein Skript, das
+-- Retry-After übergeht, fällt hier auf; Menschen erreichen 429 kaum.
+CREATE TABLE "PlayerRejectedDaily" (
+  "playerId"   TEXT NOT NULL REFERENCES "Player"("id") ON DELETE RESTRICT,
+  "day"        DATE NOT NULL,
+  "action"     TEXT NOT NULL CHECK ("action" ~ '^[A-Z][A-Z_]{1,31}$'),
+  "statusCode" SMALLINT NOT NULL CHECK ("statusCode" BETWEEN 400 AND 499),
+  "count"      INTEGER NOT NULL CHECK ("count" >= 1),
+  PRIMARY KEY ("playerId", "day", "action", "statusCode")
+);
+
+-- Eine Ablehnung zählen: eine Anweisung, außerhalb der (zurückgerollten) Spielzug-Transaktion aufzurufen.
+CREATE FUNCTION "count_rejected_move"(p_player text, p_action text, p_status integer,
+                                      p_at timestamp DEFAULT (now() AT TIME ZONE 'UTC'))
+RETURNS void LANGUAGE sql AS $$
+  INSERT INTO "PlayerRejectedDaily" ("playerId", "day", "action", "statusCode", "count")
+  VALUES (p_player, ((p_at AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Berlin')::date, p_action, p_status, 1)
+  ON CONFLICT ("playerId", "day", "action", "statusCode") DO UPDATE SET "count" = "PlayerRejectedDaily"."count" + 1;
+$$;
+
 -- Klasse eines Abstands (v1)
 CREATE FUNCTION "signal_bucket"(p_ms integer) RETURNS integer LANGUAGE sql IMMUTABLE AS $$
-  SELECT CASE WHEN p_ms IS NULL THEN NULL WHEN p_ms < 250 THEN 1 WHEN p_ms < 500 THEN 2 WHEN p_ms < 1000 THEN 3 WHEN p_ms < 2000 THEN 4
-              WHEN p_ms < 5000 THEN 5 WHEN p_ms < 30000 THEN 6 WHEN p_ms < 300000 THEN 7 ELSE 8 END
+  SELECT CASE WHEN p_ms IS NULL THEN NULL WHEN p_ms < 250 THEN 1 WHEN p_ms < 500 THEN 2 WHEN p_ms < 1000 THEN 3
+              WHEN p_ms < 2000 THEN 4 WHEN p_ms < 5000 THEN 5 WHEN p_ms < 30000 THEN 6 WHEN p_ms < 300000 THEN 7 ELSE 8 END
+$$;
+
+-- Berliner Mitternacht eines Tages als UTC-Zeitstempel (Spalten sind TIMESTAMP(3) in UTC)
+CREATE FUNCTION "berlin_midnight_utc"(p_day date) RETURNS timestamp LANGUAGE sql IMMUTABLE AS $$
+  SELECT (p_day::timestamp AT TIME ZONE 'Europe/Berlin') AT TIME ZONE 'UTC'
 $$;
 
 -- Verdichtet einen Berlin-Kalendertag aus den Rohsignalen; idempotent (überschreibt den Tag).
--- Aufruf: täglich nach Mitternacht Berlin für den Vortag, sicher innerhalb der 7-Tage-Frist.
+-- Aufruf täglich nach Berliner Mitternacht für den Vortag, sicher innerhalb der 7-Tage-Frist. Die Pause
+-- nutzt den Übertrag der letzten früheren Zeile: Tage daher in aufsteigender Reihenfolge verdichten; wird
+-- ein Tag neu berechnet, danach auch die folgenden.
 CREATE FUNCTION "aggregate_player_signals"(p_day date) RETURNS integer LANGUAGE plpgsql AS $$
-DECLARE v_rows integer;
+DECLARE
+  v_start timestamp := "berlin_midnight_utc"(p_day);
+  v_end   timestamp := "berlin_midnight_utc"(p_day + 1);
+  v_hours integer   := (extract(epoch FROM "berlin_midnight_utc"(p_day + 1) - "berlin_midnight_utc"(p_day)) / 3600)::integer;
+  r record; v_blocks integer[]; v_prev record; v_carry integer;
+  v_mask integer; v_run integer; v_best_run integer; v_idle_best integer; v_trailing integer; v_first integer;
+  v_rows integer := 0; i integer;
 BEGIN
-  WITH s AS (
-    SELECT a.*, ((a."receivedAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Berlin') AS local_ts
-    FROM "PlayerActionSample" a
-    WHERE ((a."receivedAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Berlin')::date = p_day
-  ),
-  per_action AS (
-    SELECT "playerId", "action", count("sincePrevSameMs") AS n,
-           COALESCE(sum("sincePrevSameMs"), 0)::float8 AS su,
-           COALESCE(sum("sincePrevSameMs"::float8 * "sincePrevSameMs"), 0) AS sq
-    FROM s GROUP BY 1, 2
-  ),
-  hours AS (
-    SELECT "playerId", array_agg(DISTINCT extract(hour FROM local_ts)::int ORDER BY extract(hour FROM local_ts)::int) AS hs
-    FROM s GROUP BY 1
-  ),
-  hist AS (
-    SELECT "playerId", count(*)::int AS actions FROM s GROUP BY 1
-  ),
-  door AS (
-    SELECT "playerId", count(*)::smallint AS issued, count("solvedAt")::smallint AS solved,
-           COALESCE(sum(greatest("attempts" - CASE WHEN "solvedAt" IS NULL THEN 0 ELSE 1 END, 0)), 0)::smallint AS wrong,
-           COALESCE(array_agg("firstAnswerMs" ORDER BY "issuedAt") FILTER (WHERE "firstAnswerMs" IS NOT NULL), '{}') AS answer_ms
-    FROM "DoormanChallenge"
-    WHERE (("issuedAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Berlin')::date = p_day
-    GROUP BY 1
-  ),
-  players AS (SELECT "playerId" FROM hist UNION SELECT "playerId" FROM door)
-  INSERT INTO "PlayerSignalDaily" ("playerId", "day", "actions", "intervalStats", "sincePrevHist", "sinceTickHist",
-                                   "activeHoursMask", "longestActiveRun", "doormanIssued", "doormanSolved",
-                                   "doormanWrong", "doormanAnswerMs", "computedAt")
-  SELECT pl."playerId", p_day, COALESCE(h.actions, 0),
-         COALESCE((SELECT jsonb_object_agg(pa."action", jsonb_build_object('n', pa.n, 'sum', pa.su, 'sumsq', pa.sq))
-                   FROM per_action pa WHERE pa."playerId" = pl."playerId"), '{}'),
-         array(SELECT (SELECT count(*) FROM s x WHERE x."playerId" = pl."playerId" AND "signal_bucket"(x."sincePrevMs") = b)::int
-               FROM generate_series(1, 8) b ORDER BY b),
-         array(SELECT (SELECT count(*) FROM s x WHERE x."playerId" = pl."playerId" AND "signal_bucket"(x."sinceTickMs") = b)::int
-               FROM generate_series(1, 8) b ORDER BY b),
-         COALESCE((SELECT sum(1 << x) FROM unnest(hr.hs) x), 0)::int,
-         COALESCE((SELECT max(len) FROM (
-                     SELECT count(*) AS len FROM (
-                       SELECT x, x - row_number() OVER (ORDER BY x) AS grp FROM unnest(hr.hs) x) r
-                     GROUP BY grp) runs), 0)::smallint,
-         COALESCE(d.issued, 0), COALESCE(d.solved, 0), COALESCE(d.wrong, 0), COALESCE(d.answer_ms, '{}'),
-         CURRENT_TIMESTAMP
-  FROM players pl
-  LEFT JOIN hist h USING ("playerId")
-  LEFT JOIN hours hr USING ("playerId")
-  LEFT JOIN door d USING ("playerId")
-  ON CONFLICT ("playerId", "day") DO UPDATE SET
-    "actions" = EXCLUDED."actions", "intervalStats" = EXCLUDED."intervalStats",
-    "sincePrevHist" = EXCLUDED."sincePrevHist", "sinceTickHist" = EXCLUDED."sinceTickHist",
-    "activeHoursMask" = EXCLUDED."activeHoursMask", "longestActiveRun" = EXCLUDED."longestActiveRun",
-    "doormanIssued" = EXCLUDED."doormanIssued", "doormanSolved" = EXCLUDED."doormanSolved",
-    "doormanWrong" = EXCLUDED."doormanWrong", "doormanAnswerMs" = EXCLUDED."doormanAnswerMs",
-    "computedAt" = EXCLUDED."computedAt";
-  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  FOR r IN
+    SELECT "playerId" FROM "PlayerActionSample" WHERE "receivedAt" >= v_start AND "receivedAt" < v_end
+    UNION
+    SELECT "playerId" FROM "DoormanChallenge" WHERE "issuedAt" >= v_start AND "issuedAt" < v_end
+  LOOP
+    -- aktive Stundenblöcke ab Berliner Mitternacht (0 … dayHours−1)
+    SELECT COALESCE(array_agg(DISTINCT floor(extract(epoch FROM "receivedAt" - v_start) / 3600)::int
+                              ORDER BY floor(extract(epoch FROM "receivedAt" - v_start) / 3600)::int), '{}')
+      INTO v_blocks
+      FROM "PlayerActionSample" WHERE "playerId" = r."playerId" AND "receivedAt" >= v_start AND "receivedAt" < v_end;
+
+    -- Übertrag: Pause am Ende der letzten früheren Zeile + volle Stunden bis zu diesem Tag
+    SELECT "day", "trailingIdleHours", "idleCarryKnown" INTO v_prev FROM "PlayerSignalDaily"
+     WHERE "playerId" = r."playerId" AND "day" < p_day ORDER BY "day" DESC LIMIT 1;
+    v_carry := CASE WHEN v_prev."day" IS NULL THEN NULL
+                    ELSE v_prev."trailingIdleHours"
+                         + (extract(epoch FROM v_start - "berlin_midnight_utc"(v_prev."day" + 1)) / 3600)::integer END;
+
+    v_mask := 0; v_run := 0; v_best_run := 0; v_idle_best := 0;
+    IF cardinality(v_blocks) = 0 THEN
+      v_first := COALESCE(v_carry, 0) + v_hours; v_idle_best := v_first; v_trailing := v_first;
+    ELSE
+      v_first := COALESCE(v_carry, 0) + v_blocks[1];
+      v_idle_best := v_first;
+      FOR i IN 1 .. cardinality(v_blocks) LOOP
+        v_mask := v_mask | (1 << v_blocks[i]);
+        IF i > 1 AND v_blocks[i] = v_blocks[i - 1] + 1 THEN v_run := v_run + 1; ELSE v_run := 1; END IF;
+        v_best_run := greatest(v_best_run, v_run);
+        IF i > 1 THEN v_idle_best := greatest(v_idle_best, v_blocks[i] - v_blocks[i - 1] - 1); END IF;
+      END LOOP;
+      v_trailing := v_hours - 1 - v_blocks[cardinality(v_blocks)];
+    END IF;
+
+    INSERT INTO "PlayerSignalDaily" ("playerId", "day", "dayHours", "actions", "intervalStats", "sincePrevHist", "sinceTickHist",
+                                     "activeHoursMask", "longestActiveRun", "longestIdleRunHours", "trailingIdleHours",
+                                     "idleCarryKnown", "doormanIssued", "doormanSolved", "doormanWrong", "doormanAnswerMs", "computedAt")
+    SELECT r."playerId", p_day, v_hours,
+           (SELECT count(*) FROM "PlayerActionSample" s WHERE s."playerId" = r."playerId" AND s."receivedAt" >= v_start AND s."receivedAt" < v_end),
+           COALESCE((SELECT jsonb_object_agg(a."action", jsonb_build_object('n', a.n, 'sum', a.su, 'sumsq', a.sq))
+                     FROM (SELECT "action", count("sincePrevSameMs") AS n, COALESCE(sum("sincePrevSameMs"), 0)::float8 AS su,
+                                  COALESCE(sum("sincePrevSameMs"::float8 * "sincePrevSameMs"), 0) AS sq
+                           FROM "PlayerActionSample" s
+                           WHERE s."playerId" = r."playerId" AND s."receivedAt" >= v_start AND s."receivedAt" < v_end
+                           GROUP BY 1) a), '{}'),
+           array(SELECT (SELECT count(*) FROM "PlayerActionSample" s WHERE s."playerId" = r."playerId" AND s."receivedAt" >= v_start
+                           AND s."receivedAt" < v_end AND "signal_bucket"(s."sincePrevMs") = b)::int
+                 FROM generate_series(1, 8) b ORDER BY b),
+           array(SELECT (SELECT count(*) FROM "PlayerActionSample" s WHERE s."playerId" = r."playerId" AND s."receivedAt" >= v_start
+                           AND s."receivedAt" < v_end AND "signal_bucket"(s."sinceTickMs") = b)::int
+                 FROM generate_series(1, 8) b ORDER BY b),
+           v_mask, v_best_run, v_idle_best, v_trailing, v_carry IS NOT NULL,
+           COALESCE(d.issued, 0), COALESCE(d.solved, 0), COALESCE(d.wrong, 0), COALESCE(d.answer_ms, '{}'),
+           CURRENT_TIMESTAMP
+    FROM (SELECT count(*)::smallint AS issued, count("solvedAt")::smallint AS solved,
+                 COALESCE(sum(greatest("attempts" - CASE WHEN "solvedAt" IS NULL THEN 0 ELSE 1 END, 0)), 0)::smallint AS wrong,
+                 COALESCE(array_agg("firstAnswerMs" ORDER BY "issuedAt") FILTER (WHERE "firstAnswerMs" IS NOT NULL), '{}') AS answer_ms
+          FROM "DoormanChallenge" WHERE "playerId" = r."playerId" AND "issuedAt" >= v_start AND "issuedAt" < v_end) d
+    ON CONFLICT ("playerId", "day") DO UPDATE SET
+      "dayHours" = EXCLUDED."dayHours", "actions" = EXCLUDED."actions", "intervalStats" = EXCLUDED."intervalStats",
+      "sincePrevHist" = EXCLUDED."sincePrevHist", "sinceTickHist" = EXCLUDED."sinceTickHist",
+      "activeHoursMask" = EXCLUDED."activeHoursMask", "longestActiveRun" = EXCLUDED."longestActiveRun",
+      "longestIdleRunHours" = EXCLUDED."longestIdleRunHours", "trailingIdleHours" = EXCLUDED."trailingIdleHours",
+      "idleCarryKnown" = EXCLUDED."idleCarryKnown", "doormanIssued" = EXCLUDED."doormanIssued",
+      "doormanSolved" = EXCLUDED."doormanSolved", "doormanWrong" = EXCLUDED."doormanWrong",
+      "doormanAnswerMs" = EXCLUDED."doormanAnswerMs", "computedAt" = EXCLUDED."computedAt";
+    v_rows := v_rows + 1;
+  END LOOP;
   RETURN v_rows;
 END;
 $$;
@@ -290,6 +348,8 @@ CREATE TRIGGER "PlayerSuspicion_delete_guard" BEFORE DELETE ON "PlayerSuspicion"
 FOR EACH ROW EXECUTE FUNCTION "behaviour_delete_guard"();
 CREATE TRIGGER "PlayerSignalDaily_delete_guard" BEFORE DELETE ON "PlayerSignalDaily"
 FOR EACH ROW EXECUTE FUNCTION "behaviour_delete_guard"();
+CREATE TRIGGER "PlayerRejectedDaily_delete_guard" BEFORE DELETE ON "PlayerRejectedDaily"
+FOR EACH ROW EXECUTE FUNCTION "behaviour_delete_guard"();
 CREATE TRIGGER "PlayerActionSample_delete_guard" BEFORE DELETE ON "PlayerActionSample"
 FOR EACH ROW EXECUTE FUNCTION "behaviour_delete_guard"();
 CREATE TRIGGER "DoormanChallenge_delete_guard" BEFORE DELETE ON "DoormanChallenge"
@@ -339,6 +399,7 @@ RETURNS TABLE (check_name text, subject text, detail text) LANGUAGE sql STABLE A
            CASE WHEN EXISTS (SELECT 1 FROM "PlayerActionSample" x WHERE x."playerId" = p."id") THEN 'samples' END,
            CASE WHEN EXISTS (SELECT 1 FROM "DoormanChallenge" x WHERE x."playerId" = p."id") THEN 'doorman' END,
            CASE WHEN EXISTS (SELECT 1 FROM "PlayerSignalDaily" x WHERE x."playerId" = p."id") THEN 'daily' END,
+           CASE WHEN EXISTS (SELECT 1 FROM "PlayerRejectedDaily" x WHERE x."playerId" = p."id") THEN 'rejected' END,
            CASE WHEN EXISTS (SELECT 1 FROM "PlayerSuspicion" x WHERE x."playerId" = p."id") THEN 'suspicion' END,
            CASE WHEN EXISTS (SELECT 1 FROM "SuspicionChange" x WHERE x."playerId" = p."id") THEN 'history' END)
   FROM "Player" p
@@ -346,6 +407,7 @@ RETURNS TABLE (check_name text, subject text, detail text) LANGUAGE sql STABLE A
     AND (EXISTS (SELECT 1 FROM "PlayerActionSample" x WHERE x."playerId" = p."id")
          OR EXISTS (SELECT 1 FROM "DoormanChallenge" x WHERE x."playerId" = p."id")
          OR EXISTS (SELECT 1 FROM "PlayerSignalDaily" x WHERE x."playerId" = p."id")
+         OR EXISTS (SELECT 1 FROM "PlayerRejectedDaily" x WHERE x."playerId" = p."id")
          OR EXISTS (SELECT 1 FROM "PlayerSuspicion" x WHERE x."playerId" = p."id")
          OR EXISTS (SELECT 1 FROM "SuspicionChange" x WHERE x."playerId" = p."id"))
   UNION ALL
@@ -379,7 +441,10 @@ CREATE VIEW "SuspicionList" AS
 SELECT s."playerId", p."name", s."level", s."since",
        c."reason" AS "lastReason", c."actorType" AS "lastActor", c."evidence" AS "lastEvidence",
        (SELECT jsonb_agg(jsonb_build_object('day', d."day", 'actions', d."actions", 'activeHoursMask', d."activeHoursMask",
-                                            'longestActiveRun', d."longestActiveRun", 'sinceTickHist', d."sinceTickHist",
+                                            'longestActiveRun', d."longestActiveRun", 'longestIdleRunHours', d."longestIdleRunHours",
+                                            'sinceTickHist', d."sinceTickHist",
+                                            'rejected', (SELECT jsonb_object_agg(x."action" || ':' || x."statusCode", x."count")
+                                                         FROM "PlayerRejectedDaily" x WHERE x."playerId" = d."playerId" AND x."day" = d."day"),
                                             'doorman', jsonb_build_array(d."doormanIssued", d."doormanSolved", d."doormanWrong"))
                          ORDER BY d."day" DESC)
           FROM "PlayerSignalDaily" d
