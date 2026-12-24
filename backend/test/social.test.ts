@@ -74,7 +74,7 @@ describe('player profile & presence', () => {
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({
       count: 1,
-      limit: 100,
+      limit: 20,
       offset: 0,
       players: [{ id: a.playerId, name: 'alice', level: 1, clanTag: 'ABC' }],
     });

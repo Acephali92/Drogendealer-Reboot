@@ -501,6 +501,12 @@
 
 ## TD-035 – Ratenbegrenzung, Antworten je Takt und ETag (T-804, ADR-026 Punkte 2 und 3)
 
+> **Nachtrag (Agent 1 nach dem Merge):**
+>
+> - **Speicher im ungünstigsten Fall:** Das Zeitstempel-Log hält je Schlüssel bis zu `limit` Einträge. Bei `RATE_LIMIT_MAX_KEYS` = 100 000 und dem größten IP-Limit (1 200) sind das etwa 1,2 · 10⁸ Zahlen, grob 1 GB, etwa bei einem Angreifer mit vielen /64-Präfixen.
+> - Abhilfe spätestens mit dem Redis-Schritt: ein Speicherbudget statt einer reinen Schlüsselzahl, oder das gleitende Fenster als Näherung mit zwei Zählern (aktuelles und voriges Fenster, gewichtet).
+> - **`/players/online`:** Seit dem Folge-PR gilt der übliche Standard `limit` = 20 statt 100 (Agent 4: das Frontend nutzt nur `count`, die Gesamtzahl).
+
 - **Kontext:** ADR-026 verlangt drei Dinge.
   - Ratenbegrenzung je Konto und je IP mit gleitendem Fenster, je Aktionsart. Der Speicher liegt hinter einer Schnittstelle und vorerst im Arbeitsspeicher.
   - Antworten höchstens im Stand des Takts.

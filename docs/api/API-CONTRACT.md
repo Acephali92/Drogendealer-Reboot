@@ -102,7 +102,7 @@ Body `{ "citySlug": "berlin" }`, Header `Idempotency-Key` empfohlen. Antwort `20
 
 ### GET `/players/online`
 
-`?limit&offset` (`limit` 1–100, Standard 100) → `{ count, limit, offset, players: [{ id, name, level, clanTag }] }`, sortiert nach Name. `count` ist die Gesamtzahl. Als online gilt, wer in den letzten 5 Minuten eine authentifizierte Anfrage gestellt hat. Die Liste gilt je Takt (T-804).
+`?limit&offset` (`limit` 1–100, Standard 20) → `{ count, limit, offset, players: [{ id, name, level, clanTag }] }`, sortiert nach Name. `count` ist die Gesamtzahl aller Online-Spieler, nicht die Länge der Seite. Als online gilt, wer in den letzten 5 Minuten eine authentifizierte Anfrage gestellt hat. Die Liste gilt je Takt (T-804).
 
 ## Konto (Datenschutz, ADR-015 / ADR-017)
 
