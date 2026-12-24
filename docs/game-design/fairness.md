@@ -225,10 +225,12 @@ Ein Fehlalarm kostet höchstens den Ranglistenplatz, bis jemand nachsieht.
   Sprachmodell auf. Die Kontrolle unterbricht unbeaufsichtigten Dauerbetrieb und liefert ein Signal (Antwortzeit,
   Fehlermuster). Die eigentliche Fairness kommt aus F-FAIR-01 … 05 und den Ratenbegrenzungen (T-804).
 - **Thema:** Ein Türsteher vor dem Lager zeigt 6 Bildkarten aus den Spielgrafiken (Waren, Fahrzeuge, Waffen) und
-  fragt nach einer Kategorie, z. B. „Zeig mir alle Fahrzeuge“. Die Karten sind serverseitig zufällig gedreht und
-  eingefärbt und haben zufällige Dateinamen. Geprüft wird nur auf dem Server, ohne Dienste von Dritten (ADR-015).
-- **Barrierefreie Alternative, gleichwertig:** dieselbe Frage als Text mit Auswahlliste, per Tastatur und
-  Screenreader bedienbar. Wer sie wählt, hat keinen Nachteil.
+  fragt nach einer Kategorie, z. B. „Zeig mir alle Fahrzeuge“. Es können mehrere Karten richtig sein
+  (Mehrfachauswahl); richtig ist die Antwort nur mit genau allen passenden Karten. Die Karten sind serverseitig zufällig
+  gedreht und eingefärbt und haben zufällige Dateinamen. Geprüft wird nur auf dem Server, ohne Dienste von Dritten
+  (ADR-015).
+- **Barrierefreie Alternative, gleichwertig:** dieselbe Frage als Text mit einer Checkbox-Liste der 6 Begriffe,
+  ebenfalls mit Mehrfachauswahl, per Tastatur und Screenreader bedienbar. Wer sie wählt, hat keinen Nachteil.
 - **Häufigkeit:** nur in Stufe 2, höchstens einmal je 6 h und dreimal pro Kalendertag.
 - **Folgen:**
   - Bei richtiger Antwort keine Spielwirkung.
