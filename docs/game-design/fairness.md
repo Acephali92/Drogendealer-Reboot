@@ -70,12 +70,11 @@ in den meisten Takten unter den billigsten Städten) misst Agent 5 in T-802.
 | Amsterdam | Cannabis, Haschisch, Psilocybin-Pilze und Ecstasy spottbillig · Die Coffeeshop-Hauptstadt – hier riecht sogar die Gracht entspannt. |
 | Berlin | Speed und Ecstasy an jeder Ecke · Die Nacht ist lang, die Schlange vor dem Club noch länger. |
 | München | Cannabis und Haschisch gefragt und teuer · Kokain sündhaft teuer · Teures Pflaster · Hier dealt man im Trachtenjanker und rechnet in Maß. |
-| Wien | Walzer, Kaffeehaus und eine Prise Melancholie. |
+| Wien | Speed und Kokain gefragt und teuer · Walzer, Kaffeehaus und eine Prise Melancholie. |
 
-Wien hat mit $q = 1{,}2$ bei Kokain und Speed heute kein Klischee. Vorgeschlagen ist `demand` 1,3. Diese Änderung
-kommt zusammen mit Frankfurt-Heroin (`supply` 1,3 → 2,0, „Heroin-Quelle“ verlässlich) und Crack (T-135) in einen
-eigenen PR mit Balance-Prüfung durch Agent 5. Der Ruf aller 16 Städte: `python3 tools/verify.py --print`
-(EX-FAIR-01 zeigt vier) bzw. `reputation(<stadt>)`.
+Seit T-135 hat jede Erdstadt mindestens ein Klischee. Wien bekam dafür `demand` 1,3 bei Kokain und Speed,
+Frankfurt-Heroin `supply` 2,0 („Heroin-Quelle“). Neu kam Crack hinzu (Frankfurt spottbillig, Paris teuer). Den Ruf
+aller 16 Städte zeigt `reputation(<stadt>)` in `tools/verify.py`; EX-FAIR-01 zeigt vier davon.
 
 ## 3. Tendenz
 
