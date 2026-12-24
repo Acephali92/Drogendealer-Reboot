@@ -6,6 +6,7 @@ import prismaPlugin from './plugins/prisma.js';
 import rateLimitPlugin from './plugins/rate-limit.js';
 import etagPlugin from './plugins/etag.js';
 import { TickCache } from './lib/tick-cache.js';
+import { logSerializers } from './lib/log.js';
 import { MemoryRateLimitStore } from './lib/rate-limit/store.js';
 import { loadGameParameterFile, type LoadedGameParameters } from './config/parameters.js';
 import { syncCatalog } from './modules/catalog/catalog.js';
@@ -72,7 +73,8 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const realWorld = loadRealWorldData(env.REAL_WORLD_DATA_DIR);
 
   const app = Fastify({
-    logger: { level: env.LOG_LEVEL },
+    // No client IP in the request log (logSerializers, ADR-015).
+    logger: { level: env.LOG_LEVEL, serializers: logSerializers },
     trustProxy: env.TRUST_PROXY,
     bodyLimit: 64 * 1024,
   });

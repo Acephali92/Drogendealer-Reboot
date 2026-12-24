@@ -543,3 +543,26 @@
   - Die Grenzen bremsen Server-Last und Scraping, aber kaum Bots mit menschlichem Tempo (Messung A5). Dafür sind die Verhaltenssignale von T-805 da.
   - Mehrere Serverprozesse brauchen einen gemeinsamen Speicher (Redis) für Grenzen und Takt-Cache.
   - Ein neuer Endpunkt bekommt ohne Angabe die Aktionsart `read`. Schreibende Spielzüge brauchen eine passende `rateClass`.
+
+## TD-036 – Türsteher-Kontrolle: Vertrag und Bildvarianten (T-806, geplant)
+
+> **Stand:** Vertrag von Agent 1 freigegeben (2026-12-24). Gebaut wird nach T-802 (b), zusammen mit T-805.
+
+- **Kontext:** F-FAIR-07 verlangt eine Spielprüfung in Stufe 2 („Türsteher“).
+  - Sie ist selbst gehostet, ohne Drittanbieter (ADR-015) und wird serverseitig geprüft.
+  - 6 Bildkarten aus den Spielgrafiken; eine gleichwertige barrierefreie Textvariante.
+  - Höchstens einmal je 6 h und dreimal pro Tag.
+- **Entscheidung** (Vertrag im API-CONTRACT, Abschnitt „Türsteher-Kontrolle“):
+  - `428 CHECKPOINT_REQUIRED` nur bei **schreibenden** Spielzügen (Agent 1). Abfragen und Kurs-Vorschauen bremst T-804. `GET /players/me` zeigt eine offene Kontrolle.
+  - `GET /checkpoint` liefert Karten **und** `textOptions` in einer Antwort. Die Textvariante ist eine Checkbox-Liste mit Mehrfachauswahl (Agent 1), gleichwertig zur Kartenaufgabe.
+  - Die Karten haben keinen Alt-Text, deshalb **muss das UI die Textvariante jederzeit prominent anbieten** (Auflage Agent 1).
+  - `POST /checkpoint/:id`: richtig → frei. Falsch → neuer Versuch nach 1 min, ohne Verlust. Zu früh → `409 CHECKPOINT_RETRY_LATER` mit `Retry-After` wie bei 429. Abgelaufen → `410`.
+  - Eigene Ratenklasse `checkpoint`.
+  - **Bilder nicht wiedererkennbar** (Auflage Agent 1): Jede Ausgabe wird serverseitig neu erzeugt, unter einem Einmal-Pfad mit zufälligem Token.
+    - Zufällige Drehung, Einfärbung, Ausschnitt und Rauschen, neu kodiert.
+    - Die Varianz ist so groß, dass weder Dateigröße noch Hash noch Bildmaße auf den Gegenstand schließen lassen. Das wird beim Bau mit einem Test über viele Ausgaben je Gegenstand geprüft (keine wiederkehrenden Hashes, sich überschneidende Größenbereiche).
+    - Keine Metadaten, kein Dateiname mit Schlüssel.
+  - Antwortzeit und Fehlermuster werden als Signal für T-805 gespeichert, mit derselben Frist (Rohdaten ≤ 7 Tage).
+- **Konsequenzen:**
+  - Die Prüfung hält einen entschlossenen Bot mit Sprachmodell nicht auf (F-FAIR-07). Sie unterbricht unbeaufsichtigten Dauerbetrieb und liefert ein Signal.
+  - Die Bildvarianz kostet Rechenzeit je Ausgabe. Das ist unkritisch, weil es höchstens drei Kontrollen pro Tag und Konto gibt.

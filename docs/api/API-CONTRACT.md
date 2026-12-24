@@ -500,6 +500,29 @@ Body `{ "count": 1…100 }`. Antwort `{ processed: [ticks], tick }`.
 - Der Tick-Job wartet, bis die Wanduhr aufgeholt hat.
 - Eine vorgespulte Dev-Datenbank lässt sich nicht zurückdrehen. Zum Neuanfang dient eine neue Datenbank.
 
+## Türsteher-Kontrolle (T-806, F-FAIR-07) – geplant, noch nicht gebaut
+
+Von Agent 1 freigegeben (2026-12-24). Gebaut wird erst, wenn T-802 (b) die Schwellen der Verdachtsstufen liefert (T-805). Entscheidungen: TD-036.
+
+- **Auslöser:** Hat ein Konto Verdachtsstufe 2 (F-FAIR-06) und eine offene Kontrolle, antwortet jeder **schreibende** Spielzug mit `428 CHECKPOINT_REQUIRED` und `details: { checkpointId, expiresAt }`.
+  - Der Spielzug hat keine Wirkung; ein `Idempotency-Key` bleibt wiederverwendbar.
+  - Abfragen (GET, auch Kurs-Vorschauen) werden nicht blockiert, die bremst die Ratenbegrenzung. Laufende Reisen, Produktion und der Tick laufen weiter.
+  - `GET /players/me` trägt `checkpoint: { id, expiresAt } | null`. Damit kann das UI den Dialog auch ohne fehlgeschlagenen Spielzug zeigen.
+  - Häufigkeit: höchstens einmal je 6 Stunden und dreimal pro Kalendertag (Europe/Berlin).
+- **GET `/checkpoint`** → `{ id, prompt, cards: [{ id, imageUrl }], textOptions: [{ id, label }], expiresAt }`. Ohne offene Kontrolle: `404 CHECKPOINT_NOT_FOUND`.
+  - `prompt` nennt eine Kategorie, z. B. „Zeig mir alle Fahrzeuge“. `cards` sind 6 Bildkarten aus den Spielgrafiken.
+  - `imageUrl` ist ein Einmal-Pfad `/checkpoint/:id/cards/:token`. Das Bild ist serverseitig gedreht und eingefärbt; Pfad, Größe und Inhalt verraten den Gegenstand nicht.
+  - Die Karten haben **keinen Alt-Text**, sonst wäre die Bildaufgabe über den Alt-Text lösbar.
+  - `textOptions` ist dieselbe Aufgabe als **Checkbox-Liste mit Mehrfachauswahl**, gleichwertig zur Kartenaufgabe.
+  - **Pflicht für das UI:** Die Textvariante wird jederzeit prominent angeboten (Tastatur und Screenreader). Ein Wechsel zwischen den Varianten ist ohne Nachteil möglich.
+- **POST `/checkpoint/:id`** mit genau einem von `{ cardIds: string[] }` oder `{ optionIds: string[] }`.
+  - Richtig, also genau die gesuchte Menge: `{ ok: true }`. Danach sind die Spielzüge wieder frei.
+  - Falsch: `{ ok: false, retryAt }`. Ein neuer Versuch mit neuer Aufgabe ist nach 1 Minute möglich, ohne Verlust.
+  - Zu früh erneut: `409 CHECKPOINT_RETRY_LATER` mit Header `Retry-After` (Sekunden) und `details.retryAt`. Das ist dieselbe Countdown-Logik wie bei `429`.
+  - Abgelaufen: `410 CHECKPOINT_EXPIRED`. Der nächste schreibende Spielzug legt eine neue Kontrolle an.
+- **Ratenbegrenzung:** eigene Aktionsart `checkpoint` mit wenigen Versuchen pro Minute je Konto.
+- Antwortzeit und Fehlermuster fließen als Signal in T-805 ein (Rohdaten höchstens 7 Tage).
+
 ## Noch nicht implementiert
 
 Diese Endpunkte warten auf die Regeln des Game Designers. Das Frontend simuliert sie bis dahin (Entwurf: `docs/frontend/API-CONTRACT.md`).
