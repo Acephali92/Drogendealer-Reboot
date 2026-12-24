@@ -43,4 +43,18 @@ describe('Marktwissen (T-802)', () => {
     expect(off.stateHash).not.toBe(r.stateHash);
     expect(off.fair).toBeUndefined();
   });
+
+  it.skipIf(!paramsAvailable())('Hebel: Startwissen, Hinweis, Einsteigertarif', () => {
+    const p = loadParams().data;
+    const w = new World(p, loadProposals().data, { ...base, seed: 'lev', days: 1, fairInfo: true, fairStartKnowledge: true, fairHint: true, trainBeginnerFactor: 0.5 });
+    const pl = w.addPlayer('x', 'A', false, 'berlin');
+    expect(w.fair!.level(pl.fair!, 'berlin', 0)).toBe(1);
+    const near = w.nearest('berlin', 3);
+    expect(near).toHaveLength(3);
+    for (const c of ['berlin', ...near]) expect(pl.fair!.memory.has(`${c}/gras`)).toBe(true);
+    expect(pl.fair!.memory.size).toBeGreaterThan(4 * 5);
+    const plain = new World(p, loadProposals().data, { ...base, seed: 'lev', days: 1 });
+    const q = plain.addPlayer('y', 'A', false, 'berlin');
+    expect(w.travelCost(pl, 'berlin', 'hamburg').cost).toBe(Math.ceil(plain.travelCost(q, 'berlin', 'hamburg').cost * 0.5));
+  });
 });

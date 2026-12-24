@@ -78,6 +78,7 @@ export class FairWorld {
     private readonly marketList: readonly MarketLike[],
     private readonly priceOf: (key: string) => number,
     minTurnoverOverride?: number,
+    private readonly trendFromZero = false,
   ) {
     marketList.forEach((m, i) => this.index.set(m.key, i));
     const K = fairParams(p).knowledge;
@@ -157,6 +158,34 @@ export class FairWorld {
     [k.D, k.L] = knowledgeTradeDay(this.p, k.D, k.L, day, k.turnover, this.minTurnover);
   }
 
+  /** T-802 Hebel (a): „Bekannt“ in der Startstadt, einmalige Erinnerung an Startstadt und Nachbarn (Tipp vom Vorgänger). */
+  startKnowledge(fp: FairPlayer, start: string, near: readonly string[], day: number, t: number, keysOf: (c: string) => string[]): void {
+    const K = fairParams(this.p).knowledge;
+    fp.know.set(start, { D: K.levels[1] ?? 3, L: day, day, turnover: 0 });
+    for (const c of [start, ...near]) for (const key of keysOf(c)) fp.memory.set(key, { P: this.priceOf(key), t });
+  }
+
+  /**
+   * T-802 Hebel (c): Einsteiger-Hinweis auf eine Klischee-Route ab der Startstadt bzw. in die nächste Klischee-Quelle:
+   * Route (Quelle „billig/spottbillig“, Ziel „teuer/sündhaft“) mit dem größten Normalpreis-Abstand je Einheit abzüglich
+   * Bahnkosten für 20 Einheiten; der Spieler kennt danach beide Normalpreise (P*). [Annahme] Umfang des Hinweises.
+   */
+  hint(fp: FairPlayer, start: string, cities: readonly string[], t: number, fare: (a: string, b: string) => number): void {
+    let best: { src: string; dst: string; v: number } | null = null;
+    const pStar = new Map(this.marketList.map((m) => [m.key, m.pStar]));
+    for (const m of this.marketList) {
+      if (!['billig', 'spottbillig'].includes(this.repClass(m.city, m.good) ?? '')) continue;
+      for (const c of cities) {
+        if (!['teuer', 'suendhaft'].includes(this.repClass(c, m.good) ?? '')) continue;
+        const dst = `${c}/${m.good}`;
+        const v = 20 * (pStar.get(dst)! - m.pStar) - fare(m.city, c) - (m.city === start ? 0 : fare(start, m.city));
+        if (!best || v > best.v) best = { src: m.key, dst, v };
+      }
+    }
+    if (!best) return;
+    for (const key of [best.src, best.dst]) if (!fp.memory.has(key)) fp.memory.set(key, { P: pStar.get(key)!, t });
+  }
+
   /** T-802: Veteran – höchste Ortskenntnis in allen Städten und Erinnerung an alle Märkte. */
   makeVeteran(fp: FairPlayer, cities: readonly string[], day: number, t: number, keys: Iterable<string>): void {
     const D = fairParams(this.p).knowledge.max_days;
@@ -188,7 +217,7 @@ export class FairWorld {
     const key = `${city}/${good}`;
     const level = this.level(fp, city, Math.floor(t / tpd));
     const { steps, period } = trendResolution(this.p, level);
-    const s = trendSnapshotTick(t, period);
+    const s = trendSnapshotTick(t, period) ?? (this.trendFromZero ? 0 : null);
     const mem = fp.memory.get(key);
     if (mem && (s === null || mem.t >= s)) return { P: mem.P, src: 'memory', level };
     const B = mem ? mem.P : this.reputationPrice(city, good);

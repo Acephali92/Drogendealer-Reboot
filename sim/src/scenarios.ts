@@ -270,6 +270,27 @@ export const EXPERIMENTS: Record<string, Experiment> = {
     scenario: { ...sc('t802-fair-cliche', 'T-802 Sensitivität: wie t802-fair, ohne Erinnerung nur Klischee-Routen (gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairCliche: true }), seedPrefix: 't120-final' },
     hypothesis: 'Wer sich an den Ruf hält (billig → teuer), handelt planbarer; A stürzt seltener ab als bei freier Wahl über grobe Schätzungen.',
   },
+  // ---------------------------------------------------------------- T-802 Hebel gegen die A-Abstürze (je eine Änderung gegenüber t802-fair, gepaart)
+  't802-lever-a': {
+    scenario: { ...sc('t802-lever-a', 'T-802 Hebel (a): wie t802-fair, Startwissen (Bekannt in der Startstadt, Erinnerung an Startstadt + 3 nächste Städte)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairStartKnowledge: true }), seedPrefix: 't120-final' },
+    hypothesis: 'Startwissen gibt Einsteigern eine planbare erste Route; die Schuldenfalle von A sinkt deutlich.',
+  },
+  't802-lever-b': {
+    scenario: { ...sc('t802-lever-b', 'T-802 Hebel (b): wie t802-fair, Tendenz ab Tick 0', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairTrendFromZero: true }), seedPrefix: 't120-final' },
+    hypothesis: 'Tendenz ab Tick 0 wirkt nur in den ersten 6–12 h und ändert wenig.',
+  },
+  't802-lever-ab': {
+    scenario: { ...sc('t802-lever-ab', 'T-802 Hebel (a)+(b): wie t802-fair, Startwissen und Tendenz ab Tick 0', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairStartKnowledge: true, fairTrendFromZero: true }), seedPrefix: 't120-final' },
+    hypothesis: 'Kombination aus (a) und (b).',
+  },
+  't802-lever-c': {
+    scenario: { ...sc('t802-lever-c', 'T-802 Hebel (c): wie t802-fair, Einsteiger-Hinweis auf eine Klischee-Route ab der Startstadt', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairHint: true }), seedPrefix: 't120-final' },
+    hypothesis: 'Ein Routen-Hinweis hilft Einsteigern, die Spanne zu finden.',
+  },
+  't802-lever-d': {
+    scenario: { ...sc('t802-lever-d', 'T-802 Hebel (d): wie t802-fair, Bahnpreis −50 % bis Schmuggel-Level 3', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, trainBeginnerFactor: 0.5 }), seedPrefix: 't120-final' },
+    hypothesis: 'Wenn das Problem strukturell ist (Spanne gegen Bahnpreis), senkt ein Einsteigertarif die Abstürze stärker als mehr Information.',
+  },
   // ---------------------------------------------------------------- T-802 (b): Bot-Vorsprung und Verhaltenssignale
   't802-bots': {
     scenario: { ...sc('t802-bots', 'T-802 (b): wie t802-fair, zusätzlich beobachtet Bot X (24/7), Bot Y (≈ 18 h), Dauerspieler H und Schichtarbeiter S, alle mit E-Strategie (gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, activityLog: true }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },

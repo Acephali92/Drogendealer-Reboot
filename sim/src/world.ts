@@ -96,6 +96,14 @@ export interface SimOptions {
   fairForecastStart?: number;
   /** T-802 Sensitivität: ohne Erinnerung nur Klischee-Routen (Einkauf „billig/spottbillig“, Verkauf „teuer/sündhaft“) */
   fairCliche?: boolean;
+  /** T-802 Hebel (a) Startwissen: Ortskenntnis „Bekannt“ in der Startstadt und einmalige Erinnerung an Startstadt + 3 nächste Städte */
+  fairStartKnowledge?: boolean;
+  /** T-802 Hebel (b): Tendenz ab Tick 0 (in der ersten Periode der Startzustand statt nichts) */
+  fairTrendFromZero?: boolean;
+  /** T-802 Hebel (c): Einsteiger-Hinweis auf eine Klischee-Route ab der Startstadt (Normalpreise beider Märkte) */
+  fairHint?: boolean;
+  /** T-802 Hebel (d): Faktor auf den Bahnpreis bis Schmuggel-Level 3 (Einsteigertarif), z. B. 0,5 */
+  trainBeginnerFactor?: number;
   /** T-802 (b): Aktionszeitpunkte (Kauf, Verkauf, Abfahrt) der beobachteten Spieler protokollieren */
   activityLog?: boolean;
   /** T-802: beobachtete Spieler starten als Veteranen (Ortskenntnis „Einheimisch“ überall, Erinnerung an alle Märkte) */
@@ -300,7 +308,7 @@ export class World {
       this.crisisUntil.set(c, -1);
       this.policePressure.set(c, 0);
     }
-    if (o.fairInfo) this.fair = new FairWorld(p, [...this.markets.values()], (key) => this.price(this.markets.get(key)!), o.fairMinTurnover);
+    if (o.fairInfo) this.fair = new FairWorld(p, [...this.markets.values()], (key) => this.price(this.markets.get(key)!), o.fairMinTurnover, o.fairTrendFromZero ?? false);
   }
 
   // ---------------------------------------------------------------- Spieler
@@ -351,6 +359,8 @@ export class World {
     if (tracked && this.o.activityLog) pl.actions = [];
     if (this.fair) {
       pl.fair = this.fair.newPlayer();
+      if (this.o.fairStartKnowledge) this.fair.startKnowledge(pl.fair, startCity, this.nearest(startCity, 3), Math.floor(this.t / this.tpd), this.t, (c) => [...this.byCity.get(c)!.keys()].map((g) => `${c}/${g}`));
+      if (this.o.fairHint) this.fair.hint(pl.fair, startCity, this.cities, this.t, (a, b) => trainCost(this.p, distance(this.p, a, b)));
       if (tracked && this.o.fairVeteranTracked) this.fair.makeVeteran(pl.fair, this.cities, Math.floor(this.t / this.tpd), this.t, [...this.markets.keys()]);
     }
     this.players.push(pl);
@@ -711,7 +721,7 @@ export class World {
     const { p } = this;
     const d = distance(p, pl.city, to);
     const vehicle = pl.active;
-    const cost = vehicle ? fuelCost(p, d, vehicle, pl.city) : trainCost(p, d);
+    const cost = vehicle ? fuelCost(p, d, vehicle, pl.city) : this.trainFare(pl, d);
     if (cost > this.liquid(pl)) return false;
     if (!vehicle && this.cargoVolume(pl) > p.player.backpack_capacity) return false;
     this.pay(pl, cost);
@@ -1051,7 +1061,19 @@ export class World {
   travelCost(pl: Player, from: string, to: string): { cost: number; ticks: number } {
     const d = distance(this.p, from, to);
     if (pl.active) return { cost: fuelCost(this.p, d, pl.active, from), ticks: travelTicks(this.p, d, this.p.vehicles[pl.active]!.speed) };
-    return { cost: trainCost(this.p, d), ticks: travelTicks(this.p, d, this.p.travel.train_speed) };
+    return { cost: this.trainFare(pl, d), ticks: travelTicks(this.p, d, this.p.travel.train_speed) };
+  }
+
+  /** Bahnpreis; T-802 Hebel (d): Einsteigertarif bis Schmuggel-Level 3. */
+  trainFare(pl: Player, d: number): number {
+    const c = trainCost(this.p, d);
+    const f = this.o.trainBeginnerFactor;
+    return f === undefined || this.levelSchmuggel(pl) >= 3 ? c : Math.ceil(c * f);
+  }
+
+  /** Die n nächsten Erdstädte nach Distanz. */
+  nearest(city: string, n: number): string[] {
+    return this.cities.filter((c) => c !== city).sort((a, b) => distance(this.p, city, a) - distance(this.p, city, b) || a.localeCompare(b)).slice(0, n);
   }
 
   /** Für Bots: Kontrollwahrscheinlichkeit und Strafe einer geplanten Ladung. */
