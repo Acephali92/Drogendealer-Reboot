@@ -92,16 +92,19 @@ Daten, kein Einfluss aufs Spiel“ (eigener i18n-Schlüssel), `attribution` unge
 `https`). Bei `404` oder ohne Endpunkt bleibt das Feld weg, ohne Fehlermeldung. Der Mock liest dafür
 `data/real-world/*.json` über das Vite-Modul `virtual:real-world`, nur in der Entwicklung.
 
-### Ranglisten (T-304, Abstimmung mit Agent 3 offen)
+### Ranglisten (T-304, mit Agent 3 abgestimmt)
 
-`GET /rankings?type=…&limit=50&offset=…` blättert seitenweise (50 pro Seite). Das UI kann schon heute mit
-dem vorhandenen Endpunkt blättern. Zwei Felder sind als optionale Ergänzung gewünscht:
+`GET /rankings?type=…&limit=50&offset=…` blättert seitenweise (50 pro Seite). Bei `type=wealth` ist `value`
+das Nettovermögen (F-GLB-03), das UI nennt den Reiter „Nettovermögen“. Gleichstand: `value` absteigend,
+dann Name aufsteigend, zuletzt die id. Das UI kann schon heute blättern. Zwei Felder sind optional:
 
 - `me: { rank, value } | null`: eigener Platz des Spielers bzw. bei `type=clans` des eigenen Clans. Damit
   zeigt das UI „Dein Platz: X von Y“ und springt auf die passende Seite. Fehlt das Feld, entfällt die Zeile.
-- `updatedAt: ISO | null`: Stand der Liste, falls sie zwischengespeichert wird.
+- `updatedAt: ISO | null`: Stand der Liste. Vorerst `null`, weil das Backend live rechnet.
 
-`value` darf negativ sein (z. B. Nettovermögen mit offenem Kredit). Das UI zeigt es dann rot mit „−“.
+`value` kann negativ sein (Cent-String mit optionalem `-`): Das Nettovermögen zieht die Kredithai-Restschuld ab
+(Agent 2, EX-GLB-03). Das UI zeigt negative Werte rot mit „−“. Verbindlich ist `docs/api/API-CONTRACT.md` → GET
+`/rankings`.
 
 ### Fehlercodes, die das UI gezielt übersetzt
 
