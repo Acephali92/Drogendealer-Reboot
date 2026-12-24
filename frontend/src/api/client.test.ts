@@ -1,4 +1,4 @@
-import { api, ApiError } from './client';
+import { api, ApiError, retryAfterSeconds } from './client';
 import { useAuth } from '@/stores/auth';
 
 const json = (status: number, body: unknown) =>
@@ -86,5 +86,35 @@ describe('api client', () => {
       code: 'PRICE_CHANGED',
       details: { total: '12345' },
     });
+  });
+
+  it('liest bei 429 die Wartezeit aus details, sonst aus Retry-After (T-804)', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          error: {
+            code: 'RATE_LIMITED',
+            message: 'x',
+            details: { action: 'trade', scope: 'account', retryAfterSeconds: 7 },
+          },
+        }),
+        { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '30' } },
+      ),
+    );
+    await expect(api('GET', '/x', { anonymous: true })).rejects.toMatchObject({
+      status: 429,
+      code: 'RATE_LIMITED',
+      retryAfterSeconds: 7,
+    });
+  });
+
+  it('rechnet Retry-After in ganze Sekunden um und begrenzt unsinnige Werte', () => {
+    const now = Date.parse('2026-12-24T12:00:00Z');
+    expect(retryAfterSeconds(undefined, '12')).toBe(12);
+    expect(retryAfterSeconds(undefined, 'Thu, 24 Dec 2026 12:00:30 GMT', now)).toBe(30);
+    expect(retryAfterSeconds({ retryAfterSeconds: 0.2 }, null)).toBe(1);
+    expect(retryAfterSeconds(undefined, '999999')).toBe(3600);
+    expect(retryAfterSeconds(undefined, 'bald')).toBeUndefined();
+    expect(retryAfterSeconds(undefined, null)).toBeUndefined();
   });
 });
