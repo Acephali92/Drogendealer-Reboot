@@ -37,6 +37,10 @@ export default fp<RateLimitPluginOptions>(
   async (app, opts) => {
     if (!opts.enabled) return;
     const now = opts.now ?? Date.now;
+    // Expired keys (client IPs, account ids) leave the memory within a minute (data minimisation).
+    const sweeper = setInterval(() => opts.store.sweep(now()), 60_000);
+    sweeper.unref();
+    app.addHook('onClose', async () => clearInterval(sweeper));
     const classOf = (request: FastifyRequest) => request.routeOptions.config?.rateClass ?? 'read';
 
     const check = (

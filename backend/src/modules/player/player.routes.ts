@@ -49,7 +49,7 @@ const playerRoutes: FastifyPluginAsync = async (app) => {
     return listMoneyTransactions(app.prisma, request.user.pid, page);
   });
 
-  // Paged (ADR-026 point 2); default 100 as before T-804, at most MAX_PAGE_SIZE.
+  // Paged (ADR-026 point 2); default 100 as before T-804 (A4 only shows `count`, the total).
   const onlinePageSchema = paginationSchema.extend({ limit: paginationSchema.shape.limit.default(100) });
   app.get('/online', { config: { rateClass: 'lists', etag: true } }, async (request) =>
     listOnlinePlayers(app.prisma, app.tickCache, onlinePageSchema.parse(request.query)),
