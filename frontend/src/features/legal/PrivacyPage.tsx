@@ -47,13 +47,19 @@ export function PrivacyPage() {
                 Webserver technisch notwendige Verbindungsdaten (z. B. IP-Adresse, Zeitpunkt, angefragte
                 Adresse).
               </li>
+              <li>
+                <strong className="text-ink">Begrenzung der Anfragen:</strong> Um zu viele Anfragen in kurzer
+                Zeit zu bremsen, zählt der Server Anfragen je Konto und IP-Adresse für wenige Minuten. Diese
+                Zähler liegen nur im Arbeitsspeicher und werden darüber hinaus nicht gespeichert.
+              </li>
             </ul>
           </Section>
           <Section title="4. Zwecke und Rechtsgrundlagen">
             <p>
               Konto-, Spiel- und Sitzungsdaten verarbeiten wir, um dir das Spiel bereitzustellen (Art. 6 Abs.
-              1 lit. b DSGVO). Sitzungsdaten und Server-Protokolle dienen außerdem der Sicherheit und
-              Missbrauchsabwehr (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO).
+              1 lit. b DSGVO). Sitzungsdaten, Server-Protokolle und die Zähler der Anfragenbegrenzung dienen
+              außerdem der Sicherheit und Missbrauchsabwehr (berechtigtes Interesse, Art. 6 Abs. 1 lit. f
+              DSGVO).
             </p>
           </Section>
           <Section title="5. Speicherung im Browser">

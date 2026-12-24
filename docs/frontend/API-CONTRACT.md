@@ -112,7 +112,7 @@ dann Name aufsteigend, zuletzt die id. Das UI kann schon heute blättern. Zwei F
 Bei `429 RATE_LIMITED` liest der Client die Wartezeit aus `details.retryAfterSeconds`, sonst aus dem Header
 `Retry-After` (ganze Sekunden, höchstens 3600). Es gibt keine automatische Wiederholung.
 
-- Aktionen zeigen „Zu viele Anfragen. Kurz durchatmen, in X s geht es weiter.“
+- Aktionen zeigen „Langsam, Chef. Kurz durchatmen – in X s geht's weiter.“ (Ton nach fairness.md F-FAIR-06, Stufe 1)
 - Abfragen zeigen denselben Hinweis einmal je Wartezeit. „Nochmal versuchen“ bleibt bis zum Ablauf gesperrt und
   zählt herunter.
 
