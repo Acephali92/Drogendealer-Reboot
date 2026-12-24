@@ -1,6 +1,8 @@
 import type { ClanRole, PrismaClient } from '@prisma/client';
 import { notFound } from '../../lib/errors.js';
 import type { Pagination } from '../../lib/pagination.js';
+import type { TickCache } from '../../lib/tick-cache.js';
+import { currentTick } from '../world/world-clock.js';
 import { serialize } from '../../lib/serialize.js';
 
 /** Hierarchy from top to bottom (Pate, Consigliere, Capo, Soldat, Mitläufer). */
@@ -12,13 +14,12 @@ export const CLAN_ROLE_ORDER: readonly ClanRole[] = [
   'ASSOCIATE',
 ];
 
-export async function listClans(prisma: PrismaClient, page: Pagination) {
-  const [clans, total] = await prisma.$transaction([
-    prisma.clan.findMany({
+/** Clans by name; the whole list is computed at most once per tick (T-804) and paged from there. */
+export async function listClans(prisma: PrismaClient, cache: TickCache, page: Pagination) {
+  const all = await cache.get('clans:list', await currentTick(prisma), async () => {
+    const clans = await prisma.clan.findMany({
       where: { dissolvedAt: null },
-      orderBy: { name: 'asc' },
-      skip: page.offset,
-      take: page.limit,
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
       select: {
         id: true,
         name: true,
@@ -27,12 +28,12 @@ export async function listClans(prisma: PrismaClient, page: Pagination) {
         createdAt: true,
         _count: { select: { members: true } },
       },
-    }),
-    prisma.clan.count({ where: { dissolvedAt: null } }),
-  ]);
+    });
+    return clans.map(({ _count, ...c }) => ({ ...c, memberCount: _count.members }));
+  });
   return {
-    clans: clans.map(({ _count, ...c }) => ({ ...c, memberCount: _count.members })),
-    total,
+    clans: all.slice(page.offset, page.offset + page.limit),
+    total: all.length,
     limit: page.limit,
     offset: page.offset,
   };

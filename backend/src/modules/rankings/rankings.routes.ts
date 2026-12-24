@@ -8,9 +8,9 @@ const rankingQuerySchema = paginationSchema.extend({
 });
 
 const rankingRoutes: FastifyPluginAsync = async (app) => {
-  app.get('/rankings', async (request) => {
+  app.get('/rankings', { config: { rateClass: 'lists', etag: true } }, async (request) => {
     const { type, ...page } = rankingQuerySchema.parse(request.query);
-    return getRanking(app.prisma, app.gameParams, type, page, request.user.pid);
+    return getRanking(app.prisma, app.gameParams, app.world, app.tickCache, type, page, request.user.pid);
   });
 };
 

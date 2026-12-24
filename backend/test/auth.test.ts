@@ -222,7 +222,7 @@ describe('error handling', () => {
 
 describe('rate limiting', () => {
   it('limits repeated auth requests', async () => {
-    const limited = await createTestApp({ AUTH_RATE_LIMIT_MAX: '2' });
+    const limited = await createTestApp({ RATE_LIMIT: 'on', AUTH_RATE_LIMIT_MAX: '2' });
     try {
       const attempt = () =>
         limited.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { login: 'x', password: 'y' } });

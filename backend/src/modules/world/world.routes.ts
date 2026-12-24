@@ -22,14 +22,14 @@ const worldRoutes: FastifyPluginAsync = async (app) => {
     return getCity(app.prisma, app.gameParams, slug);
   });
 
-  app.get('/cities/:slug/market', async (request) => {
+  app.get('/cities/:slug/market', { config: { etag: true } }, async (request) => {
     const { slug } = slugParamSchema.parse(request.params);
     return getCityMarket(app.prisma, app.gameParams, slug);
   });
 
   app.get('/market/overview', async () => getMarketOverview(app.prisma, app.gameParams));
 
-  app.get('/calendar-events', async (request) => {
+  app.get('/calendar-events', { config: { etag: true } }, async (request) => {
     const { days, city } = calendarQuerySchema.parse(request.query);
     return listCalendarEvents(app.prisma, app.gameParams, app.world, days, city);
   });
