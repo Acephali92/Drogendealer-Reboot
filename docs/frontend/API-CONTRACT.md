@@ -99,8 +99,9 @@ das Nettovermögen (F-GLB-03), das UI nennt den Reiter „Nettovermögen“. Gle
 dann Name aufsteigend, zuletzt die id. Das UI kann schon heute blättern. Zwei Felder sind optional:
 
 - `me: { rank, value } | null`: eigener Platz des Spielers bzw. bei `type=clans` des eigenen Clans. Damit
-  zeigt das UI „Dein Platz: X von Y“ und springt auf die passende Seite. Fehlt das Feld, entfällt die Zeile.
-- `updatedAt: ISO | null`: Stand der Liste. Vorerst `null`, weil das Backend live rechnet.
+  zeigt das UI „Dein Platz: X von Y“ und springt auf die passende Seite. Ist `me` `null`, erklärt das UI den
+  Grund: ohne Clan kein Clan-Platz, sonst (Liste je Takt zwischengespeichert, T-804) „ab dem nächsten Takt“.
+- `updatedAt: ISO | null`: Stand der Liste, seit T-804 der Beginn des Takts. Das UI zeigt „Stand: vor X Minuten“.
 
 `value` kann negativ sein (Cent-String mit optionalem `-`): Das Nettovermögen zieht die Kredithai-Restschuld ab
 (Agent 2, EX-GLB-03). Das UI zeigt negative Werte rot mit „−“. Verbindlich ist `docs/api/API-CONTRACT.md` → GET
