@@ -49,8 +49,9 @@ export function PrivacyPage() {
               </li>
               <li>
                 <strong className="text-ink">Begrenzung der Anfragen:</strong> Um zu viele Anfragen in kurzer
-                Zeit zu bremsen, zählt der Server Anfragen je Konto und IP-Adresse für wenige Minuten. Diese
-                Zähler liegen nur im Arbeitsspeicher und werden darüber hinaus nicht gespeichert.
+                Zeit zu bremsen, zählt der Server Anfragen je Konto und IP-Adresse (IPv4-Adressen vollständig,
+                IPv6-Adressen gekürzt auf das Netzpräfix) für wenige Minuten. Diese Zähler liegen nur im
+                Arbeitsspeicher und werden darüber hinaus nicht gespeichert.
               </li>
             </ul>
           </Section>
