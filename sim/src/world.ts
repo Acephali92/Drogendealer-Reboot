@@ -96,6 +96,8 @@ export interface SimOptions {
   fairForecastStart?: number;
   /** T-802 Sensitivität: ohne Erinnerung nur Klischee-Routen (Einkauf „billig/spottbillig“, Verkauf „teuer/sündhaft“) */
   fairCliche?: boolean;
+  /** T-802 (b): Aktionszeitpunkte (Kauf, Verkauf, Abfahrt) der beobachteten Spieler protokollieren */
+  activityLog?: boolean;
   /** T-802: beobachtete Spieler starten als Veteranen (Ortskenntnis „Einheimisch“ überall, Erinnerung an alle Märkte) */
   fairVeteranTracked?: boolean;
 }
@@ -212,6 +214,8 @@ export interface Player {
   bustLog: BustRecord[];
   /** T-802: Erinnerung und Ortskenntnis (nur mit fairInfo) */
   fair?: FairPlayer;
+  /** T-802 (b): Ticks der Aktionen (nur beobachtete Spieler mit activityLog) */
+  actions?: number[];
 }
 
 /** Diagnose B-13: eine Kontrolle mit Beschlagnahme (ADR-023). */
@@ -344,6 +348,7 @@ export class World {
       lastConfiscationTick: -1e9,
       bustLog: [],
     };
+    if (tracked && this.o.activityLog) pl.actions = [];
     if (this.fair) {
       pl.fair = this.fair.newPlayer();
       if (tracked && this.o.fairVeteranTracked) this.fair.makeVeteran(pl.fair, this.cities, Math.floor(this.t / this.tpd), this.t, [...this.markets.keys()]);
@@ -629,6 +634,7 @@ export class World {
     lots.push({ q0: q, t0: this.t });
     pl.lots.set(good, lots);
     pl.buyCity.set(good, pl.city);
+    pl.actions?.push(this.t);
     if (pl.fair) this.fair!.onTrade(pl.fair, pl.city, Math.floor(this.t / this.tpd), res.cost);
     this.marketLastTx.set(m.key, this.t);
     pl.xpHandel += xpHandel(this.p, res.cost);
@@ -652,6 +658,7 @@ export class World {
       this.routeSellers.get(rk)!.set(pl.id, this.t);
     }
     m.dayVolumeCt += res.revenue;
+    pl.actions?.push(this.t);
     if (pl.fair) this.fair!.onTrade(pl.fair, pl.city, Math.floor(this.t / this.tpd), res.revenue);
     this.book(pl, 'sale', res.revenue);
     pl.cash += res.revenue;
@@ -721,6 +728,7 @@ export class World {
       if (hit) controlTick = controlTickAt(this.t, T, hit.segment, c.n);
     }
     if (pl.fair) this.fair!.onDepart(pl.fair, pl.city, this.t, [...this.byCity.get(pl.city)!.values()].map((m) => m.key));
+    pl.actions?.push(this.t);
     pl.trip = { id, from: pl.city, to, departTick: this.t, arriveTick: this.t + T, controlTick, vehicle, km: d, hv: c.hv, plan };
     pl.trips += 1;
     return true;
@@ -889,7 +897,8 @@ export class World {
     if (pl.sessionsDay !== day) {
       pl.sessionsDay = day;
       pl.sessions = [];
-      for (let k = 0; k < pl.profile.sessionsPerDay; k++) {
+      if (pl.profile.pattern) pl.sessions = patternSessions(pl.profile.pattern, day, this.tpd, (k) => uniform(this.o.seed, day, `pattern/${pl.id}`, k));
+      else for (let k = 0; k < pl.profile.sessionsPerDay; k++) {
         const start = day * this.tpd + Math.floor(uniform(this.o.seed, day, `session/${pl.id}`, k) * (this.tpd - pl.profile.sessionTicks));
         pl.sessions.push([start, start + pl.profile.sessionTicks]);
       }
@@ -1070,5 +1079,50 @@ export class World {
 
   ceil(x: number): number {
     return ceilCt(x);
+  }
+}
+
+/**
+ * T-802 (b): Online-Intervalle [a, b) eines Tages für ein Aktivitätsmuster (Ticks, Tag beginnt 00:00).
+ * [Annahme] Uhrzeiten und Längen nach fairness.md/T-802-Auftrag; Wochenende = Tag 5 und 6 jeder Woche.
+ */
+export function patternSessions(pattern: NonNullable<BotProfile['pattern']>, day: number, tpd: number, u: (k: number) => number): Array<[number, number]> {
+  const d0 = day * tpd;
+  const h = tpd / 24;
+  const span = (lo: number, hi: number, k: number) => lo + Math.floor(u(k) * (hi - lo + 1));
+  /** Block [start, start + len) mit `breaks` zufälligen Pausen von 2–6 Ticks, auf den Tag begrenzt */
+  const block = (start: number, len: number, breaks: number, k0: number): Array<[number, number]> => {
+    const a = Math.max(0, start);
+    const b = Math.min(tpd, start + len);
+    const cuts = Array.from({ length: breaks }, (_, i) => a + Math.floor(u(k0 + i) * (b - a))).sort((x, y) => x - y);
+    const out: Array<[number, number]> = [];
+    let cur = a;
+    cuts.forEach((c, i) => {
+      if (c > cur) out.push([d0 + cur, d0 + c]);
+      cur = Math.max(cur, c + span(2, 6, k0 + 10 + i));
+    });
+    if (b > cur) out.push([d0 + cur, d0 + b]);
+    return out;
+  };
+  const weekend = day % 7 >= 5;
+  switch (pattern) {
+    case 'always':
+      return [[d0, d0 + tpd]];
+    case 'sleep': {
+      // ≈ 17 h online (15–20 h): Schlaf 4–6 h ab zufälliger Uhrzeit, dazu 3 kurze Pausen (20–60 min)
+      const sleep = span(4 * h, 6 * h, 0);
+      const s = span(0, tpd - sleep, 1);
+      return [...block(0, s, 1, 2), ...block(s + sleep, tpd - s - sleep, 2, 4)];
+    }
+    case 'heavy':
+      // Wochenende: ab 8–9 Uhr 14–16 h mit 2 Pausen; werktags: ab 18–19 Uhr 4–6 h
+      return weekend ? block(span(8 * h, 9 * h, 0), span(14 * h, 16 * h, 1), 2, 2) : block(span(18 * h, 19 * h, 0), span(4 * h, 6 * h, 1), 1, 2);
+    case 'shift': {
+      // Schicht wechselt wöchentlich: früh (6–14), spät (14–22), nacht (22–6, Schlaf 7–15)
+      const shift = Math.floor(day / 7) % 3;
+      if (weekend) return block(shift === 2 ? span(15 * h, 16 * h, 0) : span(8 * h, 9 * h, 0), span(12 * h, 14 * h, 1), 2, 2);
+      const start = shift === 0 ? span(15 * h, 16 * h, 0) : shift === 1 ? span(8 * h, 9 * h, 0) : span(16 * h, 17 * h, 0);
+      return block(start, span(4 * h, 6 * h, 1), 1, 2);
+    }
   }
 }

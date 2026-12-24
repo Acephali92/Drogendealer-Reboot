@@ -270,6 +270,15 @@ export const EXPERIMENTS: Record<string, Experiment> = {
     scenario: { ...sc('t802-fair-cliche', 'T-802 Sensitivität: wie t802-fair, ohne Erinnerung nur Klischee-Routen (gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairCliche: true }), seedPrefix: 't120-final' },
     hypothesis: 'Wer sich an den Ruf hält (billig → teuer), handelt planbarer; A stürzt seltener ab als bei freier Wahl über grobe Schätzungen.',
   },
+  // ---------------------------------------------------------------- T-802 (b): Bot-Vorsprung und Verhaltenssignale
+  't802-bots': {
+    scenario: { ...sc('t802-bots', 'T-802 (b): wie t802-fair, zusätzlich beobachtet Bot X (24/7), Bot Y (≈ 18 h), Dauerspieler H und Schichtarbeiter S, alle mit E-Strategie (gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, activityLog: true }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    hypothesis: 'Die Online-Zeit allein bringt einen großen Ranglisten-Vorsprung; Aktivitätsstunden pro Tag trennen Bots von menschlichen Dauerspielern, ein Bot mit Schlafpause bleibt darunter und behält einen Restvorsprung.',
+  },
+  't802-bots-full': {
+    scenario: { ...sc('t802-bots-full', 'T-802 (b): wie t802-bots, Vollwissen (Vergleich zur Vorab-Schätzung; gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, activityLog: true }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    hypothesis: 'Wie t802-bots ohne ADR-026: Vergleich, ob die Informationsregeln den Bot-Vorsprung verändern.',
+  },
   't802-fair-vet': {
     scenario: { ...sc('t802-fair-vet', 'T-802: wie t802-fair, beobachtete Bots A–E starten als Veteranen (Einheimisch überall, Erinnerung an alle Märkte; gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairVeteranTracked: true }), seedPrefix: 't120-final' },
     hypothesis: 'Erfahrung lohnt sich messbar: Veteranen erreichen bei gleichem Profil ein höheres Vermögen als Neulinge (t802-fair), bleiben aber unter dem Vollwissen (t802-full).',

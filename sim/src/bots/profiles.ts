@@ -4,7 +4,17 @@
  * (ADR-016: 30 Spieler) aus denselben Verhaltensbausteinen mit anderen Aktivitätsprofilen.
  */
 
-export type ProfileId = 'A' | 'B' | 'C' | 'D' | 'E';
+export type ProfileId = 'A' | 'B' | 'C' | 'D' | 'E' | 'X' | 'Y' | 'H' | 'S';
+
+/**
+ * T-802 (b): Aktivitätsmuster statt fester Sitzungen (World.isOnline). Ohne `pattern` gelten
+ * sessionsPerDay/sessionTicks wie bisher.
+ * - always: rund um die Uhr (Bot X)
+ * - sleep: Bot mit Schlafpause, ≈ 18 h online, zufällige kurze Pausen (Bot Y)
+ * - heavy: menschlicher Dauerspieler, werktags 4–6 h abends, am Wochenende 14–16 h (H)
+ * - shift: Schichtarbeit mit wöchentlich wechselndem Schlaf (früh/spät/nacht), frei 12–14 h (S)
+ */
+export type ActivityPattern = 'always' | 'sleep' | 'heavy' | 'shift';
 
 export interface BotProfile {
   id: ProfileId;
@@ -30,6 +40,8 @@ export interface BotProfile {
   paybackPurchase: boolean;
   /** ADR-023: Anteil des Restbargelds, der vor einer Handelsfahrt gewaschen wird. */
   washShare: number;
+  /** T-802 (b): Aktivitätsmuster (sonst feste Sitzungen) */
+  pattern?: ActivityPattern;
 }
 
 export const PROFILES: Record<ProfileId, BotProfile> = {
@@ -108,7 +120,16 @@ export const PROFILES: Record<ProfileId, BotProfile> = {
     paybackPurchase: true,
     washShare: 0.7,
   },
+  // T-802 (b): gleiche Strategie wie E, nur das Aktivitätsmuster unterscheidet sich
+  X: { ...E_LIKE('X', 'Bot 24/7'), sessionsPerDay: 1, sessionTicks: 144, pattern: 'always' },
+  Y: { ...E_LIKE('Y', 'Bot mit Schlafpause (≈ 18 h)'), sessionsPerDay: 1, sessionTicks: 108, pattern: 'sleep' },
+  H: { ...E_LIKE('H', 'Dauerspieler (Wochenende 14–16 h)'), sessionsPerDay: 1, sessionTicks: 48, pattern: 'heavy' },
+  S: { ...E_LIKE('S', 'Schichtarbeiter (Dauerspieler)'), sessionsPerDay: 1, sessionTicks: 48, pattern: 'shift' },
 };
+
+function E_LIKE(id: ProfileId, name: string): BotProfile {
+  return { id, name, sessionsPerDay: 8, sessionTicks: 12, cashReserve: 0.02, riskAversion: 1, maxGoodHeat: 9, vehicleBudgetShare: 0.7, bribe: 'ev', errorRate: 0, lookahead: true, paybackPurchase: true, washShare: 0.7 };
+}
 
 /**
  * Hintergrund-Mix (ADR-016 Standard-Population, MARKET_SIMULATION.md §4.3):
