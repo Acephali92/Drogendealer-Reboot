@@ -107,6 +107,15 @@ dann Name aufsteigend, zuletzt die id. Das UI kann schon heute blättern. Zwei F
 (Agent 2, EX-GLB-03). Das UI zeigt negative Werte rot mit „−“. Verbindlich ist `docs/api/API-CONTRACT.md` → GET
 `/rankings`.
 
+### Zu viele Anfragen (429, T-804)
+
+Bei `429 RATE_LIMITED` liest der Client die Wartezeit aus `details.retryAfterSeconds`, sonst aus dem Header
+`Retry-After` (ganze Sekunden, höchstens 3600). Es gibt keine automatische Wiederholung.
+
+- Aktionen zeigen „Zu viele Anfragen. Kurz durchatmen, in X s geht es weiter.“
+- Abfragen zeigen denselben Hinweis einmal je Wartezeit. „Nochmal versuchen“ bleibt bis zum Ablauf gesperrt und
+  zählt herunter.
+
 ### Fehlercodes, die das UI gezielt übersetzt
 
 `INSUFFICIENT_FUNDS`, `INSUFFICIENT_STOCK`, `INSUFFICIENT_CAPACITY`, `NOT_IN_CITY`, `PLAYER_BUSY`,
