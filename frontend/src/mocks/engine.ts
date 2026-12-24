@@ -120,6 +120,20 @@ interface PlayerRow {
   laundering: { day: number; used: Record<string, number> };
   loan: { principal: number; repayTotal: number; outstanding: number; openedTick: number } | null;
   botWealth?: number;
+  /** Offene Türsteher-Kontrolle (T-806, Mock) */
+  checkpoint?: CheckpointRow | null;
+}
+
+interface CheckpointRow {
+  id: string;
+  expiresAt: number;
+  /** Frühester nächster Versuch nach falscher Antwort */
+  retryAt: number;
+  prompt: string;
+  cards: { id: string; imageUrl: string }[];
+  textOptions: { id: string; label: string }[];
+  rightCards: string[];
+  rightOptions: string[];
 }
 
 interface ClanRow {
@@ -555,6 +569,7 @@ export function playerDto(s: MockState, p: PlayerRow): C.PlayerDto {
     createdAt: iso(p.createdAt),
     currentCity: p.currentCityId ? cityRef(p.currentCityId) : null,
     clanId: clan?.id ?? null,
+    checkpoint: p.checkpoint ? { id: p.checkpoint.id, expiresAt: iso(p.checkpoint.expiresAt) } : null,
     clan: clan
       ? {
           id: clan.id,
@@ -1889,4 +1904,139 @@ function repayLoan(s: MockState, p: PlayerRow, revenue: number, now: number) {
       now,
     );
   }
+}
+
+/* ---------------------------------------------- Türsteher-Kontrolle (T-806) */
+
+/** Im Mock per localStorage `dd-mock-checkpoint=1` auslösbar: Der nächste Spielzug verlangt eine Kontrolle. */
+const CHECKPOINT_FLAG = 'dd-mock-checkpoint';
+const CHECKPOINT_TTL_MS = 10 * 60_000;
+const CHECKPOINT_RETRY_MS = 60_000;
+const flagSet = () => {
+  try {
+    return globalThis.localStorage?.getItem(CHECKPOINT_FLAG) === '1';
+  } catch {
+    return false;
+  }
+};
+const clearFlag = () => {
+  try {
+    globalThis.localStorage?.removeItem(CHECKPOINT_FLAG);
+  } catch {
+    /* kein Speicher */
+  }
+};
+const shuffle = <T>(a: T[]) => {
+  const out = [...a];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+};
+
+/**
+ * Neue Aufgabe: 6 Karten, 2–3 davon aus der gesuchten Kategorie. Im Repo gibt es noch keine echten Bilder,
+ * daher zeigen die Karten den Platzhalter ihrer Kategorie (`fallbacks`); der echte Server liefert gedrehte,
+ * eingefärbte Spielgrafiken unter Einmal-Pfaden.
+ */
+function newCheckpointTask(id: string, fallbacks: Record<string, string | null>, now: number): CheckpointRow {
+  const pools = {
+    vehicles: { prompt: 'Zeig mir alle Fahrzeuge', items: VEHICLES.map((v) => v.name) },
+    goods: { prompt: 'Zeig mir alle Waren', items: COMMODITIES.map((c) => c.name) },
+    weapons: {
+      prompt: 'Zeig mir alle Waffen',
+      items: EQUIPMENT.filter((e) => e.slot === 'WEAPON').map((e) => e.name ?? 'Waffe'),
+    },
+  } as const;
+  const cats = Object.keys(pools) as (keyof typeof pools)[];
+  const target = cats[Math.floor(Math.random() * cats.length)]!;
+  const hits = 2 + Math.floor(Math.random() * 2);
+  const others = cats.filter((c) => c !== target);
+  const picks = [
+    ...shuffle([...pools[target].items])
+      .slice(0, hits)
+      .map((name) => ({ cat: target, name })),
+    ...shuffle(others.flatMap((c) => pools[c].items.map((name) => ({ cat: c, name })))).slice(0, 6 - hits),
+  ];
+  const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+  const cards = shuffle(picks).map((x, i) => ({
+    id: `${id}-k${i}`,
+    cat: x.cat,
+    url: `${base}images/${fallbacks[x.cat] ?? ''}`,
+  }));
+  const opts = shuffle(picks).map((x, i) => ({ id: `${id}-t${i}`, cat: x.cat, label: x.name }));
+  return {
+    id,
+    expiresAt: now + CHECKPOINT_TTL_MS,
+    retryAt: 0,
+    prompt: pools[target].prompt,
+    cards: cards.map((c) => ({ id: c.id, imageUrl: c.url })),
+    textOptions: opts.map((o) => ({ id: o.id, label: o.label })),
+    rightCards: cards.filter((c) => c.cat === target).map((c) => c.id),
+    rightOptions: opts.filter((o) => o.cat === target).map((o) => o.id),
+  };
+}
+
+/** Vor jedem schreibenden Spielzug: offene (oder per Schalter angeforderte) Kontrolle → 428. */
+export function checkpointGate(
+  s: MockState,
+  p: PlayerRow,
+  fallbacks: Record<string, string | null>,
+  now = Date.now(),
+) {
+  if (p.checkpoint && p.checkpoint.expiresAt <= now) p.checkpoint = null;
+  if (!p.checkpoint && flagSet()) p.checkpoint = newCheckpointTask(nextId(s, 'cp'), fallbacks, now);
+  if (p.checkpoint) {
+    fail(428, 'CHECKPOINT_REQUIRED', 'Kontrolle an der Tür.', {
+      checkpointId: p.checkpoint.id,
+      expiresAt: iso(p.checkpoint.expiresAt),
+    });
+  }
+}
+
+export function checkpointDto(p: PlayerRow, now = Date.now()): C.CheckpointDto {
+  const c = p.checkpoint;
+  if (!c || c.expiresAt <= now) return fail(404, 'CHECKPOINT_NOT_FOUND', 'Keine offene Kontrolle.');
+  return {
+    id: c.id,
+    prompt: c.prompt,
+    cards: c.cards,
+    textOptions: c.textOptions,
+    expiresAt: iso(c.expiresAt),
+  };
+}
+
+export function answerCheckpoint(
+  p: PlayerRow,
+  id: string,
+  body: { cardIds?: unknown; optionIds?: unknown },
+  fallbacks: Record<string, string | null>,
+  now = Date.now(),
+): C.CheckpointAnswerDto {
+  const c = p.checkpoint;
+  if (!c || c.id !== id) return fail(404, 'CHECKPOINT_NOT_FOUND', 'Keine offene Kontrolle.');
+  if (c.expiresAt <= now) {
+    p.checkpoint = null;
+    return fail(410, 'CHECKPOINT_EXPIRED', 'Die Kontrolle ist abgelaufen.');
+  }
+  if (c.retryAt > now) {
+    return fail(409, 'CHECKPOINT_RETRY_LATER', 'Kurz warten.', { retryAt: iso(c.retryAt) });
+  }
+  const byCards = Array.isArray(body.cardIds);
+  const given = (byCards ? body.cardIds : body.optionIds) as unknown;
+  if (!Array.isArray(given) || byCards === Array.isArray(body.optionIds)) {
+    return fail(400, 'VALIDATION_ERROR', 'Genau eines von cardIds oder optionIds.');
+  }
+  const right = byCards ? c.rightCards : c.rightOptions;
+  const set = new Set(given.map(String));
+  if (set.size === right.length && right.every((x) => set.has(x))) {
+    p.checkpoint = null;
+    clearFlag();
+    return { ok: true };
+  }
+  // Falsch: neue Aufgabe, nächster Versuch nach 1 Minute, ohne Verlust
+  const retryAt = now + CHECKPOINT_RETRY_MS;
+  p.checkpoint = { ...newCheckpointTask(c.id, fallbacks, now), expiresAt: c.expiresAt, retryAt };
+  return { ok: false, retryAt: iso(retryAt) };
 }

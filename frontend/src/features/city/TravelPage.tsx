@@ -13,7 +13,7 @@ import { Tabs } from '@/components/ui/Tabs';
 import { ErrorState, Skeleton } from '@/components/ui/Feedback';
 import { formatMoney, formatNumber, formatPercent, formatVolume } from '@/lib/money';
 import { formatDuration } from '@/lib/time';
-import { errorMessage } from '@/lib/errors';
+import { showError } from '@/lib/errors';
 import { toast } from '@/stores/toast';
 import { cn } from '@/lib/cn';
 import { TravelProgress } from './TravelProgress';
@@ -77,7 +77,7 @@ function TravelDialog({ target, onClose }: { target: CityConnection | null; onCl
           onClose();
           navigate('/');
         },
-        onError: (e) => toast.error(errorMessage(e)),
+        onError: (e) => showError(e),
       },
     );
   return (

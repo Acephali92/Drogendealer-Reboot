@@ -68,6 +68,8 @@ export interface Player {
   clanId: string | null;
   clan: { id: string; name: string; tag: string; role: ClanRole } | null;
   createdAt: ISODate;
+  /** Offene Türsteher-Kontrolle (T-806) */
+  checkpoint: { id: string; expiresAt: ISODate } | null;
 }
 
 export interface City {
@@ -395,3 +397,13 @@ export interface WorldClock {
   /** Länge eines Takts in ms */
   tickMs: number;
 }
+
+/** Türsteher-Kontrolle (T-806, F-FAIR-07) */
+export interface Checkpoint {
+  id: string;
+  prompt: string;
+  cards: { id: string; imageUrl: string }[];
+  textOptions: { id: string; label: string }[];
+  expiresAt: ISODate;
+}
+export type CheckpointAnswer = { ok: true } | { ok: false; retryAt: ISODate };
