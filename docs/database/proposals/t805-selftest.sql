@@ -123,6 +123,16 @@ SELECT pg_temp.ok((SELECT "count" = 2 FROM "PlayerRejectedDaily" WHERE "playerId
 SELECT pg_temp.ok((SELECT "doormanIssued" = 1 AND "doormanSolved" = 1 AND "doormanWrong" = 2 AND "doormanAnswerMs" = '{900}' FROM "PlayerSignalDaily" WHERE "playerId"='p_b'),
                   'doorman signal: issued 1, solved 1, wrong 2, answer time 900 ms');
 
+-- Rollendes 24-h-Fenster für die stündliche Bewertung (Agent 1): Messwerte direkt aus den Rohsignalen
+SELECT pg_temp.ok((SELECT "actions" = 139 AND "activeHours" = 23 AND "longestIdleMinutes" = 10
+                   FROM player_signal_window('2026-12-24 00:00', '2026-12-24 22:55') WHERE "playerId"='p_b'),
+                  'window: bot 139 moves in 23 hours, no gap over 10 min');
+SELECT pg_temp.ok((SELECT "actions" = 6 AND "activeHours" = 2 AND "longestIdleMinutes" = 1082 AND "sinceTickHist"[1] = 0
+                   FROM player_signal_window('2026-12-24 00:00', '2026-12-24 22:55') WHERE "playerId"='p_h'),
+                  'window: human 6 moves in 2 hours, 18 h without a move before the evening');
+SELECT pg_temp.ok((SELECT "doormanIssued" = 1 AND "doormanWrong" = 2 FROM player_signal_window('2026-12-24 00:00', '2026-12-24 22:55') WHERE "playerId"='p_b'),
+                  'window: doorman signal included');
+
 -- ── 4. Verdachtsstufen ────────────────────────────────────────────────────────
 SELECT set_journal_context(2, '00000000-0000-0000-0000-0000000000a1', 'SYSTEM');
 INSERT INTO "SuspicionChange" ("playerId","levelBefore","levelAfter","reason","configHash","evidence") VALUES
@@ -158,10 +168,18 @@ INSERT INTO "CommandLog" ("id","playerId","idempotencyKey","command","requestHas
 SELECT pg_temp.ok((SELECT count(*) FROM behaviour_violations('2026-12-25 12:00')) = 0, 'day after: no violations');
 SELECT pg_temp.expect_violation($$INSERT INTO "DoormanChallenge" ("id","playerId","tick","issuedAt","mode","solution") VALUES ('d3','p_b',2,'2026-12-24 15:00','IMAGE','{c2}')$$,
                                 '2026-12-25 12:00', 'B-5 doorman_too_close');
+-- eine alte Tageszeile (über 90 Tage), wie sie ohne Löschjob stehen bliebe
+INSERT INTO "PlayerSignalDaily" ("playerId","day","dayHours","actions","intervalStats","sincePrevHist","sinceTickHist","activeHoursMask",
+                                 "longestActiveRun","longestIdleRunHours","trailingIdleHours","idleCarryKnown")
+  VALUES ('p_h','2026-09-01',24,1,'{}',array_fill(0,ARRAY[8]),array_fill(0,ARRAY[8]),1,1,0,23,false);
 SELECT pg_temp.ok((SELECT string_agg(DISTINCT check_name, ',' ORDER BY check_name) FROM behaviour_violations('2027-01-02 12:00'))
-                  = 'B-1 command_log_expired,B-1 doorman_expired,B-1 raw_signal_expired', 'after 7 days without the job: raw data reported');
-SELECT pg_temp.ok((SELECT "samplesDeleted" = 154 AND "challengesDeleted" = 2 AND "commandsDeleted" = 1 FROM purge_behaviour_data('2027-01-02 12:00')),
-                  'purge job deletes raw signals, doorman rows and CommandLog after 7 days');
+                  = 'B-1 command_log_expired,B-1 daily_expired,B-1 doorman_expired,B-1 raw_signal_expired',
+                  'without the jobs: raw data after 7 days and daily figures after 90 days reported');
+SELECT pg_temp.ok((SELECT "samplesDeleted" = 154 AND "challengesDeleted" = 2 AND "dailyDeleted" = 1 AND "rejectedDeleted" = 0
+                   FROM purge_behaviour_data('2027-01-02 12:00')),
+                  'purge job: raw signals and doorman rows after 7 days, daily figures after 90 days');
+-- CommandLog löscht purge_command_log() aus T-605 (Agent 3); hier nachgebildet
+DELETE FROM "CommandLog" WHERE "createdAt" < timestamp '2027-01-02 12:00' - interval '7 days';
 SELECT pg_temp.ok((SELECT count(*) = 6 FROM "PlayerSignalDaily") AND (SELECT count(*) = 3 FROM "PlayerRejectedDaily"), 'daily figures and reject counters stay');
 SELECT pg_temp.ok((SELECT count(*) FROM behaviour_violations('2027-01-02 12:00')) = 0, 'after the job: no violations');
 

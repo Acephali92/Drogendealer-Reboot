@@ -12,15 +12,16 @@
 --   * Schwellenwerte sind Betriebs-Konfiguration (ADR-026 Punkt 7): Die DB speichert Messwerte und
 --     Verteilungen, nie „über/unter Schwelle“. Welche Konfiguration eine Stufe ausgelöst hat, steht nur
 --     als Hash in der Historie – nachvollziehbar, ohne die Werte zu veröffentlichen.
---   * Rohzeitpunkte höchstens 7 Tage, danach nur Tageskennzahlen (ADR-026 Punkt 4).
+--   * Rohzeitpunkte höchstens 7 Tage, danach nur Tageskennzahlen (ADR-026 Punkt 4); diese höchstens
+--     90 Tage (Agent 1). Stufe und Historie bleiben, solange das Konto besteht.
 --   * Kontolöschung: alles davon sofort weg (ADR-017). Der Spieler bleibt als Pseudonym, deshalb
 --     reicht ein FK-Cascade nicht; der Service löscht, die DB lässt das nur für gelöschte Spieler zu.
 --
 --   1. Rohsignale der Spielzüge          PlayerActionSample   (≤ 7 Tage)
 --   2. Türsteher-Kontrollen              DoormanChallenge     (≤ 7 Tage)
---   3. Tageskennzahlen                   PlayerSignalDaily, PlayerRejectedDaily (bis zur Kontolöschung)
+--   3. Tageskennzahlen                   PlayerSignalDaily, PlayerRejectedDaily (≤ 90 Tage)
 --   4. Verdachtsstufe und Historie       PlayerSuspicion + SuspicionChange
---   5. Löschjob und Prüffunktionen       purge_behaviour_data(), behaviour_violations()
+--   5. Löschjob, Bewertungsfenster       purge_behaviour_data(), player_signal_window(), behaviour_violations()
 --   6. Verdachtsliste für den Betreiber  SuspicionList
 
 
@@ -333,7 +334,8 @@ BEGIN
   IF TG_OP = 'UPDATE' THEN
     RAISE EXCEPTION '% is append-only (UPDATE not allowed)', TG_TABLE_NAME;
   END IF;
-  IF current_setting('app.behaviour_purge', true) = 'on' AND TG_TABLE_NAME IN ('PlayerActionSample', 'DoormanChallenge') THEN
+  IF current_setting('app.behaviour_purge', true) = 'on'
+     AND TG_TABLE_NAME IN ('PlayerActionSample', 'DoormanChallenge', 'PlayerSignalDaily', 'PlayerRejectedDaily') THEN
     RETURN OLD;
   END IF;
   IF NOT EXISTS (SELECT 1 FROM "Player" WHERE "id" = OLD."playerId" AND "status" = 'DELETED') THEN
@@ -359,25 +361,64 @@ CREATE TRIGGER "PlayerActionSample_append_only" BEFORE UPDATE ON "PlayerActionSa
 FOR EACH ROW EXECUTE FUNCTION "journal_append_only"();
 
 
--- ───────────── 5. Löschjob und Prüfungen ─────────────
--- Stündlich, zusammen mit purge_network_data() aus T-605. Löscht Rohsignale und Türsteher-Zeilen, die
--- älter als 7 Tage sind, und – Empfehlung des Reviews – CommandLog-Zeilen nach 7 Tagen: Sie enthalten
--- ebenfalls Zeitpunkte von Spielzügen, und für die Idempotenz (Wiederholung einer Anfrage) genügen Minuten.
+-- ───────────── 5. Löschjob, Bewertungsfenster und Prüfungen ─────────────
+-- Stündlich, zusammen mit purge_network_data() und purge_command_log() aus T-605 (CommandLog nach 7 Tagen
+-- löscht Agent 3 dort; Entscheidung Agent 1 vom 2026-12-24). Fristen:
+--   * Rohsignale und Türsteher-Zeilen: 7 Tage (ADR-026 Punkt 4),
+--   * Tageskennzahlen und Ablehnungszähler: 90 Tage (Agent 1, 2026-12-24: reicht für Erkennung und für
+--     Rückfragen zu einer Sperre),
+--   * Stufe und Historie (PlayerSuspicion, SuspicionChange): solange das Konto besteht (Nachweis einer Sperre).
 CREATE FUNCTION "purge_behaviour_data"(p_now timestamp DEFAULT (now() AT TIME ZONE 'UTC'))
-RETURNS TABLE ("samplesDeleted" integer, "challengesDeleted" integer, "commandsDeleted" integer)
+RETURNS TABLE ("samplesDeleted" integer, "challengesDeleted" integer, "dailyDeleted" integer, "rejectedDeleted" integer)
 LANGUAGE plpgsql AS $$
-DECLARE a integer; b integer; c integer;
+DECLARE
+  a integer; b integer; c integer; d integer;
+  v_cutoff_day date := ((p_now AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Berlin')::date - 90;
 BEGIN
   PERFORM set_config('app.behaviour_purge', 'on', true);
   DELETE FROM "PlayerActionSample" WHERE "receivedAt" < p_now - interval '7 days';
   GET DIAGNOSTICS a = ROW_COUNT;
   DELETE FROM "DoormanChallenge" WHERE "issuedAt" < p_now - interval '7 days';
   GET DIAGNOSTICS b = ROW_COUNT;
-  DELETE FROM "CommandLog" WHERE "createdAt" < p_now - interval '7 days';
+  DELETE FROM "PlayerSignalDaily" WHERE "day" < v_cutoff_day;
   GET DIAGNOSTICS c = ROW_COUNT;
+  DELETE FROM "PlayerRejectedDaily" WHERE "day" < v_cutoff_day;
+  GET DIAGNOSTICS d = ROW_COUNT;
   PERFORM set_config('app.behaviour_purge', '', true);
-  RETURN QUERY SELECT a, b, c;
+  RETURN QUERY SELECT a, b, c, d;
 END;
+$$;
+
+-- Bewertung (Agent 1, 2026-12-24): alle Stufen stündlich über ein rollendes 24-h-Fenster aus den
+-- Rohsignalen, nicht nur aus den Tageswerten. Diese Funktion liefert die Messwerte eines Fensters je Spieler;
+-- die Schwellen wendet der Service an (Konfiguration, ADR-026 Punkt 7) und schreibt SuspicionChange.
+--   longestIdleMinutes: längste Lücke zwischen zwei Zügen im Fenster, einschließlich Fensteranfang bis
+--   erster Zug und letzter Zug bis Fensterende.
+CREATE FUNCTION "player_signal_window"(p_from timestamp, p_to timestamp)
+RETURNS TABLE ("playerId" text, "actions" integer, "intervalStats" jsonb, "sincePrevHist" integer[], "sinceTickHist" integer[],
+               "activeHours" integer, "longestIdleMinutes" integer, "doormanIssued" integer, "doormanWrong" integer)
+LANGUAGE sql STABLE AS $$
+  WITH s AS (SELECT * FROM "PlayerActionSample" WHERE "receivedAt" >= p_from AND "receivedAt" < p_to),
+  players AS (SELECT DISTINCT s."playerId" FROM s
+              UNION SELECT d."playerId" FROM "DoormanChallenge" d WHERE d."issuedAt" >= p_from AND d."issuedAt" < p_to)
+  SELECT pl."playerId",
+         (SELECT count(*) FROM s WHERE s."playerId" = pl."playerId")::integer,
+         COALESCE((SELECT jsonb_object_agg(a."action", jsonb_build_object('n', a.n, 'sum', a.su, 'sumsq', a.sq))
+                   FROM (SELECT s."action", count(s."sincePrevSameMs") AS n, COALESCE(sum(s."sincePrevSameMs"), 0)::float8 AS su,
+                                COALESCE(sum(s."sincePrevSameMs"::float8 * s."sincePrevSameMs"), 0) AS sq
+                         FROM s WHERE s."playerId" = pl."playerId" GROUP BY 1) a), '{}'),
+         array(SELECT (SELECT count(*) FROM s WHERE s."playerId" = pl."playerId" AND "signal_bucket"(s."sincePrevMs") = b)::integer
+               FROM generate_series(1, 8) b ORDER BY b),
+         array(SELECT (SELECT count(*) FROM s WHERE s."playerId" = pl."playerId" AND "signal_bucket"(s."sinceTickMs") = b)::integer
+               FROM generate_series(1, 8) b ORDER BY b),
+         (SELECT count(DISTINCT floor(extract(epoch FROM s."receivedAt" - p_from) / 3600)) FROM s WHERE s."playerId" = pl."playerId")::integer,
+         (SELECT (max(g) / 60)::integer FROM (
+            SELECT extract(epoch FROM t - lag(t) OVER (ORDER BY t)) AS g
+            FROM (SELECT p_from AS t UNION ALL SELECT s."receivedAt" FROM s WHERE s."playerId" = pl."playerId" UNION ALL SELECT p_to) x) y),
+         (SELECT count(*) FROM "DoormanChallenge" d WHERE d."playerId" = pl."playerId" AND d."issuedAt" >= p_from AND d."issuedAt" < p_to)::integer,
+         (SELECT COALESCE(sum(greatest(d."attempts" - CASE WHEN d."solvedAt" IS NULL THEN 0 ELSE 1 END, 0)), 0)
+            FROM "DoormanChallenge" d WHERE d."playerId" = pl."playerId" AND d."issuedAt" >= p_from AND d."issuedAt" < p_to)::integer
+  FROM players pl
 $$;
 
 -- Prüfungen (künftig in invariants.sql); Toleranz = Abstand zwischen zwei Läufen des Löschjobs
@@ -393,6 +434,13 @@ RETURNS TABLE (check_name text, subject text, detail text) LANGUAGE sql STABLE A
   UNION ALL
   SELECT 'B-1 command_log_expired', c."id", 'createdAt ' || c."createdAt"
   FROM "CommandLog" c WHERE c."createdAt" < p_now - interval '7 days' - p_tolerance
+  UNION ALL
+  -- B-1 Tageswerte und Ablehnungszähler höchstens 90 Tage (Toleranz: ein Tag)
+  SELECT 'B-1 daily_expired', d."playerId", 'day ' || d."day"
+  FROM "PlayerSignalDaily" d WHERE d."day" < ((p_now AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Berlin')::date - 91
+  UNION ALL
+  SELECT 'B-1 rejected_expired', r."playerId", 'day ' || r."day"
+  FROM "PlayerRejectedDaily" r WHERE r."day" < ((p_now AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Berlin')::date - 91
   UNION ALL
   -- B-2 gelöschte Spieler (ADR-017): keine Verhaltensdaten mehr
   SELECT 'B-2 deleted_player_behaviour', p."id", concat_ws(', ',
