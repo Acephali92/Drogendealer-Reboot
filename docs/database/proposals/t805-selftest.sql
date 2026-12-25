@@ -113,6 +113,8 @@ SELECT pg_temp.ok((SELECT "trailingIdleHours" = 1 FROM "PlayerSignalDaily" WHERE
                   AND (SELECT "longestIdleRunHours" = 20 AND "idleCarryKnown" AND "trailingIdleHours" = 3
                        FROM "PlayerSignalDaily" WHERE "playerId"='p_h' AND "day"='2026-12-24'),
                   'idle run across midnight: 1 h carried from 23.12. + 19 h = 20 h; 3 h carried on');
+SELECT pg_temp.ok((SELECT "actionCounts" = '{"TRADE": 145}' FROM "PlayerSignalDaily" WHERE "playerId"='p_b'),
+                  'action counts: 145 trades (also the first one without a predecessor)');
 SELECT pg_temp.ok((SELECT ("intervalStats"->'TRADE'->>'n')::int = 144 FROM "PlayerSignalDaily" WHERE "playerId"='p_b'),
                   'interval stats per action (n, sum, sum of squares) for the coefficient of variation');
 SELECT count_rejected_move('p_b','TRADE',429,'2026-12-24 12:00'), count_rejected_move('p_b','TRADE',429,'2026-12-24 12:00:01'),
