@@ -192,3 +192,17 @@ export const loanSharkApi = {
   get: () => get<C.LoanSharkDto>('/loan-shark'),
   take: () => post<{ loan: C.LoanDto; cash: C.Cents }>('/loan-shark'),
 };
+
+/** Türsteher-Kontrolle (T-806, F-FAIR-07; geplant). 404 = keine offene Kontrolle → null. */
+export const checkpointApi = {
+  get: async () => {
+    try {
+      return A.toCheckpoint(await get<C.CheckpointDto>('/checkpoint'));
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
+  },
+  answer: (id: string, answer: { cardIds: string[] } | { optionIds: string[] }) =>
+    post<C.CheckpointAnswerDto>(`/checkpoint/${encodeURIComponent(id)}`, answer),
+};

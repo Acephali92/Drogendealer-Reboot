@@ -459,6 +459,24 @@
     "privacy": "Datenschutz",
     "placeholder": "Platzhalter: Die Betreiberangaben fehlen noch. Der Betreiber muss sie in /legal.json auf dem Server eintragen. Text vor Veröffentlichung rechtlich prüfen lassen."
   },
+  "checkpoint": {
+    "title": "Kontrolle an der Tür",
+    "intro": "Kein Stress – nur kurz zeigen, dass du kein Automat bist. Laufende Reisen gehen weiter, nur neue Spielzüge warten.",
+    "modeLabel": "Art der Aufgabe",
+    "modeCards": "Bildkarten",
+    "modeText": "Als Textliste",
+    "modeHint": "Beide Wege sind gleichwertig. Die Textliste funktioniert mit Tastatur und Screenreader.",
+    "card": "Karte {{n}}",
+    "selected": "{{count}} ausgewählt",
+    "submit": "Zeigen",
+    "later": "Später",
+    "passed": "Passt. Weiter geht's.",
+    "wrong": "Das war nichts. Kein Verlust – in {{seconds}} s gibt's eine neue Aufgabe.",
+    "wait": "Kurz warten – in {{seconds}} s gibt's eine neue Aufgabe.",
+    "newTask": "Neue Aufgabe",
+    "expired": "Die Kontrolle ist abgelaufen. Beim nächsten Spielzug kommt eine neue.",
+    "loadError": "Die Kontrolle konnte nicht geladen werden."
+  },
   "errors": {
     "generic": "Da ist was schiefgelaufen.",
     "notFound": "Diese Seite gibt es nicht.",
@@ -503,7 +521,10 @@
     "NO_ACTIVE_VEHICLE": "Dafür brauchst du ein aktives Fahrzeug.",
     "CARGO_TOO_LARGE": "Deine Ladung passt nicht in den verfügbaren Laderaum.",
     "NO_OPEN_CONTROL": "Es gibt gerade keine offene Kontrolle.",
-    "BRIBE_NOT_POSSIBLE": "Zu wenig Bargeld für die Bestechung."
+    "BRIBE_NOT_POSSIBLE": "Zu wenig Bargeld für die Bestechung.",
+    "CHECKPOINT_REQUIRED": "Kontrolle an der Tür. Kein Stress – nur kurz zeigen, dass du kein Automat bist.",
+    "CHECKPOINT_EXPIRED": "Die Kontrolle ist abgelaufen.",
+    "CHECKPOINT_RETRY_LATER": "Kurz warten, dann gibt's eine neue Aufgabe."
   },
   "laundering": {
     "title": "Geldwäsche",

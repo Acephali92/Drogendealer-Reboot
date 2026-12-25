@@ -27,7 +27,7 @@ import { ErrorState, Skeleton } from '@/components/ui/Feedback';
 import { useCountdown } from '@/lib/useCountdown';
 import { formatCountdown } from '@/lib/time';
 import { formatMoney, formatNumber, toCents } from '@/lib/money';
-import { errorMessage } from '@/lib/errors';
+import { showError } from '@/lib/errors';
 import { toast } from '@/stores/toast';
 import { cn } from '@/lib/cn';
 import { estimateCredit, eurosToCents, maxLaunderEuros, pct } from './amount';
@@ -63,7 +63,7 @@ function TierCard({ tier, cash, disabled }: { tier: LaunderingTier; cash: string
           );
           if (r.finanzen.levelUp) toast.info(t('laundering.levelUp', { n: r.finanzen.level }));
         },
-        onError: (e) => toast.error(errorMessage(e)),
+        onError: (e) => showError(e),
       },
     );
 
@@ -241,7 +241,7 @@ function LoanSharkPanel({ shark, disabled }: { shark: LoanShark; disabled: boole
               take.mutate(undefined, {
                 onSuccess: (r) =>
                   toast.success(t('laundering.loanTaken', { amount: formatMoney(r.loan.principal) })),
-                onError: (e) => toast.error(errorMessage(e)),
+                onError: (e) => showError(e),
               })
             }
           >

@@ -93,6 +93,8 @@ export interface PlayerDto {
   currentCity: CityRefDto | null;
   clanId: string | null;
   clan: { id: string; name: string; tag: string; role: ClanRoleDto } | null;
+  /** Offene Türsteher-Kontrolle (T-806, geplant); fehlt bis dahin */
+  checkpoint?: { id: string; expiresAt: ISO } | null;
 }
 export interface MoneyTransactionDto {
   id: string;
@@ -481,6 +483,16 @@ export interface CalendarEventDto {
   demandGoods: string[];
   morePolice: boolean;
 }
+/** GET /checkpoint (T-806, F-FAIR-07). Karten ohne Alt-Text; `textOptions` ist dieselbe Aufgabe als Liste. */
+export interface CheckpointDto {
+  id: string;
+  prompt: string;
+  cards: { id: string; imageUrl: string }[];
+  textOptions: { id: string; label: string }[];
+  expiresAt: ISO;
+}
+/** POST /checkpoint/:id */
+export type CheckpointAnswerDto = { ok: true } | { ok: false; retryAt: ISO };
 /** GET /world/clock (T-104). Vor dem Weltbeginn sind `tick` und `tickStartedAt` null. */
 export interface WorldClockDto {
   tick: number | null;

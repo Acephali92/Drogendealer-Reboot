@@ -13,7 +13,7 @@ import { Field } from '@/components/ui/Field';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
 import { formatMoney } from '@/lib/money';
 import { formatDateTime, formatRelative } from '@/lib/time';
-import { errorMessage } from '@/lib/errors';
+import { showError } from '@/lib/errors';
 import { toast } from '@/stores/toast';
 import { cn } from '@/lib/cn';
 
@@ -41,7 +41,7 @@ export function ClansPage() {
         setOpen(false);
         navigate(`/clans/${c.id}`);
       },
-      onError: (err) => toast.error(errorMessage(err)),
+      onError: (err) => showError(err),
     });
   };
 
@@ -93,7 +93,7 @@ export function ClansPage() {
                             toast.success(t('clans.joined'));
                             navigate(`/clans/${inv.clan.id}`);
                           },
-                          onError: (e) => toast.error(errorMessage(e)),
+                          onError: (e) => showError(e),
                         },
                       )
                     }
@@ -105,10 +105,7 @@ export function ClansPage() {
                     size="sm"
                     variant="ghost"
                     onClick={() =>
-                      answer.mutate(
-                        { id: inv.id, accept: false },
-                        { onError: (e) => toast.error(errorMessage(e)) },
-                      )
+                      answer.mutate({ id: inv.id, accept: false }, { onError: (e) => showError(e) })
                     }
                   >
                     <X className="h-4 w-4" />

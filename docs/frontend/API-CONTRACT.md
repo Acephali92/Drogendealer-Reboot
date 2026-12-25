@@ -116,6 +116,19 @@ Bei `429 RATE_LIMITED` liest der Client die Wartezeit aus `details.retryAfterSec
 - Abfragen zeigen denselben Hinweis einmal je Wartezeit. „Nochmal versuchen“ bleibt bis zum Ablauf gesperrt und
   zählt herunter.
 
+### Türsteher-Kontrolle (T-806, Vertrag siehe `docs/api/API-CONTRACT.md`, Backend geplant)
+
+- **Auslöser:** Ein Spielzug kommt mit `428 CHECKPOINT_REQUIRED` zurück (globaler `MutationCache`), oder
+  `GET /players/me` meldet `checkpoint`. Die Fehlermeldung des Spielzugs entfällt dann (`showError`).
+- **Dialog:** Bildkarten und Textliste stehen als gleichwertige Reiter nebeneinander. Die Textliste ist jederzeit
+  wählbar, weil die Karten keinen Alt-Text haben. Die Kartenknöpfe heißen „Karte 1…6“.
+- **Antwort:** `{ cardIds }` bzw. `{ optionIds }`. Bei falscher Antwort oder `409` sperrt ein Countdown den
+  nächsten Versuch, danach lädt der Dialog die neue Aufgabe. Bei `410` erklärt er, dass beim nächsten Spielzug
+  eine neue kommt.
+- **„Später“** schließt den Dialog. Er öffnet erst wieder bei einem blockierten Spielzug.
+- **Mock:** localStorage `dd-mock-checkpoint=1` → der nächste Spielzug verlangt eine Kontrolle. Die Karten zeigen
+  vorerst die Platzhalterbilder der Kategorien.
+
 ### Fehlercodes, die das UI gezielt übersetzt
 
 `INSUFFICIENT_FUNDS`, `INSUFFICIENT_STOCK`, `INSUFFICIENT_CAPACITY`, `NOT_IN_CITY`, `PLAYER_BUSY`,

@@ -19,7 +19,7 @@ import { Modal } from '@/components/ui/Modal';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { EmptyState, Skeleton } from '@/components/ui/Feedback';
 import { formatMoney, formatPercent, formatVolume, toCents } from '@/lib/money';
-import { errorMessage } from '@/lib/errors';
+import { showError } from '@/lib/errors';
 import { toast } from '@/stores/toast';
 import { cn } from '@/lib/cn';
 import { VehicleImage } from '@/components/ui/GameImages';
@@ -113,7 +113,7 @@ export function VehiclesPage() {
                         activate.mutate(v.id, {
                           onSuccess: () =>
                             toast.success(t('vehicles.activated', { name: v.vehicleType.name })),
-                          onError: (e) => toast.error(errorMessage(e)),
+                          onError: (e) => showError(e),
                         })
                       }
                     >
@@ -183,7 +183,7 @@ export function VehiclesPage() {
                     onClick={() =>
                       buy.mutate(vt.id, {
                         onSuccess: () => toast.success(t('vehicles.bought', { name: vt.name })),
-                        onError: (e) => toast.error(errorMessage(e)),
+                        onError: (e) => showError(e),
                       })
                     }
                   >
@@ -213,7 +213,7 @@ export function VehiclesPage() {
                 selling &&
                 sell.mutate(selling.id, {
                   onSuccess: () => setSelling(null),
-                  onError: (e) => toast.error(errorMessage(e)),
+                  onError: (e) => showError(e),
                 })
               }
             >

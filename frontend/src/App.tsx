@@ -1,8 +1,9 @@
-import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router-dom';
 import { ApiError } from '@/api/client';
 import { errorMessage, retryAfterOf } from '@/lib/errors';
 import { toast } from '@/stores/toast';
+import { useCheckpointStore } from '@/stores/checkpoint';
 import { Toaster } from '@/components/ui/Toaster';
 import { router } from './router';
 
@@ -15,8 +16,17 @@ function onQueryError(err: unknown) {
   toast.warn(errorMessage(err));
 }
 
-const queryClient = new QueryClient({
+/** Türsteher (T-806): Ein blockierter Spielzug öffnet den Dialog; der Spielzug selbst blieb ohne Wirkung. */
+function onMutationError(err: unknown) {
+  if (!(err instanceof ApiError) || err.status !== 428 || err.code !== 'CHECKPOINT_REQUIRED') return;
+  const id = err.details?.checkpointId;
+  if (typeof id === 'string') useCheckpointStore.getState().request(id);
+  void queryClient.invalidateQueries({ queryKey: ['me'], exact: true });
+}
+
+const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({ onError: onQueryError }),
+  mutationCache: new MutationCache({ onError: onMutationError }),
   defaultOptions: {
     queries: {
       // Kein Nachladen-Schwall beim Tabwechsel (T-807a); taktgebundene Daten haben eigene, längere Frische

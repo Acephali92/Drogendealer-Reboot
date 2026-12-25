@@ -42,13 +42,13 @@ END $$;
 
 -- ── Welt und Spieler ──────────────────────────────────────────────────────────
 INSERT INTO "ParameterSet" ("hash","version","content") VALUES ('sha-t805','0','[meta]');
--- Tick 1 begann am 23.12. 22:00 UTC, Tick 2 am 24.12. 10:00 UTC (Lücke unerheblich für diesen Test)
+-- Tick 1 begann am 23.12. 20:00 UTC, Tick 2 am 24.12. 10:00 UTC (Lücke unerheblich für diesen Test)
 INSERT INTO "WorldTick" ("tick","parameterSetHash","startedAt","finishedAt") VALUES
-  (1,'sha-t805','2026-12-23 22:00','2026-12-23 22:00:01'), (2,'sha-t805','2026-12-24 10:00',NULL);
+  (1,'sha-t805','2026-12-23 20:00','2026-12-23 20:00:01'), (2,'sha-t805','2026-12-24 10:00',NULL);
 INSERT INTO "User" ("id","email","username","passwordHash","updatedAt","ageConfirmedAt")
-  SELECT 'u_' || p, p || '@example.test', p, 'x', now(), now() FROM unnest(ARRAY['h','b','x']) p;
+  SELECT 'u_' || p, p || '@example.test', p, 'x', now(), now() FROM unnest(ARRAY['h','b','x','d']) p;
 INSERT INTO "Player" ("id","userId","name","updatedAt")
-  SELECT 'p_' || p, 'u_' || p, upper(p), now() FROM unnest(ARRAY['h','b','x']) p;
+  SELECT 'p_' || p, 'u_' || p, upper(p), now() FROM unnest(ARRAY['h','b','x','d']) p;
 
 -- ── 1. Rohsignale ─────────────────────────────────────────────────────────────
 -- Bot: rund um die Uhr alle 10 min ein Handel, 24.12. 00:00 … 23:50 Berlin (= 23.12. 23:00 … 24.12. 22:50 UTC),
@@ -63,6 +63,14 @@ INSERT INTO "PlayerActionSample" ("playerId","action","tick","receivedAt") VALUE
   ('p_h','TRADE',2,'2026-12-24 18:02:13'), ('p_h','TRADE',2,'2026-12-24 18:04:41.5'),
   ('p_h','TRAVEL',2,'2026-12-24 18:09:03'), ('p_h','TRADE',2,'2026-12-24 18:47:30'),
   ('p_h','LAUNDERING',2,'2026-12-24 19:12:08'), ('p_h','TRADE',2,'2026-12-24 19:29:55');
+-- Mensch am Vorabend (23.12., Berlin 22:30) – die Nachtpause bis 19 Uhr zählt am 24.12. ganz
+INSERT INTO "PlayerActionSample" ("playerId","action","tick","receivedAt") VALUES ('p_h','TRADE',1,'2026-12-23 21:30');
+-- Bot d an den Tagen der Zeitumstellung: alle 10 min, 28.03.2027 (23 h) und 31.10.2027 (25 h).
+-- Beide liegen nach den Prüfzeitpunkten dieses Tests und bleiben vom Löschjob unberührt.
+INSERT INTO "PlayerActionSample" ("playerId","action","tick","receivedAt")
+  SELECT 'p_d', 'TRADE', 2, ts FROM generate_series(timestamp '2027-03-27 23:00', timestamp '2027-03-28 21:50', interval '10 min') ts ORDER BY ts;
+INSERT INTO "PlayerActionSample" ("playerId","action","tick","receivedAt")
+  SELECT 'p_d', 'TRADE', 2, ts FROM generate_series(timestamp '2027-10-30 22:00', timestamp '2027-10-31 22:50', interval '10 min') ts ORDER BY ts;
 -- Konto x: ein paar Signale, wird später gelöscht
 INSERT INTO "PlayerActionSample" ("playerId","action","tick","receivedAt") VALUES ('p_x','TRADE',2,'2026-12-24 12:00'), ('p_x','TRADE',2,'2026-12-24 12:00:01');
 
@@ -82,19 +90,48 @@ SELECT pg_temp.expect_error($$INSERT INTO "DoormanChallenge" ("id","playerId","t
                             'DoormanChallenge_solution_check');
 
 -- ── 3. Tageskennzahlen ────────────────────────────────────────────────────────
+SELECT pg_temp.ok(aggregate_player_signals('2026-12-23') = 1, 'day before Christmas Eve aggregated (human only)');
 SELECT pg_temp.ok(aggregate_player_signals('2026-12-24') = 3, 'aggregation writes one row per player and Berlin day');
 SELECT pg_temp.ok(aggregate_player_signals('2026-12-24') = 3, 'aggregation is idempotent (same day again)');
-SELECT pg_temp.ok((SELECT "actions" = 145 AND "activeHoursMask" = 16777215 AND "longestActiveRun" = 24 FROM "PlayerSignalDaily" WHERE "playerId"='p_b'),
-                  'bot: 145 moves, active in all 24 hours, longest run 24');
+SELECT pg_temp.ok(aggregate_player_signals('2027-03-28') = 1, 'DST day (spring forward) aggregated');
+SELECT pg_temp.ok((SELECT "dayHours" = 23 AND "activeHoursMask" = (1 << 23) - 1 AND "longestActiveRun" = 23 AND "actions" = 138
+                   FROM "PlayerSignalDaily" WHERE "playerId"='p_d' AND "day"='2027-03-28'),
+                  'spring-forward day: 23 Berlin hours, all active');
+SELECT pg_temp.ok(aggregate_player_signals('2027-10-31') = 1, 'DST day (fall back) aggregated');
+SELECT pg_temp.ok((SELECT "dayHours" = 25 AND "activeHoursMask" = (1 << 25) - 1 AND "longestActiveRun" = 25 AND "actions" = 150
+                   FROM "PlayerSignalDaily" WHERE "playerId"='p_d' AND "day"='2027-10-31'),
+                  'fall-back day: 25 Berlin hours, all active, no apparent extra or missing hour');
+SELECT pg_temp.ok((SELECT "dayHours" = 24 AND "actions" = 145 AND "activeHoursMask" = 16777215 AND "longestActiveRun" = 24
+                          AND "longestIdleRunHours" = 0 AND NOT "idleCarryKnown" FROM "PlayerSignalDaily" WHERE "playerId"='p_b'),
+                  'bot: 145 moves, active in all 24 hours, longest run 24, no idle hour');
 SELECT pg_temp.ok((SELECT "sinceTickHist"[1] >= 1 FROM "PlayerSignalDaily" WHERE "playerId"='p_b')
-                  AND (SELECT "sinceTickHist"[1] = 0 FROM "PlayerSignalDaily" WHERE "playerId"='p_h'),
+                  AND (SELECT "sinceTickHist"[1] = 0 FROM "PlayerSignalDaily" WHERE "playerId"='p_h' AND "day"='2026-12-24'),
                   'histogram: bot has a move < 250 ms after the tick, the human none');
-SELECT pg_temp.ok((SELECT "actions" = 6 AND "longestActiveRun" = 2 AND "activeHoursMask" = (1 << 19) + (1 << 20) FROM "PlayerSignalDaily" WHERE "playerId"='p_h'),
+SELECT pg_temp.ok((SELECT "actions" = 6 AND "longestActiveRun" = 2 AND "activeHoursMask" = (1 << 19) + (1 << 20) FROM "PlayerSignalDaily" WHERE "playerId"='p_h' AND "day"='2026-12-24'),
                   'human: 6 moves in the Berlin hours 19 and 20');
+SELECT pg_temp.ok((SELECT "trailingIdleHours" = 1 FROM "PlayerSignalDaily" WHERE "playerId"='p_h' AND "day"='2026-12-23')
+                  AND (SELECT "longestIdleRunHours" = 20 AND "idleCarryKnown" AND "trailingIdleHours" = 3
+                       FROM "PlayerSignalDaily" WHERE "playerId"='p_h' AND "day"='2026-12-24'),
+                  'idle run across midnight: 1 h carried from 23.12. + 19 h = 20 h; 3 h carried on');
 SELECT pg_temp.ok((SELECT ("intervalStats"->'TRADE'->>'n')::int = 144 FROM "PlayerSignalDaily" WHERE "playerId"='p_b'),
                   'interval stats per action (n, sum, sum of squares) for the coefficient of variation');
+SELECT count_rejected_move('p_b','TRADE',429,'2026-12-24 12:00'), count_rejected_move('p_b','TRADE',429,'2026-12-24 12:00:01'),
+       count_rejected_move('p_b','TRADE',429,'2026-12-24 23:30'), count_rejected_move('p_x','TRADE',409,'2026-12-24 12:00');
+SELECT pg_temp.ok((SELECT "count" = 2 FROM "PlayerRejectedDaily" WHERE "playerId"='p_b' AND "day"='2026-12-24')
+                  AND (SELECT "count" = 1 FROM "PlayerRejectedDaily" WHERE "playerId"='p_b' AND "day"='2026-12-25'),
+                  'rejected moves counted per Berlin day, action and status, without timestamps');
 SELECT pg_temp.ok((SELECT "doormanIssued" = 1 AND "doormanSolved" = 1 AND "doormanWrong" = 2 AND "doormanAnswerMs" = '{900}' FROM "PlayerSignalDaily" WHERE "playerId"='p_b'),
                   'doorman signal: issued 1, solved 1, wrong 2, answer time 900 ms');
+
+-- Rollendes 24-h-Fenster für die stündliche Bewertung (Agent 1): Messwerte direkt aus den Rohsignalen
+SELECT pg_temp.ok((SELECT "actions" = 139 AND "activeHours" = 23 AND "longestIdleMinutes" = 10
+                   FROM player_signal_window('2026-12-24 00:00', '2026-12-24 22:55') WHERE "playerId"='p_b'),
+                  'window: bot 139 moves in 23 hours, no gap over 10 min');
+SELECT pg_temp.ok((SELECT "actions" = 6 AND "activeHours" = 2 AND "longestIdleMinutes" = 1082 AND "sinceTickHist"[1] = 0
+                   FROM player_signal_window('2026-12-24 00:00', '2026-12-24 22:55') WHERE "playerId"='p_h'),
+                  'window: human 6 moves in 2 hours, 18 h without a move before the evening');
+SELECT pg_temp.ok((SELECT "doormanIssued" = 1 AND "doormanWrong" = 2 FROM player_signal_window('2026-12-24 00:00', '2026-12-24 22:55') WHERE "playerId"='p_b'),
+                  'window: doorman signal included');
 
 -- ── 4. Verdachtsstufen ────────────────────────────────────────────────────────
 SELECT set_journal_context(2, '00000000-0000-0000-0000-0000000000a1', 'SYSTEM');
@@ -131,11 +168,19 @@ INSERT INTO "CommandLog" ("id","playerId","idempotencyKey","command","requestHas
 SELECT pg_temp.ok((SELECT count(*) FROM behaviour_violations('2026-12-25 12:00')) = 0, 'day after: no violations');
 SELECT pg_temp.expect_violation($$INSERT INTO "DoormanChallenge" ("id","playerId","tick","issuedAt","mode","solution") VALUES ('d3','p_b',2,'2026-12-24 15:00','IMAGE','{c2}')$$,
                                 '2026-12-25 12:00', 'B-5 doorman_too_close');
+-- eine alte Tageszeile (über 90 Tage), wie sie ohne Löschjob stehen bliebe
+INSERT INTO "PlayerSignalDaily" ("playerId","day","dayHours","actions","intervalStats","sincePrevHist","sinceTickHist","activeHoursMask",
+                                 "longestActiveRun","longestIdleRunHours","trailingIdleHours","idleCarryKnown")
+  VALUES ('p_h','2026-09-01',24,1,'{}',array_fill(0,ARRAY[8]),array_fill(0,ARRAY[8]),1,1,0,23,false);
 SELECT pg_temp.ok((SELECT string_agg(DISTINCT check_name, ',' ORDER BY check_name) FROM behaviour_violations('2027-01-02 12:00'))
-                  = 'B-1 command_log_expired,B-1 doorman_expired,B-1 raw_signal_expired', 'after 7 days without the job: raw data reported');
-SELECT pg_temp.ok((SELECT "samplesDeleted" = 153 AND "challengesDeleted" = 2 AND "commandsDeleted" = 1 FROM purge_behaviour_data('2027-01-02 12:00')),
-                  'purge job deletes raw signals, doorman rows and CommandLog after 7 days');
-SELECT pg_temp.ok((SELECT count(*) = 3 FROM "PlayerSignalDaily"), 'daily figures stay');
+                  = 'B-1 command_log_expired,B-1 daily_expired,B-1 doorman_expired,B-1 raw_signal_expired',
+                  'without the jobs: raw data after 7 days and daily figures after 90 days reported');
+SELECT pg_temp.ok((SELECT "samplesDeleted" = 154 AND "challengesDeleted" = 2 AND "dailyDeleted" = 1 AND "rejectedDeleted" = 0
+                   FROM purge_behaviour_data('2027-01-02 12:00')),
+                  'purge job: raw signals and doorman rows after 7 days, daily figures after 90 days');
+-- CommandLog löscht purge_command_log() aus T-605 (Agent 3); hier nachgebildet
+DELETE FROM "CommandLog" WHERE "createdAt" < timestamp '2027-01-02 12:00' - interval '7 days';
+SELECT pg_temp.ok((SELECT count(*) = 6 FROM "PlayerSignalDaily") AND (SELECT count(*) = 3 FROM "PlayerRejectedDaily"), 'daily figures and reject counters stay');
 SELECT pg_temp.ok((SELECT count(*) FROM behaviour_violations('2027-01-02 12:00')) = 0, 'after the job: no violations');
 
 -- Kontolöschung x: erst DELETED, dann Verhaltensdaten löschen (Reihenfolge wie forfeitPlayer)
@@ -144,6 +189,7 @@ DELETE FROM "User" WHERE "id"='u_x';
 SELECT pg_temp.ok((SELECT string_agg(check_name, ',') FROM behaviour_violations('2027-01-02 12:00')) = 'B-2 deleted_player_behaviour',
                   'deleted player with behaviour data is reported');
 DELETE FROM "PlayerSignalDaily" WHERE "playerId"='p_x';
+DELETE FROM "PlayerRejectedDaily" WHERE "playerId"='p_x';
 DELETE FROM "SuspicionChange" WHERE "playerId"='p_x';
 DELETE FROM "PlayerSuspicion" WHERE "playerId"='p_x';
 SELECT pg_temp.ok((SELECT count(*) FROM behaviour_violations('2027-01-02 12:00')) = 0, 'account deletion removes all behaviour data');

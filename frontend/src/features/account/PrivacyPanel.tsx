@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { playerApi } from '@/api/endpoints';
 import { useAuth } from '@/stores/auth';
 import { toast } from '@/stores/toast';
-import { errorMessage } from '@/lib/errors';
+import { errorMessage, showError } from '@/lib/errors';
 import { Panel } from '@/components/ui/Panel';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -46,7 +46,7 @@ export function PrivacyPanel() {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       toast.success(t('account.exportDone'));
     } catch (e) {
-      toast.error(errorMessage(e));
+      showError(e);
     } finally {
       setExporting(false);
     }

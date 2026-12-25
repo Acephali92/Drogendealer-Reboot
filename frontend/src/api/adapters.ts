@@ -9,7 +9,21 @@ import type * as UI from './types';
 export const toPlayer = (p: C.PlayerDto): UI.Player => ({
   ...p,
   currentCityId: p.currentCity?.id ?? null,
+  checkpoint: p.checkpoint ?? null,
 });
+
+/** Türsteher (T-806): Bild-URLs nur als eigener Pfad oder https, sonst fällt die Karte weg. */
+export function toCheckpoint(d: C.CheckpointDto): UI.Checkpoint {
+  const safe = (u: unknown) =>
+    typeof u === 'string' && ((u.startsWith('/') && !u.startsWith('//')) || u.startsWith('https://'));
+  return {
+    id: d.id,
+    prompt: d.prompt,
+    cards: (d.cards ?? []).filter((c) => safe(c.imageUrl)),
+    textOptions: d.textOptions ?? [],
+    expiresAt: d.expiresAt,
+  };
+}
 
 export const toUser = (u: C.UserDto): UI.AuthUser => ({ ...u });
 

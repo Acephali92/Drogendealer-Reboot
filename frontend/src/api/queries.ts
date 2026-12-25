@@ -6,6 +6,7 @@ import { serverNow } from '@/lib/serverTime';
 import { jittered, msUntilTickRefresh, tickJitterMs } from '@/lib/tickSync';
 import { DEFAULT_TICK_MS } from './adapters';
 import {
+  checkpointApi,
   clanApi,
   launderingApi,
   loanSharkApi,
@@ -46,6 +47,7 @@ export const qk = {
   laundering: ['laundering'] as const,
   loanShark: ['loan-shark'] as const,
   clock: ['world-clock'] as const,
+  checkpoint: ['checkpoint'] as const,
 };
 
 /**
@@ -412,5 +414,25 @@ export function useTravelControl() {
       void qc.invalidateQueries({ queryKey: qk.notifications });
       void qc.invalidateQueries({ queryKey: qk.loanShark });
     },
+  });
+}
+
+/* ------------------------------------------------- Türsteher (T-806, geplant) */
+
+export const useCheckpoint = (enabled: boolean) =>
+  useQuery({
+    queryKey: qk.checkpoint,
+    queryFn: checkpointApi.get,
+    enabled,
+    staleTime: Infinity,
+    retry: false,
+  });
+
+export function useAnswerCheckpoint() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; answer: { cardIds: string[] } | { optionIds: string[] } }) =>
+      checkpointApi.answer(v.id, v.answer),
+    onSettled: () => void qc.invalidateQueries({ queryKey: qk.me }),
   });
 }

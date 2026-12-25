@@ -43,11 +43,11 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   const { t } = useTranslation();
   // Bei 429 (T-804) wird „Nochmal versuchen“ erst nach der Wartezeit freigegeben
   const wait = retryAfterOf(error);
-  const until = useMemo(
-    () => (wait ? new Date(Date.now() + wait * 1000).toISOString() : null),
-    // Neue Frist nur bei einem neuen Fehler
-    [error, wait],
-  );
+  // Neue Frist nur bei einem neuen Fehlerobjekt
+  const until = useMemo(() => {
+    const s = retryAfterOf(error);
+    return s ? new Date(Date.now() + s * 1000).toISOString() : null;
+  }, [error]);
   const left = useCountdown(until);
   const blocked = wait !== null && left > 0;
   return (
