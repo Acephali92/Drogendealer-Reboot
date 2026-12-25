@@ -60,7 +60,7 @@ INSERT INTO "Player" ("id","userId","name","updatedAt")
 SELECT pg_temp.daily('p_a' || i, '2026-12-19', 3, 1) FROM generate_series(1, 4) i;
 -- 20.12.: 12 aktive Spieler, dazu einer nur mit Türsteher-Kontrolle (0 Züge, zählt nicht)
 --   Stunden: 1 1 2 | 4 4 | 7 7 7 8 | 12 | 16 20  → 0–2:3  3–5:2  6–9:4  10–14:1  ≥15:2
---   Fahrten: 0×6 | 1 2 2 | 4 | 7 | 25           → 0:6  1–2:3  3–5:1  6–10:1  11–20:0  ≥21:1
+--   Fahrten: 0×6 | 1 | 2 2 | 4 | 7 | 25         → 0:6  1:1  2:2  3–4:1  5–7:1  8–12:0  ≥13:1
 SELECT pg_temp.daily('p_a' || i, '2026-12-20', h, t)
 FROM unnest(ARRAY[1,1,2,4,4,7,7,7,8,12,16,20], ARRAY[0,0,0,0,0,0,1,2,2,4,7,25]) WITH ORDINALITY AS x(h, t, i);
 SELECT pg_temp.daily('p_a13', '2026-12-20', 0, 0, 0);
