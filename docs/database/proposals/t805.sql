@@ -114,6 +114,9 @@ CREATE TABLE "PlayerSignalDaily" (
   "bucketVersion"       SMALLINT NOT NULL DEFAULT 1,
   "dayHours"            SMALLINT NOT NULL CHECK ("dayHours" IN (23, 24, 25)),
   "actions"             INTEGER NOT NULL CHECK ("actions" >= 0),
+  -- Züge je Aktion an diesem Tag, z. B. {"TRADE": 41, "TRAVEL": 3}. intervalStats.n zählt nur Züge mit
+  -- Vorgänger (nach 7 Tagen ohne Zug fehlt er) und taugt deshalb nicht als Zähler.
+  "actionCounts"        JSONB NOT NULL DEFAULT '{}',
   -- {"TRADE": {"n": 41, "sum": 123456, "sumsq": 9.8e9}, …} über sincePrevSameMs
   "intervalStats"       JSONB NOT NULL,
   "sincePrevHist"       INTEGER[] NOT NULL CHECK (cardinality("sincePrevHist") = 8),
@@ -211,11 +214,15 @@ BEGIN
       v_trailing := v_hours - 1 - v_blocks[cardinality(v_blocks)];
     END IF;
 
-    INSERT INTO "PlayerSignalDaily" ("playerId", "day", "dayHours", "actions", "intervalStats", "sincePrevHist", "sinceTickHist",
+    INSERT INTO "PlayerSignalDaily" ("playerId", "day", "dayHours", "actions", "actionCounts", "intervalStats", "sincePrevHist", "sinceTickHist",
                                      "activeHoursMask", "longestActiveRun", "longestIdleRunHours", "trailingIdleHours",
                                      "idleCarryKnown", "doormanIssued", "doormanSolved", "doormanWrong", "doormanAnswerMs", "computedAt")
     SELECT r."playerId", p_day, v_hours,
            (SELECT count(*) FROM "PlayerActionSample" s WHERE s."playerId" = r."playerId" AND s."receivedAt" >= v_start AND s."receivedAt" < v_end),
+           COALESCE((SELECT jsonb_object_agg(c."action", c.n)
+                     FROM (SELECT s."action", count(*) AS n FROM "PlayerActionSample" s
+                           WHERE s."playerId" = r."playerId" AND s."receivedAt" >= v_start AND s."receivedAt" < v_end
+                           GROUP BY 1) c), '{}'),
            COALESCE((SELECT jsonb_object_agg(a."action", jsonb_build_object('n', a.n, 'sum', a.su, 'sumsq', a.sq))
                      FROM (SELECT "action", count("sincePrevSameMs") AS n, COALESCE(sum("sincePrevSameMs"), 0)::float8 AS su,
                                   COALESCE(sum("sincePrevSameMs"::float8 * "sincePrevSameMs"), 0) AS sq
@@ -236,7 +243,8 @@ BEGIN
                  COALESCE(array_agg("firstAnswerMs" ORDER BY "issuedAt") FILTER (WHERE "firstAnswerMs" IS NOT NULL), '{}') AS answer_ms
           FROM "DoormanChallenge" WHERE "playerId" = r."playerId" AND "issuedAt" >= v_start AND "issuedAt" < v_end) d
     ON CONFLICT ("playerId", "day") DO UPDATE SET
-      "dayHours" = EXCLUDED."dayHours", "actions" = EXCLUDED."actions", "intervalStats" = EXCLUDED."intervalStats",
+      "dayHours" = EXCLUDED."dayHours", "actions" = EXCLUDED."actions", "actionCounts" = EXCLUDED."actionCounts",
+      "intervalStats" = EXCLUDED."intervalStats",
       "sincePrevHist" = EXCLUDED."sincePrevHist", "sinceTickHist" = EXCLUDED."sinceTickHist",
       "activeHoursMask" = EXCLUDED."activeHoursMask", "longestActiveRun" = EXCLUDED."longestActiveRun",
       "longestIdleRunHours" = EXCLUDED."longestIdleRunHours", "trailingIdleHours" = EXCLUDED."trailingIdleHours",
