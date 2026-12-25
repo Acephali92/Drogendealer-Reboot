@@ -29,7 +29,7 @@ const tradeBodySchema = z
 
 /** Trading (T-106, trade.md). Registered inside the authenticated scope. */
 const tradeRoutes: FastifyPluginAsync = async (app) => {
-  app.get('/cities/:slug/market/quote', async (request) => {
+  app.get('/cities/:slug/market/quote', { config: { rateClass: 'trade' } }, async (request) => {
     const { slug } = slugParamSchema.parse(request.params);
     const q = quoteQuerySchema.parse(request.query);
     return serialize(
@@ -42,7 +42,7 @@ const tradeRoutes: FastifyPluginAsync = async (app) => {
     );
   });
 
-  app.post('/trade', async (request, reply) => {
+  app.post('/trade', { config: { rateClass: 'trade' } }, async (request, reply) => {
     const body = tradeBodySchema.parse(request.body);
     const result = await runCommand(
       app.prisma,

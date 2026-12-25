@@ -4,7 +4,6 @@ import { createAuthService, type ClientMeta } from './auth.service.js';
 
 export interface AuthRoutesOptions {
   refreshTokenTtlDays: number;
-  rateLimitMax: number;
 }
 
 const clientMeta = (request: FastifyRequest): ClientMeta => ({
@@ -20,8 +19,8 @@ const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opts) => {
     gameParams: app.gameParams,
   });
 
-  // Brute-force protection for every auth endpoint (per client IP).
-  const rateLimit = { rateLimit: { max: opts.rateLimitMax, timeWindow: '1 minute' } };
+  // Brute-force protection for every auth endpoint: class `auth`, per client IP (T-804).
+  const rateLimit = { rateClass: 'auth' as const };
 
   app.post('/register', { config: rateLimit }, async (request, reply) => {
     const input = registerSchema.parse(request.body);

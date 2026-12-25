@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient } from '@prisma/client';
 import type { GameParameters, TickClock } from '../../domain/index.js';
 import { AppError, notFound } from '../../lib/errors.js';
 import type { Pagination } from '../../lib/pagination.js';
+import type { TickCache } from '../../lib/tick-cache.js';
 import { serialize } from '../../lib/serialize.js';
 import { citySummaryView } from '../catalog/catalog.js';
 import { bookMoney } from '../money/ledger.js';
@@ -167,31 +168,28 @@ export async function listMoneyTransactions(prisma: PrismaClient, playerId: stri
   return serialize({ items, total, limit: page.limit, offset: page.offset });
 }
 
-export async function listOnlinePlayers(prisma: PrismaClient, limit = 100) {
-  const since = new Date(Date.now() - ONLINE_WINDOW_MS);
-  const where = {
-    lastSeenAt: { gte: since },
-    status: { not: 'DELETED' },
-  } satisfies Prisma.PlayerWhereInput;
-  const [players, count] = await prisma.$transaction([
-    prisma.player.findMany({
-      where,
-      orderBy: { name: 'asc' },
-      take: limit,
+/**
+ * Players active within ONLINE_WINDOW_MS, by name. The whole list is computed at most once per tick
+ * (T-804, ADR-026 point 2) and paged from there; `count` is the size of the whole list.
+ */
+export async function listOnlinePlayers(prisma: PrismaClient, cache: TickCache, page: Pagination) {
+  const all = await cache.get('players:online', await currentTick(prisma), async () => {
+    const players = await prisma.player.findMany({
+      where: { lastSeenAt: { gte: new Date(Date.now() - ONLINE_WINDOW_MS) }, status: { not: 'DELETED' } },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
       select: {
         id: true,
         name: true,
         level: true,
         clanMembership: { select: { clan: { select: { tag: true } } } },
       },
-    }),
-    prisma.player.count({ where }),
-  ]);
+    });
+    return players.map(({ clanMembership, ...p }) => ({ ...p, clanTag: clanMembership?.clan.tag ?? null }));
+  });
   return {
-    count,
-    players: players.map(({ clanMembership, ...p }) => ({
-      ...p,
-      clanTag: clanMembership?.clan.tag ?? null,
-    })),
+    count: all.length,
+    limit: page.limit,
+    offset: page.offset,
+    players: all.slice(page.offset, page.offset + page.limit),
   };
 }

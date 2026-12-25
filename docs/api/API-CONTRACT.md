@@ -13,7 +13,14 @@ Basis-URL: `/api/v1`. Alle Antworten sind JSON.
   - Eine Wiederholung mit demselben Schlüssel liefert dieselbe Antwort ohne erneute Wirkung.
   - Derselbe Schlüssel mit anderem Inhalt ergibt `409 IDEMPOTENCY_KEY_REUSED`, ein ungültiger Schlüssel `400 INVALID_IDEMPOTENCY_KEY`.
   - Ohne Header läuft der Befehl normal. Empfehlung ans Frontend: immer senden, damit ein Doppelklick oder ein Netzwerk-Retry nichts doppelt bucht.
-- **Pagination:** `?limit=20&offset=0` (`limit` 1–100). Antworten enthalten `total`, `limit` und `offset`.
+- **Pagination:** `?limit=20&offset=0` (`limit` 1–100). Antworten enthalten `total`, `limit` und `offset`. Listen gibt es nur seitenweise (ADR-026).
+- **Ratenbegrenzung (T-804, TD-035):** gleitendes Zeitfenster je Aktionsart, je Konto und je IP (IPv6 je /64). Aktionsarten: `auth` (Anmeldung, nur je IP), `account` (Export, Löschung), `trade` (Kurs-Vorschau, Order), `travel` (Vorschau, Abfahrt, Kontrolle), `finance` (Wäsche, Kredithai), `lists` (Ranglisten, Online, Clans, Ticker, Benachrichtigungen, Kontobuch), `read` (alle übrigen Abfragen). `/health` ist ausgenommen.
+  - Auch reine Abfragen zählen (Schutz vor Scraping). Ohne gültiges Token zählt nur die IP, schon vor der Prüfung des Tokens.
+  - Bei Überschreitung: `429` mit Header `Retry-After: <Sekunden>` (ganzzahlig, mindestens 1) und `{ "error": { "code": "RATE_LIMITED", "message": "…", "details": { "action": "<Aktionsart>", "scope": "account" | "ip", "retryAfterSeconds": <Sekunden> } } }`.
+  - Es gibt bewusst keine `RateLimit-*`-Header mit dem Restbudget. Die Grenzen sind Betriebs-Konfiguration und nicht öffentlich.
+- **Takt-Stand und ETag (T-804, ADR-026 Punkt 2):** Ranglisten, Online-Liste und Clan-Liste werden höchstens einmal je Takt berechnet und können bis zu einem Takt (10 Minuten) alt sein.
+  - `GET /rankings`, `/players/online`, `/clans`, `/ticker`, `/calendar-events` und `/cities/:slug/market` tragen einen schwachen `ETag` und `Cache-Control: private, no-cache`.
+  - Mit `If-None-Match: <ETag>` kommt `304 Not Modified` ohne Body, solange sich die Antwort nicht geändert hat.
 - **Clan-Rollen:** `GODFATHER | CONSIGLIERE | CAPO | SOLDIER | ASSOCIATE`, angezeigt als Pate / Consigliere / Capo / Soldat / Mitläufer.
 - **Bilder (ADR-020, T-114):** Waren (`Commodity`), Fahrzeugtypen und Ausrüstungstypen haben das Feld `image`.
   - Der Wert ist ein relativer Pfad unter `images/` (z. B. `"goods/gras.webp"`) oder `null`.
@@ -95,7 +102,7 @@ Body `{ "citySlug": "berlin" }`, Header `Idempotency-Key` empfohlen. Antwort `20
 
 ### GET `/players/online`
 
-`{ count, players: [{ id, name, level, clanTag }] }`. Als online gilt, wer in den letzten 5 Minuten eine authentifizierte Anfrage gestellt hat.
+`?limit&offset` (`limit` 1–100, Standard 100) → `{ count, limit, offset, players: [{ id, name, level, clanTag }] }`, sortiert nach Name. `count` ist die Gesamtzahl aller Online-Spieler, nicht die Länge der Seite. Als online gilt, wer in den letzten 5 Minuten eine authentifizierte Anfrage gestellt hat. Die Liste gilt je Takt (T-804).
 
 ## Konto (Datenschutz, ADR-015 / ADR-017)
 
@@ -201,11 +208,15 @@ Was dabei passiert (ADR-017, Details in `docs/database/DATA_MODEL.md` §5):
   - `treasury` = `{ cash, bank }` (Clan-Kasse, ADR-018) sehen nur Mitglieder; für alle anderen ist das Feld `null`.
   - Aufgelöste Clans liefern `404 CLAN_NOT_FOUND`.
 - **GET `/clan-invites`**: Antwort `{ invites: [{ id, createdAt, clan: { id, name, tag }, invitedBy: { id, name } | null }] }`. Enthält nur die eigenen offenen Einladungen.
-- **GET `/rankings?type=wealth|reputation|level|clans&limit&offset`**: Antwort `{ type, total, limit, offset, entries }`.
+- **GET `/rankings?type=wealth|reputation|level|clans&limit&offset`**: Antwort `{ type, total, limit, offset, entries, me, updatedAt }` (T-304).
   - Bei Spieler-Rankings sieht ein Eintrag so aus: `{ rank, player: { id, name, level, clanTag }, value }`.
   - Beim Typ `clans` sieht ein Eintrag so aus: `{ rank, clan: { id, name, tag, memberCount }, value }`.
-  - `value` ist immer ein String. Gelöschte Spieler und aufgelöste Clans werden nicht gelistet.
-  - wealth = cash + bank. clans = Clan-Kasse (cash + bank) + Vermögen aller Mitglieder; das ist eine vorläufige Definition, bis Agent 2 festlegt, wie Clans bewertet werden.
+  - `value` ist immer ein String (Cent bei `wealth` und `clans`). Gelöschte Spieler und aufgelöste Clans werden nicht gelistet.
+  - **wealth = Nettovermögen nach F-GLB-03** (TD-034): Bargeld + Bankkonto + Sachwerte (Kaufpreise von Fahrzeugen, Waffen, Rüstung) + Waren mit ihrer aktuellen Menge (nach Verderb) zum Basispreis + ⌊Pro-Kopf-Anteil der Clan-Kasse⌋ − offene Kredithai-Restschuld. **`value` kann negativ sein** (z. B. `"-195000"` bei offenem Kredit).
+  - clans = Clan-Kasse (cash + bank) + Bargeld und Bankkonto aller Mitglieder. Das ist eine vorläufige Definition, bis Agent 2 festlegt, wie Clans bewertet werden.
+  - Reihenfolge: `value` absteigend, bei Gleichstand Name aufsteigend, dann id (bei `level` vorher die Erfahrung). Damit ist sie stabil über Seiten hinweg.
+  - `me: { rank, value } | null`: der eigene Platz des Spielers, bei `type=clans` der des eigenen Clans. `null`, wenn er nicht gelistet ist (z. B. ohne Clan). Er hängt nicht von `limit`/`offset` ab.
+  - `updatedAt`: Beginn des Takts, zu dem die Liste berechnet wurde (ISO). Jede Liste wird höchstens einmal je Takt berechnet (T-804); `me` stammt aus derselben Liste. Wer erst in diesem Takt hinzukam, steht ab dem nächsten Takt in der Liste (bis dahin `me: null`).
 - **GET `/notifications?unreadOnly=true|false&limit&offset`**: Antwort `{ items: [{ id, type, title, body, data, readAt, createdAt }], total, unreadCount, limit, offset }`.
 - **POST `/notifications/:id/read`**: Antwort `{ notification }`. Mehrfaches Aufrufen schadet nicht. Bei fremden IDs kommt `404 NOTIFICATION_NOT_FOUND`.
 - **POST `/notifications/read-all`**: Antwort `{ updated }`.
@@ -488,6 +499,29 @@ Body `{ "count": 1…100 }`. Antwort `{ processed: [ticks], tick }`.
 - `GET /world/clock` zeigt in `tick` weiter den Uhr-Tick; der vorgespulte Stand steht in `lastProcessedTick`. Ein Countdown im Dev-Modus lädt nach dem Aufruf einfach neu.
 - Der Tick-Job wartet, bis die Wanduhr aufgeholt hat.
 - Eine vorgespulte Dev-Datenbank lässt sich nicht zurückdrehen. Zum Neuanfang dient eine neue Datenbank.
+
+## Türsteher-Kontrolle (T-806, F-FAIR-07) – geplant, noch nicht gebaut
+
+Von Agent 1 freigegeben (2026-12-24). Gebaut wird erst, wenn T-802 (b) die Schwellen der Verdachtsstufen liefert (T-805). Entscheidungen: TD-036.
+
+- **Auslöser:** Hat ein Konto Verdachtsstufe 2 (F-FAIR-06) und eine offene Kontrolle, antwortet jeder **schreibende** Spielzug mit `428 CHECKPOINT_REQUIRED` und `details: { checkpointId, expiresAt }`.
+  - Der Spielzug hat keine Wirkung; ein `Idempotency-Key` bleibt wiederverwendbar.
+  - Abfragen (GET, auch Kurs-Vorschauen) werden nicht blockiert, die bremst die Ratenbegrenzung. Laufende Reisen, Produktion und der Tick laufen weiter.
+  - `GET /players/me` trägt `checkpoint: { id, expiresAt } | null`. Damit kann das UI den Dialog auch ohne fehlgeschlagenen Spielzug zeigen.
+  - Häufigkeit: höchstens einmal je 6 Stunden und dreimal pro Kalendertag (Europe/Berlin).
+- **GET `/checkpoint`** → `{ id, prompt, cards: [{ id, imageUrl }], textOptions: [{ id, label }], expiresAt }`. Ohne offene Kontrolle: `404 CHECKPOINT_NOT_FOUND`.
+  - `prompt` nennt eine Kategorie, z. B. „Zeig mir alle Fahrzeuge“. `cards` sind 6 Bildkarten aus den Spielgrafiken.
+  - `imageUrl` ist ein Einmal-Pfad `/checkpoint/:id/cards/:token`. Das Bild ist serverseitig gedreht und eingefärbt; Pfad, Größe und Inhalt verraten den Gegenstand nicht.
+  - Die Karten haben **keinen Alt-Text**, sonst wäre die Bildaufgabe über den Alt-Text lösbar.
+  - `textOptions` ist dieselbe Aufgabe als **Checkbox-Liste mit Mehrfachauswahl**, gleichwertig zur Kartenaufgabe.
+  - **Pflicht für das UI:** Die Textvariante wird jederzeit prominent angeboten (Tastatur und Screenreader). Ein Wechsel zwischen den Varianten ist ohne Nachteil möglich.
+- **POST `/checkpoint/:id`** mit genau einem von `{ cardIds: string[] }` oder `{ optionIds: string[] }`.
+  - Richtig, also genau die gesuchte Menge: `{ ok: true }`. Danach sind die Spielzüge wieder frei.
+  - Falsch: `{ ok: false, retryAt }`. Ein neuer Versuch mit neuer Aufgabe ist nach 1 Minute möglich, ohne Verlust.
+  - Zu früh erneut: `409 CHECKPOINT_RETRY_LATER` mit Header `Retry-After` (Sekunden) und `details.retryAt`. Das ist dieselbe Countdown-Logik wie bei `429`.
+  - Abgelaufen: `410 CHECKPOINT_EXPIRED`. Der nächste schreibende Spielzug legt eine neue Kontrolle an.
+- **Ratenbegrenzung:** eigene Aktionsart `checkpoint` mit wenigen Versuchen pro Minute je Konto.
+- Antwortzeit und Fehlermuster fließen als Signal in T-805 ein (Rohdaten höchstens 7 Tage).
 
 ## Noch nicht implementiert
 

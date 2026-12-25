@@ -43,17 +43,24 @@ export function PrivacyPage() {
                 IP-Adresse und Browserkennung (User-Agent), um dein Konto vor Missbrauch zu schützen.
               </li>
               <li>
-                <strong className="text-ink">Server-Protokolle:</strong> Beim Aufruf der Seite verarbeitet der
-                Webserver technisch notwendige Verbindungsdaten (z. B. IP-Adresse, Zeitpunkt, angefragte
-                Adresse).
+                <strong className="text-ink">Server-Protokolle:</strong> Um Fehler zu finden und den Betrieb
+                zu sichern, protokolliert der Server Anfragen mit Zeitpunkt, angefragter Adresse und
+                gegebenenfalls deiner Spieler-ID – ohne deine IP-Adresse.
+              </li>
+              <li>
+                <strong className="text-ink">Begrenzung der Anfragen:</strong> Um zu viele Anfragen in kurzer
+                Zeit zu bremsen, zählt der Server Anfragen je Konto und IP-Adresse (IPv4-Adressen vollständig,
+                IPv6-Adressen gekürzt auf das Netzpräfix) für wenige Minuten. Diese Zähler liegen nur im
+                Arbeitsspeicher und werden darüber hinaus nicht gespeichert.
               </li>
             </ul>
           </Section>
           <Section title="4. Zwecke und Rechtsgrundlagen">
             <p>
               Konto-, Spiel- und Sitzungsdaten verarbeiten wir, um dir das Spiel bereitzustellen (Art. 6 Abs.
-              1 lit. b DSGVO). Sitzungsdaten und Server-Protokolle dienen außerdem der Sicherheit und
-              Missbrauchsabwehr (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO).
+              1 lit. b DSGVO). Sitzungsdaten, Server-Protokolle und die Zähler der Anfragenbegrenzung dienen
+              außerdem der Sicherheit und Missbrauchsabwehr (berechtigtes Interesse, Art. 6 Abs. 1 lit. f
+              DSGVO).
             </p>
           </Section>
           <Section title="5. Speicherung im Browser">
@@ -76,6 +83,7 @@ export function PrivacyPage() {
               spätestens 30 Tagen ab. Wenn du dein Konto löschst, werden Konto- und Spieldaten gelöscht;
               Vermögen im Spiel verfällt dabei ersatzlos.
             </p>
+            <p>Server-Protokolle werden höchstens 7 Tage aufbewahrt und danach gelöscht.</p>
           </Section>
           <Section title="7. Empfänger und Hosting">
             <p>

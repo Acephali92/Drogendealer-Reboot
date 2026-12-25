@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { z } from 'zod';
+import { resolveRateLimits, type RateLimitConfig } from '../lib/rate-limit/config.js';
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -36,6 +37,13 @@ const envSchema = z.object({
    * refuses to start with NODE_ENV=production and DEV_TOOLS=on.
    */
   DEV_TOOLS: z.enum(['on', 'off']).default('off'),
+  /**
+   * Rate limiting per action class, account and IP (T-804, TD-035). Never off in production. The rules
+   * themselves come from RATE_LIMIT_<CLASS>_ACCOUNT / _IP (src/lib/rate-limit/config.ts).
+   */
+  RATE_LIMIT: z.enum(['on', 'off']).default('on'),
+  /** Upper bound of keys (accounts + IPs) the in-memory store keeps; the least recently used go first. */
+  RATE_LIMIT_MAX_KEYS: z.coerce.number().int().positive().default(100_000),
 });
 
 /** Fixed development values; production refuses to start without real ones (TD-023). */
@@ -65,6 +73,8 @@ export type Env = Omit<z.infer<typeof envSchema>, 'WORLD_EPOCH' | 'GAME_SEED'> &
   GAME_SEED: string;
   /** Names of world settings that fell back to development defaults (logged as warnings). */
   devDefaults: readonly ('WORLD_EPOCH' | 'GAME_SEED')[];
+  /** Rate limit rules per action class (resolved from RATE_LIMIT_<CLASS>_* and the defaults). */
+  rateLimits: RateLimitConfig;
 };
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
@@ -74,11 +84,19 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     throw new Error(`Invalid environment configuration:\n${details}`);
   }
   const { WORLD_EPOCH, GAME_SEED, ...rest } = parsed.data;
+  const rate = resolveRateLimits(source, {
+    authPerMinute: rest.AUTH_RATE_LIMIT_MAX,
+    accountPerMinute: rest.ACCOUNT_RATE_LIMIT_MAX,
+  });
+  if (rate.problems.length > 0) {
+    throw new Error(`Invalid environment configuration:\n${rate.problems.map((m) => `  ${m}`).join('\n')}`);
+  }
   if (rest.NODE_ENV === 'production') {
     const problems = [
       WORLD_EPOCH ? null : 'WORLD_EPOCH: required in production',
       GAME_SEED ? null : 'GAME_SEED: required in production',
       rest.DEV_TOOLS === 'on' ? 'DEV_TOOLS: must be off in production' : null,
+      rest.RATE_LIMIT === 'off' ? 'RATE_LIMIT: must be on in production' : null,
       isWeakJwtSecret(rest.JWT_SECRET) ? 'JWT_SECRET: placeholder or weak secret in production' : null,
     ].filter(Boolean);
     if (problems.length > 0) {
@@ -93,6 +111,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     WORLD_EPOCH: WORLD_EPOCH ?? DEV_WORLD_EPOCH,
     GAME_SEED: GAME_SEED ?? DEV_GAME_SEED,
     devDefaults,
+    rateLimits: rate.config,
   };
 }
 

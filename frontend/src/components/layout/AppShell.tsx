@@ -13,6 +13,7 @@ import { Ticker } from './Ticker';
 import { TopBar } from './TopBar';
 import { mockMode } from '@/lib/env';
 import { LegalLinks } from '@/features/legal/LegalLinks';
+import { CheckpointDialog } from '@/features/checkpoint/CheckpointDialog';
 
 function SideLink({ item, badge }: { item: NavItem; badge?: number }) {
   const { t } = useTranslation();
@@ -104,6 +105,7 @@ export function AppShell() {
       <main className="mx-auto w-full max-w-7xl px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-5 lg:px-8 lg:pb-12 lg:pt-8">
         <Outlet />
       </main>
+      <CheckpointDialog />
 
       {/* Mobile Bottom-Navigation */}
       <nav

@@ -15,7 +15,7 @@ const listQuerySchema = paginationSchema.extend({
 });
 
 const notificationRoutes: FastifyPluginAsync = async (app) => {
-  app.get('/notifications', async (request) =>
+  app.get('/notifications', { config: { rateClass: 'lists' } }, async (request) =>
     listNotifications(app.prisma, request.user.pid, listQuerySchema.parse(request.query)),
   );
 

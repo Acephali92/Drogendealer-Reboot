@@ -13,6 +13,9 @@ export async function createTestApp(overrides: Record<string, string> = {}): Pro
     TICK_SCHEDULER: 'off',
     AUTH_RATE_LIMIT_MAX: '1000',
     ACCOUNT_RATE_LIMIT_MAX: '1000',
+    // Rate limits off for ordinary tests (all requests come from one IP); test/rate-limit.test.ts turns
+    // them on with small limits (T-804).
+    RATE_LIMIT: 'off',
     ...overrides,
   });
   const app = await buildApp(env);
@@ -28,6 +31,8 @@ const WORLD_TABLES = ['_prisma_migrations', 'World', 'ParameterSet', 'WorldTick'
  * (epoch, seed fingerprint), the parameter versions and tick 0 (world creation).
  */
 export async function truncateAll(app: FastifyInstance): Promise<void> {
+  // Lists cached per tick (T-804) would otherwise outlive the rows they were computed from.
+  app.tickCache.clear();
   const tables = await app.prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables WHERE schemaname = 'public'`;
   const list = tables

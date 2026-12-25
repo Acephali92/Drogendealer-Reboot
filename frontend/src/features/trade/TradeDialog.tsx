@@ -13,7 +13,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { CommodityImage } from '@/components/ui/GameImages';
 import { formatMoney, formatNumber, formatVolume, multiplyMoney, toCents } from '@/lib/money';
 import { useDebounced } from '@/lib/useDebounced';
-import { errorMessage } from '@/lib/errors';
+import { errorMessage, showError } from '@/lib/errors';
 import { toast } from '@/stores/toast';
 
 interface Props {
@@ -82,7 +82,7 @@ export function TradeDialog({ entry, initialSide, owned, citySlug, cityId, cargo
           if (e instanceof ApiError && e.code === 'PRICE_CHANGED' && typeof e.details?.total === 'string') {
             setChangedTotal(e.details.total);
           } else {
-            toast.error(errorMessage(e));
+            showError(e);
           }
         },
       },

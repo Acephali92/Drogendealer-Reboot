@@ -11,6 +11,8 @@ export class ApiError extends Error {
     message: string,
     /** Fachliche Zusatzinfos (z. B. `total` bei PRICE_CHANGED, `maxOrder`, `owned`) */
     public details?: Record<string, unknown>,
+    /** Bei 429 (T-804) und 409 mit Wartezeit (T-806): Sekunden bis zum nächsten erlaubten Versuch */
+    public retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -18,6 +20,29 @@ export class ApiError extends Error {
 }
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+/** Höchste Wartezeit, die das UI anzeigt (Schutz gegen unsinnige Werte). */
+const MAX_RETRY_AFTER_S = 3600;
+
+/**
+ * Wartezeit bei 429 (T-804): zuerst `details.retryAfterSeconds`, sonst der Header `Retry-After`
+ * (Sekunden oder HTTP-Datum). Ganze Sekunden, mindestens 1; ohne gültigen Wert `undefined`.
+ */
+export function retryAfterSeconds(
+  details: Record<string, unknown> | undefined,
+  header: string | null | undefined,
+  now = Date.now(),
+): number | undefined {
+  let s = Number(details?.retryAfterSeconds);
+  // 409 CHECKPOINT_RETRY_LATER (T-806) nennt zusätzlich den Zeitpunkt
+  if (!Number.isFinite(s) && typeof details?.retryAt === 'string')
+    s = (Date.parse(details.retryAt) - now) / 1000;
+  if (!Number.isFinite(s) && header) {
+    s = /^\s*\d+\s*$/.test(header) ? Number(header) : (Date.parse(header) - now) / 1000;
+  }
+  if (!Number.isFinite(s)) return undefined;
+  return Math.min(MAX_RETRY_AFTER_S, Math.max(1, Math.ceil(s)));
+}
 
 interface RequestOptions {
   body?: unknown;
@@ -95,6 +120,9 @@ async function raw<T>(method: Method, path: string, opts: RequestOptions = {}): 
       err?.code ?? `HTTP_${res.status}`,
       err?.message ?? res.statusText,
       details,
+      res.status === 429 || res.status === 409
+        ? retryAfterSeconds(details, res.headers?.get('Retry-After'))
+        : undefined,
     );
   }
   return data as T;

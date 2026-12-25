@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Money } from '@/components/ui/Money';
 import { formatMoney, formatPercent } from '@/lib/money';
 import { progressBetween } from '@/lib/time';
-import { errorMessage } from '@/lib/errors';
+import { showError } from '@/lib/errors';
 import { toast } from '@/stores/toast';
 import { useArrivalRefresh } from '@/features/game/useGame';
 
@@ -34,7 +34,7 @@ function ControlPanel({ control }: { control: TravelControl }) {
             lost ? t('travel.control.lostCash', { amount: lost }) : undefined,
           );
       },
-      onError: (e) => toast.error(errorMessage(e)),
+      onError: (e) => showError(e),
     });
 
   return (
