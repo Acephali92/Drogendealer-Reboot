@@ -2,7 +2,13 @@ import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { DEV_GAME_SEED, DEV_WORLD_EPOCH, JWT_SECRET_PLACEHOLDER, loadEnv } from '../src/config/env.js';
+import {
+  DEV_FINGERPRINT_SECRET,
+  DEV_GAME_SEED,
+  DEV_WORLD_EPOCH,
+  JWT_SECRET_PLACEHOLDER,
+  loadEnv,
+} from '../src/config/env.js';
 import { createTickClock, markets, marketTick, type MarketTickState } from '../src/domain/index.js';
 import { syncCatalog } from '../src/modules/catalog/catalog.js';
 import { exactFloat } from '../src/lib/float.js';
@@ -60,19 +66,36 @@ describe('configuration (TD-023)', () => {
     expect(() => loadEnv({ ...base, NODE_ENV: 'production', WORLD_EPOCH: DEV_WORLD_EPOCH })).toThrow(
       /GAME_SEED: required in production/,
     );
+    // T-605: the HMAC key of the IP/User-Agent fingerprints is required as well.
+    expect(() =>
+      loadEnv({ ...base, NODE_ENV: 'production', WORLD_EPOCH: DEV_WORLD_EPOCH, GAME_SEED: 'x'.repeat(40) }),
+    ).toThrow(/FINGERPRINT_SECRET: required in production/);
+    expect(() => loadEnv({ ...base, FINGERPRINT_SECRET: 'too-short' })).toThrow(/FINGERPRINT_SECRET/);
     expect(() => loadEnv({ ...base, GAME_SEED: 'too-short' })).toThrow(/GAME_SEED/);
     expect(() => loadEnv({ ...base, WORLD_EPOCH: 'yesterday' })).toThrow(/WORLD_EPOCH/);
   });
 
   it('refuses the development tools in production (TD-028)', () => {
-    const prod = { ...base, NODE_ENV: 'production', WORLD_EPOCH: DEV_WORLD_EPOCH, GAME_SEED: 'x'.repeat(40) };
+    const prod = {
+      ...base,
+      NODE_ENV: 'production',
+      WORLD_EPOCH: DEV_WORLD_EPOCH,
+      GAME_SEED: 'x'.repeat(40),
+      FINGERPRINT_SECRET: 'f'.repeat(40),
+    };
     expect(loadEnv(prod).DEV_TOOLS).toBe('off');
     expect(() => loadEnv({ ...prod, DEV_TOOLS: 'on' })).toThrow(/DEV_TOOLS: must be off in production/);
     expect(loadEnv({ ...base, DEV_TOOLS: 'on' }).DEV_TOOLS).toBe('on');
   });
 
   it('refuses the .env.example placeholder and weak JWT secrets in production only (T-111)', () => {
-    const prod = { ...base, NODE_ENV: 'production', WORLD_EPOCH: DEV_WORLD_EPOCH, GAME_SEED: 's'.repeat(40) };
+    const prod = {
+      ...base,
+      NODE_ENV: 'production',
+      WORLD_EPOCH: DEV_WORLD_EPOCH,
+      GAME_SEED: 's'.repeat(40),
+      FINGERPRINT_SECRET: 'f'.repeat(40),
+    };
     const weak = /JWT_SECRET: placeholder or weak secret in production/;
     const example = readFileSync(new URL('../.env.example', import.meta.url), 'utf8');
     expect(example).toContain(`JWT_SECRET=${JWT_SECRET_PLACEHOLDER}\n`);
@@ -98,10 +121,16 @@ describe('configuration (TD-023)', () => {
     expect(env).toMatchObject({
       WORLD_EPOCH: DEV_WORLD_EPOCH,
       GAME_SEED: DEV_GAME_SEED,
+      FINGERPRINT_SECRET: DEV_FINGERPRINT_SECRET,
       TICK_SCHEDULER: 'on',
     });
-    expect(env.devDefaults).toEqual(['WORLD_EPOCH', 'GAME_SEED']);
-    const real = loadEnv({ ...base, WORLD_EPOCH: '2027-03-01T00:00:00Z', GAME_SEED: 's'.repeat(40) });
+    expect(env.devDefaults).toEqual(['WORLD_EPOCH', 'GAME_SEED', 'FINGERPRINT_SECRET']);
+    const real = loadEnv({
+      ...base,
+      WORLD_EPOCH: '2027-03-01T00:00:00Z',
+      GAME_SEED: 's'.repeat(40),
+      FINGERPRINT_SECRET: 'f'.repeat(40),
+    });
     expect(real.devDefaults).toEqual([]);
   });
 });

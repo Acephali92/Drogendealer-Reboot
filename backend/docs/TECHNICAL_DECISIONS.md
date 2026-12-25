@@ -566,3 +566,35 @@
 - **Konsequenzen:**
   - Die Prüfung hält einen entschlossenen Bot mit Sprachmodell nicht auf (F-FAIR-07). Sie unterbricht unbeaufsichtigten Dauerbetrieb und liefert ein Signal.
   - Die Bildvarianz kostet Rechenzeit je Ausgabe. Das ist unkritisch, weil es höchstens drei Kontrollen pro Tag und Konto gibt.
+
+## TD-037 – Löschfristen für IP-Adresse, User-Agent und CommandLog (T-605)
+
+- **Kontext:**
+  - ADR-015 (Nachtrag 2026-12-10, Entscheidung des PO): IP-Adresse und User-Agent 7 Tage im Klartext (Missbrauchsschutz); danach 30 Tage nur ein HMAC-Hash zur Erkennung von Mehrfachkonten; bei Kontolöschung sofort alles.
+  - Bisher blieben `RefreshToken.ip`/`userAgent` so lange wie die Token-Zeile, also unbegrenzt.
+  - Dazu kommt ein Befund aus dem T-805-Entwurf (#148): `CommandLog` hält Zeitpunkte von Spielzügen unbefristet. ADR-026 begrenzt solche Rohzeitpunkte auf 7 Tage.
+  - Vorlage: Entwurf des DB-Reviewers `docs/database/proposals/t605.sql` (#67).
+- **Entscheidung:**
+  - **Migration `…_network_retention`** nach der Vorlage:
+    - Spalten `ipHash`/`userAgentHash` mit Format-CHECK;
+    - CHECK „Klartext nur mit Hash“, sonst bliebe nach 7 Tagen keine Spur;
+    - Funktionen `purge_network_data()` und `network_retention_violations()` (künftige Invariante T-1) sowie die View `SharedIpCandidate` (gemeinsamer IP-Hash, nur ein Hinweis).
+    - Neu dazu: `purge_command_log()`. Die Prüffunktion meldet auch `CommandLog`-Zeilen über der Frist.
+  - **Altdaten:** Vorhandene Klartexte wurden in der Migration geleert. Der HMAC lässt sich in SQL nicht berechnen, weil der Schlüssel nur in der ENV liegt. Es gab noch keine Produktion; betroffen waren nur Dev- und Testdaten (Agent 1).
+  - **HMAC im Backend** (`src/lib/fingerprint.ts`):
+    - `HMAC-SHA256(FINGERPRINT_SECRET, "ip:" + ipKey(IP))`; IPv6 je /64 über dieselbe Funktion wie die Ratenbegrenzung (TD-035), damit wechselnde Adressen eines Anschlusses zusammenfallen. Dazu `"ua:" + User-Agent`.
+    - Ein HMAC statt eines einfachen Hashes, damit sich IPv4-Adressen nicht durch Durchprobieren zurückrechnen lassen.
+    - `FINGERPRINT_SECRET` ist in Produktion Pflicht und darf **nie geändert** werden (T-602), sonst passen alte Hashes nicht mehr.
+    - Registrierung, Login und Refresh schreiben Klartext und Hash zusammen.
+  - **Job** `src/modules/maintenance/maintenance.ts`:
+    - beim Start und dann stündlich, im Prozess des Tick-Jobs (`TICK_SCHEDULER=on`);
+    - idempotent, ins Log kommen nur Anzahlen.
+    - Damit gelten die Fristen auf höchstens 7 Tage + 1 h bzw. 30 Tage + 1 h. T-805 hängt `purge_behaviour_data()` hier an.
+  - **`CommandLog` nach 7 Tagen:**
+    - Die Idempotenz gilt damit 7 Tage; für Wiederholungen nach einem Netzfehler reichen Minuten.
+    - Langzeit-Auswertungen nutzt Agent 5 künftig über `PlayerSignalDaily` aus T-805 (90 Tage), nicht über `CommandLog` (Agent 1).
+  - **Export** `formatVersion` 7: Sitzungen mit `ipHash`/`userAgentHash`, das sind pseudonyme personenbezogene Daten (ADR-015 Nr. 4).
+  - Das Request-Log enthält seit #149 keine IP mehr.
+- **Konsequenzen:**
+  - Ohne laufenden Job (z. B. mit `TICK_SCHEDULER=off`) laufen die Fristen über. Die Prüffunktion `network_retention_violations()` macht das sichtbar und kommt nach `invariants.sql`.
+  - Ein Wechsel von `FINGERPRINT_SECRET` beendet die Mehrfachkonto-Erkennung für alle bisherigen Hashes.

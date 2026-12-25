@@ -4,6 +4,8 @@ import { createAuthService, type ClientMeta } from './auth.service.js';
 
 export interface AuthRoutesOptions {
   refreshTokenTtlDays: number;
+  /** HMAC key of the IP/User-Agent fingerprints (T-605). */
+  fingerprintSecret: string;
 }
 
 const clientMeta = (request: FastifyRequest): ClientMeta => ({
@@ -16,6 +18,7 @@ const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opts) => {
     prisma: app.prisma,
     signAccessToken: (payload) => app.jwt.sign(payload),
     refreshTokenTtlDays: opts.refreshTokenTtlDays,
+    fingerprintSecret: opts.fingerprintSecret,
     gameParams: app.gameParams,
   });
 
