@@ -10,7 +10,7 @@ Basis-URL: `/api/v1`. Alle Antworten sind JSON.
 - **Geld (ADR-019):** Alle Beträge sind **ganzzahlige Cent** als String (`"cash": "150000"` = 1.500,00 €). Das gilt für alle Geldfelder (`cash`, `bank`, Preise, `amount`, `balanceAfter`, `value` in Ranglisten …). Gleitkommazahlen kommen nicht vor; in Euro umgerechnet wird nur bei der Anzeige. Grund für den String: In der DB ist Geld `BigInt` und kann die Genauigkeit von JS-Zahlen übersteigen.
 - **Zeit:** ISO-8601-Strings in UTC.
 - **Idempotenz (T-121, C-5):** Schreibende Spielzüge (`POST /laundering`, `POST /loan-shark`, künftig alle weiteren) akzeptieren den Header `Idempotency-Key` (1–100 druckbare ASCII-Zeichen, z. B. eine UUID je Klick).
-  - Eine Wiederholung mit demselben Schlüssel liefert dieselbe Antwort ohne erneute Wirkung.
+  - Eine Wiederholung mit demselben Schlüssel liefert dieselbe Antwort ohne erneute Wirkung. Das gilt **7 Tage**; danach wird der Eintrag gelöscht (T-605, ADR-026: Zeitpunkte von Spielzügen höchstens 7 Tage).
   - Derselbe Schlüssel mit anderem Inhalt ergibt `409 IDEMPOTENCY_KEY_REUSED`, ein ungültiger Schlüssel `400 INVALID_IDEMPOTENCY_KEY`.
   - Ohne Header läuft der Befehl normal. Empfehlung ans Frontend: immer senden, damit ein Doppelklick oder ein Netzwerk-Retry nichts doppelt bucht.
 - **Pagination:** `?limit=20&offset=0` (`limit` 1–100). Antworten enthalten `total`, `limit` und `offset`. Listen gibt es nur seitenweise (ADR-026).
@@ -109,7 +109,7 @@ Body `{ "citySlug": "berlin" }`, Header `Idempotency-Key` empfohlen. Antwort `20
 ### GET `/players/me/export`
 
 Liefert alle zum Konto gespeicherten Daten als JSON-Download (`Content-Disposition: attachment`, `Cache-Control: no-store`):
-`{ exportedAt, formatVersion: 6, account: { id, email, username, role, createdAt, updatedAt, lastLoginAt, ageConfirmedAt }, sessions: [{ createdAt, expiresAt, revokedAt, ip, userAgent }], player: { …alle Spielerfelder, currentCity, heat, inventoryLots, inventoryMovements, tradeTransactions, moneyTransactions, vehicles, travels, equipment, attacks, defenses, clanMembership, clanInvites, sentClanInvites, clanTreasuryTxs, sentMessages, receivedMessages, notifications } }`.
+`{ exportedAt, formatVersion: 7, account: { id, email, username, role, createdAt, updatedAt, lastLoginAt, ageConfirmedAt }, sessions: [{ createdAt, expiresAt, revokedAt, ip, userAgent, ipHash, userAgentHash }], player: { …alle Spielerfelder, currentCity, heat, inventoryLots, inventoryMovements, tradeTransactions, moneyTransactions, vehicles, travels, equipment, attacks, defenses, clanMembership, clanInvites, sentClanInvites, clanTreasuryTxs, sentMessages, receivedMessages, notifications } }`.
 
 `formatVersion` 3 (Datenmodell-Nachtrag „Journalkontext“, additiv): Jede Zeile in `moneyTransactions`, `inventoryMovements`, `tradeTransactions` und `clanTreasuryTxs` enthält zusätzlich `seq` (String), `tick`, `correlationId`, `actorType` und `actorPlayerId`. Die Listen sind nach `seq` sortiert.
 
@@ -118,6 +118,8 @@ Liefert alle zum Konto gespeicherten Daten als JSON-Download (`Content-Dispositi
 `formatVersion` 5 (T-202, additiv): `travels` enthalten `mode`, `distanceKm`, `cost`, die Ticks, die Eingaben der Kontrollwahrscheinlichkeit und Ausgang der Kontrolle. Der Kontrollplan einer laufenden Reise (`controlSegment`, `controlTick`) bleibt bis zur Kontrolle `null` (Spielgeheimnis, TD-026).
 
 `formatVersion` 6 (T-133, additiv): Jede Zeile in `heat` enthält `heatTick`. `heat` ist der gespeicherte Wert, gültig nach diesem Tick; der Zerfall bis heute wird beim Lesen berechnet (TD-032).
+
+`formatVersion` 7 (T-605, additiv): Jede Zeile in `sessions` enthält `ipHash` und `userAgentHash`, pseudonyme Kennungen (HMAC) von IP-Adresse und Browserkennung. IP und User-Agent im Klartext gibt es nur 7 Tage lang, die Kennungen 30 Tage (danach `null`); abgelaufene Sitzungen verschwinden 30 Tage nach ihrem Ablauf.
 
 - Katalogeinträge erscheinen mit ihrem technischen Schlüssel (`slug`).
 - Passwort-Hash und Token-Hashes sind nie enthalten.

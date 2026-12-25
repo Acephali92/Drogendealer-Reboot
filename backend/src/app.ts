@@ -7,6 +7,7 @@ import rateLimitPlugin from './plugins/rate-limit.js';
 import etagPlugin from './plugins/etag.js';
 import { TickCache } from './lib/tick-cache.js';
 import { logSerializers } from './lib/log.js';
+import { startMaintenance } from './modules/maintenance/maintenance.js';
 import { MemoryRateLimitStore } from './lib/rate-limit/store.js';
 import { loadGameParameterFile, type LoadedGameParameters } from './config/parameters.js';
 import { syncCatalog } from './modules/catalog/catalog.js';
@@ -140,6 +141,9 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
     // preClose runs before every onClose hook: the scheduler stops (and finishes a running tick)
     // before the database connection closes.
     app.addHook('preClose', () => scheduler.stop());
+    // Retention jobs (T-605): in the process that runs the tick job; idempotent, hourly.
+    const maintenance = startMaintenance(app.prisma, app.log);
+    app.addHook('preClose', async () => maintenance.stop());
   }
   await app.register(authPlugin, { secret: env.JWT_SECRET, accessTokenTtl: env.ACCESS_TOKEN_TTL });
 
@@ -150,6 +154,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
       await api.register(authRoutes, {
         prefix: '/auth',
         refreshTokenTtlDays: env.REFRESH_TOKEN_TTL_DAYS,
+        fingerprintSecret: env.FINGERPRINT_SECRET,
       });
 
       // Everything below requires a valid access token.

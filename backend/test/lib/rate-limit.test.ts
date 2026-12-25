@@ -123,6 +123,7 @@ describe('rate rules from the environment', () => {
         RATE_LIMIT: 'off',
         WORLD_EPOCH: '2027-01-01T00:00:00Z',
         GAME_SEED: 'a-production-seed-that-is-long-enough-123',
+        FINGERPRINT_SECRET: 'a-production-fingerprint-key-long-enough-1',
         JWT_SECRET: 'Zq8#kLm2!vRt7@pXw4$nBc9%hGd5^sJf',
       }),
     ).toThrow(/RATE_LIMIT: must be on in production/);

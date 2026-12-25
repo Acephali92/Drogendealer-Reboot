@@ -728,7 +728,7 @@ describe('account deletion and export during a trip', () => {
     const { u } = await setup({ kokain: 200, vehicle: true });
     const trip = await departPlanned(u.playerId, 'VEHICLE', cargo, { segment: 2 });
     const exported = (await api('GET', '/players/me/export', u.token)).json();
-    expect(exported.formatVersion).toBe(6);
+    expect(exported.formatVersion).toBe(7);
     expect(exported.player.travels[0]).toMatchObject({
       id: trip.id,
       controlTick: null,

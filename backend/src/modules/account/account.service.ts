@@ -30,7 +30,16 @@ export async function exportAccountData(prisma: PrismaClient, userId: string) {
       lastLoginAt: true,
       ageConfirmedAt: true,
       refreshTokens: {
-        select: { createdAt: true, expiresAt: true, revokedAt: true, ip: true, userAgent: true },
+        select: {
+          createdAt: true,
+          expiresAt: true,
+          revokedAt: true,
+          ip: true,
+          userAgent: true,
+          // Pseudonymous fingerprints are personal data as well (ADR-015 no. 4, T-605).
+          ipHash: true,
+          userAgentHash: true,
+        },
         orderBy: { createdAt: 'asc' },
       },
       player: {
@@ -81,7 +90,8 @@ export async function exportAccountData(prisma: PrismaClient, userId: string) {
     // 4: professions, launderingEntries, loanSharkLoans, gameEvents (T-121).
     // 5: travels with mode, ticks, cost, control plan and outcome (T-202).
     // 6: heat rows carry heatTick (stored heat is valid after this tick, T-133).
-    formatVersion: 6,
+    // 7: sessions carry ipHash and userAgentHash (T-605).
+    formatVersion: 7,
     account,
     sessions: refreshTokens,
     player: playerView,
