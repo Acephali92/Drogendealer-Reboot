@@ -29,10 +29,11 @@ CREATE TABLE "ActivityHistogramDaily" (
 
 -- Feste Klassen v1 (Untergrenzen; die letzte ist nach oben offen)
 --   ACTIVE_HOURS: Stunden mit mindestens einem Zug (Agent 5): 0–2, 3–5, 6–9, 10–14, ≥ 15
---   TRAVELS:      Fahrten am Tag (Vorschlag DB-Reviewer):     0, 1–2, 3–5, 6–10, 11–20, ≥ 21
+--   TRAVELS:      Fahrten am Tag (Agent 5, 2026-12-25):       0, 1, 2, 3–4, 5–7, 8–12, ≥ 13
+--                 (fein im unteren Bereich, wo sich die Profile A–E unterscheiden)
 CREATE FUNCTION "activity_class_bounds"(p_metric text) RETURNS integer[] LANGUAGE sql IMMUTABLE AS $$
   SELECT CASE p_metric WHEN 'ACTIVE_HOURS' THEN ARRAY[0, 3, 6, 10, 15]
-                       WHEN 'TRAVELS'      THEN ARRAY[0, 1, 3, 6, 11, 21] END
+                       WHEN 'TRAVELS'      THEN ARRAY[0, 1, 2, 3, 5, 8, 13] END
 $$;
 
 -- Nur der Erzeuger schreibt und ersetzt Zeilen; UPDATE nie
