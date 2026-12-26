@@ -46,6 +46,19 @@
       "small_passed": true,
       "ten_yes": true
     },
+    "EX-CLN-07": {
+      "NW_clan": 8685000,
+      "double_counted": 11685000,
+      "sum_with_share": 8685000
+    },
+    "EX-CLN-08": {
+      "candidates": "PAB",
+      "inactive_3991": true,
+      "inactive_3992": false,
+      "majority": "A",
+      "no_votes": "P",
+      "tie": "P"
+    },
     "EX-CMB-01": {
       "K_A": 87.084,
       "K_D": 49.076,
@@ -65475,6 +65488,6 @@
   ],
   "sources": {
     "parameters.toml": "25700a54b85f05c9424d3ef93e8832e55d743dca5b400f64ba8c85d23a35c45b",
-    "verify.py": "c798b5bfe0e09d85a5caa7161a4304d06947d76b4ef99f973d1bf50cecdb78e7"
+    "verify.py": "38d6cc5682e470a89bd8ae6db5c03694ccbaa05356e3e9b4b1313c6147699d86"
   }
 }
