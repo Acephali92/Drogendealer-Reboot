@@ -86,7 +86,7 @@
 | T-306 | Konto löschen und Datenexport durch den Spieler (ADR-015) | A3 Backend (Pseudonymisierung nach ADR-017 seit #44, Journale bleiben) · A4 UI (`PrivacyPanel`) | done | T-004 |
 | T-307 | Seiten Impressum/Datenschutz mit Platzhalter-Konfiguration, keine echten Daten im Repo (ADR-015) | A4 | todo | T-006 |
 | T-308 | ~~Satirischer Ton: Namensliste Städte/Waren/Ereignisse (ADR-013)~~ | A2 | verworfen: ersetzt durch echte Namen (ADR-025, T-126) | – |
-| T-309 | Clan-Kasse mit Journal + Wahl eines neuen Paten (ADR-018): Wahlregeln A2, Schema + API A3, UI A4 | A2 → A3 → A4 | todo | T-306 |
+| T-309 | Clan-Kasse mit Journal + Wahl eines neuen Paten (ADR-018): Wahlregeln A2, Schema + API A3, UI A4 | A2 → A3 → A4 | A3 review ([#165](https://github.com/Acephali92/Drogendealer-Reboot/pull/165); Wahl, Misstrauensvotum, Sperren, Inaktivität; TD-038; DB-Entwurf #68); UI A4 offen; Ein-/Auszahlungen, Austritt, Ausschluss mit T-402 | T-306 |
 
 ## F – Fairness & Anti-Bot (ADR-026), parallel; T-803 bis T-806 sind Release-Blocker für M6
 

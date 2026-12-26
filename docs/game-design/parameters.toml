@@ -150,7 +150,7 @@ consumption = 0.003
 volatility = 0.030                # nervöser Straßenmarkt
 volume = 1
 spoil_rate = 0.0
-heat = 2.5                        # höchste Heat auf der Erde: sichtbare Straßenszene
+heat = 2.0                        # wie Heroin; 2,5 verdoppelte die frühe Schuldenfalle bei C (A5, SIMULATION_RESULTS §10.7)
 
 [goods.sternenstaub]
 image = "goods/sternenstaub.webp"

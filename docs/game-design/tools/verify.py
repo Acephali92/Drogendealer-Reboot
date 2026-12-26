@@ -623,6 +623,17 @@ def rank_at_least(rank: str, min_rank: str) -> bool:
     return RANK_ORDER[rank] <= RANK_ORDER[min_rank]
 
 
+def clan_networth(treasury: int, members: list[dict]) -> int:
+    """F-CLN-10: NW_Clan = Clankasse + Σ NW_i ohne Kassenanteil (F-GLB-03 mit clan_treasury = 0)."""
+    return treasury + sum(networth(m["black"], m["white"], m["assets"], m.get("goods", {}), loan_rest=m.get("loan", 0))
+                          for m in members)
+
+
+def pate_inactive(last_seen_tick: int, tick: int) -> bool:
+    """F-CLN-08: Pate inaktiv, wenn seine letzte angemeldete Anfrage vor Beginn von Tick (tick − inactive_pate_ticks) lag."""
+    return last_seen_tick < tick - CLN["inactive_pate_ticks"]
+
+
 def election_candidates(members: list[dict]) -> list[dict]:
     """F-CLN-08 (a): Wählbar ab CAPO mit Mindest-Mitgliedschaft; Fallback ab SOLDIER, dann alle.
 
@@ -1351,6 +1362,27 @@ def ex_cln_05():
             "single": election_result([{"id": "D", "rank": "SOLDIER", "tenure": 5_000}], {})}
 
 
+def ex_cln_07():
+    members = [{"black": 500_000, "white": 1_000_000, "assets": 800_000},
+               {"black": 200_000, "white": 0, "assets": 3_300_000, "goods": {"kokain": 10}},
+               {"black": 5_000, "white": 0, "assets": 0, "loan": 200_000}]
+    treasury = 3_000_000
+    with_share = sum(networth(m["black"], m["white"], m["assets"], m.get("goods", {}), treasury, 3, m.get("loan", 0))
+                     for m in members)
+    return {"NW_clan": clan_networth(treasury, members), "sum_with_share": with_share,
+            "double_counted": treasury + with_share}
+
+
+def ex_cln_08():
+    t = 5_000
+    clan = [{"id": "P", "rank": "GODFATHER", "tenure": 9_000}, {"id": "A", "rank": "CONSIGLIERE", "tenure": 3_000},
+            {"id": "B", "rank": "CAPO", "tenure": 2_000}, {"id": "D", "rank": "SOLDIER", "tenure": 5_000}]
+    return {"inactive_3991": pate_inactive(3_991, t), "inactive_3992": pate_inactive(3_992, t),
+            "candidates": "".join(m["id"] for m in election_candidates(clan)),
+            "no_votes": election_result(clan, {}), "tie": election_result(clan, {"A": "A", "P": "P"}),
+            "majority": election_result(clan, {"A": "A", "B": "A", "D": "P"})}
+
+
 def ex_cln_06():
     big = [{"id": "P", "rank": "GODFATHER", "tenure": 9_000}] + [
         {"id": f"S{i:02d}", "rank": "SOLDIER", "tenure": 2_000} for i in range(14)]
@@ -1539,6 +1571,7 @@ EXAMPLES = {
     "EX-PRF-01": ex_prf_01, "EX-PRF-02": ex_prf_02, "EX-PRF-03": ex_prf_03,
     "EX-CMB-01": ex_cmb_01, "EX-CMB-02": ex_cmb_02, "EX-CMB-03": ex_cmb_03,
     "EX-CLN-01": ex_cln_01, "EX-CLN-02": ex_cln_02, "EX-CLN-03": ex_cln_03, "EX-CLN-04": ex_cln_04,
+    "EX-CLN-07": ex_cln_07, "EX-CLN-08": ex_cln_08,
     "EX-CLN-05": ex_cln_05, "EX-CLN-06": ex_cln_06,
     "EX-ML-01": ex_ml_01, "EX-ML-02": ex_ml_02, "EX-ML-03": ex_ml_03, "EX-ML-04": ex_ml_04,
     "EX-ML-05": ex_ml_05, "EX-ML-06": ex_ml_06, "EX-ML-07": ex_ml_07, "EX-ML-08": ex_ml_08, "EX-ML-09": ex_ml_09,
@@ -1600,6 +1633,9 @@ EXPECTED: dict[str, dict] = {
     'EX-CLN-02': {'berlin_tick': 1216, 'berlin_day': 175104, 'muenchen_tick': 1239, 'muenchen_day': 178416},
     'EX-CLN-03': {'equal': 20, 'underdog': 23, 'bully': 14, 'reparation': 3000000},
     'EX-CLN-04': {'tax': 80000, 'tax_capped': 100000, 'capos': 3, 'payout': 5000000},
+    'EX-CLN-07': {'NW_clan': 8685000, 'sum_with_share': 8685000, 'double_counted': 11685000},
+    'EX-CLN-08': {'inactive_3991': True, 'inactive_3992': False, 'candidates': 'PAB', 'no_votes': 'P', 'tie': 'P',
+                  'majority': 'A'},
     'EX-CLN-05': {'candidates': 'AB', 'majority': 'B', 'tie': 'A', 'no_votes': 'A', 'single': 'D'},
     'EX-CLN-06': {'eligible_14': 14, 'needed_14': 10, 'nine_yes': False, 'ten_yes': True, 'needed_3': 2, 'small_passed': True},
     'EX-ML-01': {'R': 6000, 'x_max': 18000, 'fee': 0.09, 'credit': 5460, 'p_tick': 0.00108, 'p_day': 0.1441},

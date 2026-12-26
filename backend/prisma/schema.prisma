@@ -47,21 +47,21 @@ model User {
 }
 
 model RefreshToken {
-  id           String    @id @default(cuid())
-  userId       String
-  tokenHash    String    @unique
-  expiresAt    DateTime
-  revokedAt    DateTime?
-  replacedById String?
+  id            String    @id @default(cuid())
+  userId        String
+  tokenHash     String    @unique
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  replacedById  String?
   /// Plain text at most 7 days, then cleared by purge_network_data() (T-605, ADR-015).
-  userAgent    String?
+  userAgent     String?
   /// Plain text at most 7 days, then cleared by purge_network_data() (T-605, ADR-015).
-  ip           String?
+  ip            String?
   /// HMAC-SHA256(FINGERPRINT_SECRET, "ip:" + IP, IPv6 per /64) as hex; at most 30 days (T-605).
   ipHash        String?
   /// HMAC-SHA256(FINGERPRINT_SECRET, "ua:" + User-Agent) as hex; at most 30 days (T-605).
   userAgentHash String?
-  createdAt    DateTime  @default(now())
+  createdAt     DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -127,6 +127,14 @@ model Player {
   actedInventoryMoves  InventoryMovement[]       @relation("InventoryMovementActor")
   actedTrades          TradeTransaction[]        @relation("TradeTransactionActor")
   actedClanTreasuryTxs ClanTreasuryTransaction[] @relation("ClanTreasuryTransactionActor")
+  clanMembershipEvents ClanMembershipEvent[]     @relation("ClanMembershipEventPlayer")
+  actedClanMembership  ClanMembershipEvent[]     @relation("ClanMembershipEventActor")
+  openedClanBallots    ClanBallot[]              @relation("ClanBallotOpenedBy")
+  wonClanBallots       ClanBallot[]              @relation("ClanBallotWinner")
+  clanCandidacies      ClanBallotCandidate[]
+  clanBallotVoters     ClanBallotVoter[]
+  clanVotesCast        ClanBallotVote[]          @relation("ClanBallotVoteVoter")
+  clanVotesReceived    ClanBallotVote[]          @relation("ClanBallotVoteCandidate")
   professions          PlayerProfession[]
   launderingEntries    LaunderingEntry[]         @relation("LaunderingEntryPlayer")
   actedLaundering      LaunderingEntry[]         @relation("LaunderingEntryActor")
@@ -257,6 +265,10 @@ model WorldTick {
   gameEvents               GameEvent[]
   inventoryLots            InventoryLot[]
   travelDepartures         Travel[]                  @relation("TravelDepart")
+  clanMemberJoins          ClanMember[]              @relation("ClanMemberJoinedTick")
+  clanMembershipEvents     ClanMembershipEvent[]
+  clanBallotsOpened        ClanBallot[]
+  clanBallotVotes          ClanBallotVote[]
 
   @@index([parameterSetHash])
 }
@@ -668,6 +680,8 @@ model Clan {
   members              ClanMember[]
   invites              ClanInvite[]
   treasuryTransactions ClanTreasuryTransaction[]
+  membershipEvents     ClanMembershipEvent[]
+  ballots              ClanBallot[]
 }
 
 /// Pate / Consigliere / Capo / Soldat / Mitläufer (ADR-021; Anzeige-Namen macht das Frontend).
@@ -680,15 +694,18 @@ enum ClanRole {
 }
 
 model ClanMember {
-  id       String   @id @default(cuid())
-  clanId   String
+  id         String   @id @default(cuid())
+  clanId     String
   /// Unique: ein Spieler kann höchstens einem Clan angehören.
-  playerId String   @unique
-  role     ClanRole @default(ASSOCIATE)
-  joinedAt DateTime @default(now())
+  playerId   String   @unique
+  role       ClanRole @default(ASSOCIATE)
+  joinedAt   DateTime @default(now())
+  /// Tick des Beitritts (Mitgliedsdauer für F-CLN-08 in Ticks, T-309); aus dem Journalkontext.
+  joinedTick Int      @default(dbgenerated("(journal_context('app.tick'::text))::integer"))
 
-  clan   Clan   @relation(fields: [clanId], references: [id], onDelete: Cascade)
-  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  clan          Clan      @relation(fields: [clanId], references: [id], onDelete: Cascade)
+  player        Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  joinWorldTick WorldTick @relation("ClanMemberJoinedTick", fields: [joinedTick], references: [tick], onDelete: Restrict)
 
   @@index([clanId])
 }
@@ -945,4 +962,150 @@ model CommandLog {
 
   @@unique([playerId, idempotencyKey])
   @@index([createdAt])
+}
+
+/// Mitgliedschaftsjournal je Clan (T-309, ADR-018): Gründung, Beitritt, Austritt, Ausschluss, Rangwechsel,
+/// Auflösung. Append-only mit Journalkopf wie die übrigen Journale (TD-022).
+enum ClanMembershipChange {
+  FOUNDED
+  JOINED
+  LEFT
+  KICKED
+  ROLE_CHANGED
+  DISSOLVED
+}
+
+enum ClanBallotKind {
+  ELECTION
+  NO_CONFIDENCE
+}
+
+enum ClanBallotStatus {
+  OPEN
+  CLOSED
+  CANCELLED
+}
+
+/// Anlass einer Abstimmung (F-CLN-08/09). GODFATHER_INACTIVE: Pate länger als clans.inactive_pate_ticks
+/// nicht da (T-309, mit dem DB-Reviewer ergänzt).
+enum ClanBallotTrigger {
+  GODFATHER_DELETED
+  GODFATHER_LEFT
+  GODFATHER_RESIGNED
+  GODFATHER_INACTIVE
+  NO_CONFIDENCE_PASSED
+  MOTION
+}
+
+model ClanMembershipEvent {
+  id            String               @id @default(cuid())
+  clanId        String
+  playerId      String
+  change        ClanMembershipChange
+  roleBefore    ClanRole?
+  roleAfter     ClanRole?
+  ballotId      String?
+  reason        String?
+  createdAt     DateTime             @default(now())
+  seq           BigInt               @unique @default(autoincrement())
+  tick          Int                  @default(dbgenerated("(journal_context('app.tick'::text))::integer"))
+  correlationId String               @default(dbgenerated("(journal_context('app.correlation_id'::text))::uuid")) @db.Uuid
+  actorType     ActorType            @default(dbgenerated("(journal_context('app.actor_type'::text))::\"ActorType\""))
+  actorPlayerId String? // per Trigger aus app.actor_player_id (TD-022)
+
+  clan      Clan        @relation(fields: [clanId], references: [id], onDelete: Restrict)
+  player    Player      @relation("ClanMembershipEventPlayer", fields: [playerId], references: [id], onDelete: Restrict)
+  actor     Player?     @relation("ClanMembershipEventActor", fields: [actorPlayerId], references: [id], onDelete: Restrict)
+  ballot    ClanBallot? @relation(fields: [ballotId], references: [id], onDelete: Restrict)
+  worldTick WorldTick   @relation(fields: [tick], references: [tick], onDelete: Restrict)
+
+  @@index([clanId, seq])
+  @@index([playerId, seq])
+  @@index([correlationId])
+}
+
+/// Wahl des Paten oder Misstrauensvotum (F-CLN-08/09). Ändert sich genau einmal: OPEN → CLOSED/CANCELLED.
+model ClanBallot {
+  id            String            @id @default(cuid())
+  clanId        String
+  kind          ClanBallotKind
+  status        ClanBallotStatus  @default(OPEN)
+  trigger       ClanBallotTrigger
+  /// Nachweis des Anlasses, z. B. bei GODFATHER_INACTIVE { godfatherId, lastSeenAt, thresholdTick }.
+  triggerDetail Json?
+  /// Antragsteller (Misstrauensvotum) bzw. null bei automatischem Start.
+  openedById    String?
+  opensTick     Int
+  closesTick    Int
+  closedTick    Int?
+  /// ELECTION: neuer Pate.
+  winnerId      String?
+  /// NO_CONFIDENCE: n bei Ende, Ja-Stimmen, benötigt, angenommen.
+  eligibleAtEnd Int?
+  yesVotes      Int?
+  neededVotes   Int?
+  passed        Boolean?
+  /// 'votes' | 'tiebreak' | 'single_member' | 'dissolved'
+  resolution    String?
+  correlationId String            @default(dbgenerated("(journal_context('app.correlation_id'::text))::uuid")) @db.Uuid
+  createdAt     DateTime          @default(now())
+
+  clan           Clan      @relation(fields: [clanId], references: [id], onDelete: Restrict)
+  openedBy       Player?   @relation("ClanBallotOpenedBy", fields: [openedById], references: [id], onDelete: Restrict)
+  winner         Player?   @relation("ClanBallotWinner", fields: [winnerId], references: [id], onDelete: Restrict)
+  opensWorldTick WorldTick @relation(fields: [opensTick], references: [tick], onDelete: Restrict)
+
+  candidates       ClanBallotCandidate[]
+  voters           ClanBallotVoter[]
+  votes            ClanBallotVote[]
+  membershipEvents ClanMembershipEvent[]
+
+  @@index([clanId, status])
+}
+
+/// Kandidaten beim Öffnen festgeschrieben; das Ergebnis (votesCounted, droppedOut) einmal beim Abschluss.
+model ClanBallotCandidate {
+  ballotId     String
+  playerId     String
+  rankAtOpen   ClanRole
+  tenureTicks  Int
+  votesCounted Int?
+  droppedOut   Boolean?
+
+  ballot ClanBallot @relation(fields: [ballotId], references: [id], onDelete: Restrict)
+  player Player     @relation(fields: [playerId], references: [id], onDelete: Restrict)
+
+  @@id([ballotId, playerId])
+}
+
+/// Wahlberechtigte beim Öffnen festgeschrieben (später Beigetretene stimmen nicht mit).
+model ClanBallotVoter {
+  ballotId   String
+  playerId   String
+  rankAtOpen ClanRole
+
+  ballot ClanBallot @relation(fields: [ballotId], references: [id], onDelete: Restrict)
+  player Player     @relation(fields: [playerId], references: [id], onDelete: Restrict)
+
+  @@id([ballotId, playerId])
+}
+
+/// Stimmen, append-only: es zählt die letzte je Wähler (Stimme änderbar bis Ende).
+model ClanBallotVote {
+  id            String   @id @default(cuid())
+  ballotId      String
+  voterId       String
+  candidateId   String?
+  approve       Boolean?
+  createdAt     DateTime @default(now())
+  seq           BigInt   @unique @default(autoincrement())
+  tick          Int      @default(dbgenerated("(journal_context('app.tick'::text))::integer"))
+  correlationId String   @default(dbgenerated("(journal_context('app.correlation_id'::text))::uuid")) @db.Uuid
+
+  ballot    ClanBallot @relation(fields: [ballotId], references: [id], onDelete: Restrict)
+  voter     Player     @relation("ClanBallotVoteVoter", fields: [voterId], references: [id], onDelete: Restrict)
+  candidate Player?    @relation("ClanBallotVoteCandidate", fields: [candidateId], references: [id], onDelete: Restrict)
+  worldTick WorldTick  @relation(fields: [tick], references: [tick], onDelete: Restrict)
+
+  @@index([ballotId, voterId, seq], map: "ClanBallotVote_ballot_voter_seq_idx")
 }
