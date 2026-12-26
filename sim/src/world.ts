@@ -106,8 +106,8 @@ export interface SimOptions {
   trainBeginnerFactor?: number;
   /** T-802 Hebel (d): Schmuggel-Level, bis zu dem der Einsteigertarif gilt (Standard 3; O2 = 5) */
   trainBeginnerLevel?: number;
-  /** T-802 O1 „Lehrjahr“: bis zu diesem Schmuggel-Level genaue Live-Preise der 3 nächsten Städte (danach fairInfo) */
-  fairNeighborLiveLevel?: number;
+  /** T-802 Hebel (a'), PO 2026-12-26: nur Ortskenntnis „Bekannt“ in der Startstadt, ohne Erinnerung an andere Städte */
+  fairStartKnown?: boolean;
   /** T-802 (b): Aktionszeitpunkte (Kauf, Verkauf, Abfahrt) der beobachteten Spieler protokollieren */
   activityLog?: boolean;
   /** T-802: beobachtete Spieler starten als Veteranen (Ortskenntnis „Einheimisch“ überall, Erinnerung an alle Märkte) */
@@ -363,6 +363,7 @@ export class World {
     if (tracked && this.o.activityLog) pl.actions = [];
     if (this.fair) {
       pl.fair = this.fair.newPlayer();
+      if (this.o.fairStartKnown) this.fair.startKnowledge(pl.fair, startCity, [], Math.floor(this.t / this.tpd), this.t, () => []);
       if (this.o.fairStartKnowledge) this.fair.startKnowledge(pl.fair, startCity, this.nearest(startCity, 3), Math.floor(this.t / this.tpd), this.t, (c) => [...this.byCity.get(c)!.keys()].map((g) => `${c}/${g}`));
       if (this.o.fairHint) this.fair.hint(pl.fair, startCity, this.cities, this.p.player.backpack_capacity, (a, b) => trainCost(this.p, distance(this.p, a, b)));
       if (tracked && this.o.fairVeteranTracked) this.fair.makeVeteran(pl.fair, this.cities, Math.floor(this.t / this.tpd), this.t, [...this.markets.keys()]);
@@ -1027,7 +1028,7 @@ export class World {
    */
   expectedSell(pl: Player, city: string, good: string, q: number): { value: number; src: EstSource; level: number } {
     const v = this.quoteSell(pl, city, good, q);
-    if (!this.fair || !pl.fair || city === pl.city || this.liveNeighbor(pl, city)) return { value: v, src: 'local', level: -1 };
+    if (!this.fair || !pl.fair || city === pl.city) return { value: v, src: 'local', level: -1 };
     const est = this.fair.estimate(pl.fair, city, good, this.t, this.tpd);
     return { value: Math.floor((v * est.P) / this.price(this.market(city, good)!)), src: est.src, level: est.level };
   }
@@ -1047,7 +1048,7 @@ export class World {
 
   expectedBuy(pl: Player, city: string, good: string, q: number): number | null {
     const v = this.quoteBuy(pl, city, good, q);
-    if (v === null || !this.fair || !pl.fair || city === pl.city || this.liveNeighbor(pl, city)) return v;
+    if (v === null || !this.fair || !pl.fair || city === pl.city) return v;
     const est = this.fair.estimate(pl.fair, city, good, this.t, this.tpd);
     return Math.ceil((v * est.P) / this.price(this.market(city, good)!));
   }
@@ -1073,17 +1074,6 @@ export class World {
     const c = trainCost(this.p, d);
     const f = this.o.trainBeginnerFactor;
     return f === undefined || this.levelSchmuggel(pl) >= (this.o.trainBeginnerLevel ?? 3) ? c : Math.ceil(c * f);
-  }
-
-  private readonly nearestCache = new Map<string, string[]>();
-
-  /** T-802 O1: Fernstadt gehört zu den 3 nächsten Städten des Standorts, und der Spieler ist noch im Lehrjahr. */
-  private liveNeighbor(pl: Player, city: string): boolean {
-    const lv = this.o.fairNeighborLiveLevel;
-    if (lv === undefined || this.levelSchmuggel(pl) >= lv) return false;
-    let near = this.nearestCache.get(pl.city);
-    if (!near) this.nearestCache.set(pl.city, (near = this.nearest(pl.city, 3)));
-    return near.includes(city);
   }
 
   /** Die n nächsten Erdstädte nach Distanz. */
