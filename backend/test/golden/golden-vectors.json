@@ -53821,7 +53821,7 @@
       {
         "H": 0.0,
         "good": "crack",
-        "heat": 1.5432000000000001,
+        "heat": 1.23456,
         "value": 123456
       },
       {
@@ -53839,7 +53839,7 @@
       {
         "H": 50.0,
         "good": "crack",
-        "heat": 51.5432,
+        "heat": 51.23456,
         "value": 123456
       },
       {
@@ -64267,7 +64267,7 @@
       "crack": {
         "base_price": 3000,
         "consumption": 0.003,
-        "heat": 2.5,
+        "heat": 2.0,
         "image": "goods/crack.webp",
         "name": "Crack",
         "realm": "earth",
@@ -65474,7 +65474,7 @@
     }
   ],
   "sources": {
-    "parameters.toml": "79cb4568d8a4c0bb0064507d41b1552220acee6f8381bb9fd12bbf75f5aeb538",
+    "parameters.toml": "25700a54b85f05c9424d3ef93e8832e55d743dca5b400f64ba8c85d23a35c45b",
     "verify.py": "c798b5bfe0e09d85a5caa7161a4304d06947d76b4ef99f973d1bf50cecdb78e7"
   }
 }
