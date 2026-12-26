@@ -305,6 +305,10 @@ export const EXPERIMENTS: Record<string, Experiment> = {
     overrides: { 'goods.crack.heat': 2.0 },
     hypothesis: 'Weniger Heat für Crack senkt die frühen Kontroll-Abstürze von C (Schuldenfalle 9,7 % → ≈ 5 %), A und B bleiben unverändert.',
   },
+  't802-lever-ad': {
+    scenario: { ...sc('t802-lever-ad', 'T-802 Hebel (a)+(d): wie t802-bots, Startwissen und Bahn −50 % bis Schmuggel-Level 3', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairStartKnowledge: true, trainBeginnerFactor: 0.5 }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    hypothesis: 'Wie (a)+(b)+(d), weil (b) neben (a) nicht wirkt; Basis für O1/O2.',
+  },
   't802-lever-o1': {
     scenario: { ...sc('t802-lever-o1', 'T-802 O1 „Lehrjahr“: wie t802-bots, (a) + (d) + genaue Live-Preise der 3 nächsten Städte bis Schmuggel-Level 3', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairStartKnowledge: true, trainBeginnerFactor: 0.5, fairNeighborLiveLevel: 3 }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
     hypothesis: 'Ein Lehrjahr mit Nachbar-Fernsicht bringt Einsteiger (A) über die erste Hürde, ohne Bots einen Vorteil zu geben (Bots sind nach Level 3 schnell raus).',
