@@ -151,7 +151,7 @@ n_{Capo} \le \lceil m / 8 \rceil, \qquad \text{Auszahlung}_{Capo,Tag} \le \lfloo
 | Regel | Festlegung | Schlüssel |
 |---|---|---|
 | Ein einziges Mitglied | wird sofort Pate, keine Wahl | – |
-| Inaktivität des Paten | inaktiv, wenn seine letzte **angemeldete Anfrage** (`lastSeenAt`, auch reines Anschauen) vor dem Beginn von Tick $t - 1\,008$ liegt; geprüft an der Tick-Grenze, höchstens eine Wahl je Abwesenheit | `clans.inactive_pate_ticks` |
+| Inaktivität des Paten | inaktiv, wenn $\max(\text{letzte angemeldete Anfrage},\ \text{Amtsbeginn})$ vor dem Beginn von Tick $t - 1\,008$ liegt (`lastSeenAt` zählt auch reines Anschauen; Schonfrist für frisch Gewählte); geprüft an der Tick-Grenze, höchstens eine Wahl je Abwesenheit | `clans.inactive_pate_ticks` |
 | Rückkehr während einer Inaktivitäts-Wahl | die Wahl läuft weiter; der Pate behält den Rang GODFATHER bis zum Ergebnis und ist **wählbar**; die Sperren unten gelten auch für ihn; verliert er, wird er Capo | – |
 | Wahlberechtigt | Rang ≥ SOLDIER (Mitläufer nicht) | `clans.election_voter_min_rank` |
 | Wählbar | Rang ≥ CAPO **und** ≥ 1 008 Ticks Mitgliedschaft; gibt es niemanden: jeder ab SOLDIER; sonst alle | `clans.election_candidate_min_rank`, `clans.election_candidate_min_tenure_ticks` |
@@ -205,8 +205,11 @@ $n$ und die Ja-Stimmen werden bei Abstimmungsende aus den dann noch vorhandenen 
   Ganzzahlig: $\text{needed} = \lfloor (2n + 2) / 3 \rfloor$. Enthaltungen und Nichtabstimmen zählen wie Nein.
 - Bei Annahme wird der Pate zum Capo herabgestuft und die Wahl (F-CLN-08) startet sofort; er ist in dieser
   Wahl nicht wählbar.
-- Nach jedem Misstrauensvotum (angenommen oder nicht) ist für `clans.no_confidence_cooldown_ticks` = 1 008 Ticks
-  kein weiteres möglich.
+- Nach jedem **beendeten** Misstrauensvotum (angenommen oder nicht) ist für `clans.no_confidence_cooldown_ticks` =
+  1 008 Ticks kein weiteres möglich. Ein Votum, das abgebrochen wird, weil währenddessen eine Wahl beginnt (z. B.
+  Kontolöschung des Paten), zählt nicht für die Sperrfrist.
+- Gibt es außer dem Paten keine Wahlberechtigten ($n = 0$), kann kein Misstrauensvotum beantragt werden; es gälte
+  auch nie als angenommen.
 
 **F-CLN-10 – Clan-Nettovermögen (Rangliste, T-304)**
 
@@ -260,6 +263,11 @@ Stadt anwesend sein.
 - **Letztes Mitglied geht oder löscht sein Konto:** Der Clan wird aufgelöst, die Kasse **verfällt ersatzlos**
   (Geldsenke, inflationsneutral nach ADR-016), Viertel werden frei.
 - Rundungsreste bei Auszahlungen verfallen ebenfalls.
+- **Kandidaten einer Wahl** werden beim Start festgelegt (F-CLN-08). Wer geht, scheidet aus; neue kommen nicht
+  hinzu, Stimmen sind nur für diese Kandidaten gültig. Ist keiner mehr übrig, bestimmt die Fallback-Kette die
+  Kandidaten unter den verbliebenen Mitgliedern neu, und es entscheidet die Rangfolge ohne Stimmen.
+- **Frisch gewählter, abwesender Pate:** Die Inaktivität zählt erst ab Amtsbeginn (Schonfrist, F-CLN-08). Er hat
+  also 1 008 Ticks, um zu erscheinen, bevor die nächste Wahl beginnt (EX-CLN-08).
 
 ## 7. Beispielrechnungen
 
@@ -344,6 +352,8 @@ Kandidaten: **PAB**.
 - Niemand stimmt ab: Pate bleibt **P** (höchster Rang).
 - A→A, P→P (Gleichstand): **P**.
 - A→A, B→A, D→P: Pate **A**; P wird Capo.
+- Schonfrist: A war zuletzt in Tick 1 000 da und wird in Tick 4 500 per Rangfolge Pate. In Tick 5 000 ist er
+  **nicht** inaktiv (Amtsbeginn 4 500 ≥ 3 992), erst ab Tick **5 509**.
 
 ## 8. Balancing-Ziele & Exploit-Analyse
 
