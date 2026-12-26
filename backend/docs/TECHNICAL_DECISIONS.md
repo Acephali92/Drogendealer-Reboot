@@ -618,6 +618,7 @@
   - **Mitgliedsdauer in Ticks** (`tick − joinedTick`), nicht in Zeit: Lücken im Tick-Job zählen nicht.
   - **Service** `src/modules/clans/election.service.ts`:
     - `startElection`: ein einzelnes Mitglied wird sofort Pate; sonst öffnet eine Wahl über `election_duration_ticks`. Ein offenes Misstrauensvotum wird abgebrochen.
+    - Jeder Einstieg sperrt zuerst die Clan-Zeile (`FOR UPDATE`, DB-Review): gleichzeitige Starts, etwa Rücktritt und Kontolöschung des Paten, laufen nacheinander statt mit 23505 abzubrechen.
     - `castVote`, `openNoConfidence` (Rang ≥ `no_confidence_min_rank`, Sperrfrist `no_confidence_cooldown_ticks` ab Beginn des letzten Votums), `resign` (Pate → CAPO, Wahl), `leaveOnDeletion` (Kontolöschung).
     - Tick-Schritt `clanBallotStep` nach der Reise: fällige Abstimmungen beenden, dann inaktive Paten prüfen. Ein angenommenes Misstrauensvotum setzt den Paten auf CAPO und startet sofort eine Wahl ohne ihn als Kandidaten.
   - **Inaktivität:** Der Pate ist inaktiv, wenn `lastSeenAt` (jede angemeldete Anfrage, auch Ansehen) vor dem Beginn von Tick (t − `inactive_pate_ticks`) liegt; nie gesehen: ab dem Zeitpunkt, zu dem er Pate wurde. Höchstens eine Wahl je Abwesenheit. Er behält GODFATHER bis zum Ergebnis, ist wählbar und gewinnt einen Gleichstand über den Rang; verliert er, wird er CAPO.

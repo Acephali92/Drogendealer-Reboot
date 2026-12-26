@@ -32,6 +32,16 @@ interface Member {
 
 const CLAN_LINK = '/clan';
 
+/**
+ * Serialises clan actions within a clan (DB review T-309): two concurrent starts, e.g. resignation and account
+ * deletion of the godfather, would otherwise collide on ClanBallot_one_open_per_kind (23505 → 500). Taken first
+ * in every entry point; repeated in the same transaction it is a no-op. The tick step holds the tick lock
+ * exclusively and needs no row lock.
+ */
+async function lockClan(tx: Tx, clanId: string) {
+  await tx.$executeRaw`SELECT 1 FROM "Clan" WHERE "id" = ${clanId} FOR UPDATE`;
+}
+
 async function clanMembers(tx: Tx, clanId: string): Promise<Member[]> {
   return tx.clanMember.findMany({
     where: { clanId },
@@ -123,6 +133,7 @@ export async function startElection(
   trigger: ClanBallotTrigger,
   opts: { excludedId?: string; openedById?: string; detail?: Record<string, unknown> } = {},
 ): Promise<ElectionStart> {
+  await lockClan(tx, clanId);
   const members = await clanMembers(tx, clanId);
   if (members.length === 0) return { status: 'none' };
   await tx.clanBallot.updateMany({
@@ -239,6 +250,7 @@ export async function openNoConfidence(
   tick: number,
 ) {
   const c = params.clans;
+  await lockClan(tx, clanId);
   const me = await memberOf(tx, clanId, playerId);
   if (!rankAtLeast(params, me.role, c.no_confidence_min_rank)) {
     throw new AppError(
@@ -305,6 +317,7 @@ export async function openNoConfidence(
 
 /** The godfather resigns: becomes CAPO, the election starts (F-CLN-08). Not alone: there is nobody to elect. */
 export async function resign(tx: Tx, params: GameParameters, clanId: string, playerId: string, tick: number) {
+  await lockClan(tx, clanId);
   const me = await memberOf(tx, clanId, playerId);
   if (me.role !== 'GODFATHER') throw new AppError(403, 'FORBIDDEN', 'Only the godfather can resign');
   if ((await tx.clanMember.count({ where: { clanId } })) === 1) {
@@ -323,6 +336,7 @@ export async function leaveOnDeletion(
   tick: number,
   dissolve: (clanId: string) => Promise<void>,
 ) {
+  await lockClan(tx, clanId);
   const me = await tx.clanMember.findUniqueOrThrow({ where: { playerId }, select: { role: true } });
   await logMembership(tx, {
     clanId,

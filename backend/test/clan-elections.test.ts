@@ -6,7 +6,7 @@
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { noConfidenceNeeded } from '../src/domain/index.js';
-import { clanBallotStep } from '../src/modules/clans/election.service.js';
+import { clanBallotStep, startElection } from '../src/modules/clans/election.service.js';
 import { processTick } from '../src/modules/world/world-clock.js';
 import { auth, createClan, createUser, inJournal, startTick, TEST_PASSWORD } from './fixtures.js';
 import { createTestApp, truncateAll } from './helpers.js';
@@ -28,9 +28,9 @@ const api = (method: 'GET' | 'POST', url: string, token: string, payload?: Recor
   app.inject({ method, url: `/api/v1${url}`, headers: auth(token), ...(payload ? { payload } : {}) });
 
 /** Godfather G, capos C1/C2, soldiers S1/S2, associate A; all members since tick 0. */
-async function demoClan() {
+async function demoClan(tag = 'KIO') {
   const [g, c1, c2, s1, s2, a] = await Promise.all(Array.from({ length: 6 }, () => createUser(app)));
-  const clan = await createClan(app, 'KIO', [
+  const clan = await createClan(app, tag, [
     { playerId: g!.playerId, role: 'GODFATHER' },
     { playerId: c1!.playerId, role: 'CAPO' },
     { playerId: c2!.playerId, role: 'CAPO' },
@@ -343,6 +343,36 @@ describe('no-confidence vote (F-CLN-09)', () => {
 });
 
 describe('resignation and inactivity (F-CLN-08)', () => {
+  it('concurrent election starts in one clan are serialised (no 23505): the second sees the first', async () => {
+    const p = app.gameParams;
+    const { clan } = await demoClan();
+    await startTick(app, 7);
+    let opened!: () => void;
+    let release!: () => void;
+    const isOpen = new Promise<void>((r) => (opened = r));
+    const released = new Promise<void>((r) => (release = r));
+    // Transaction 1 opens the election and stays open until released.
+    const first = inJournal(
+      app,
+      async (tx) => {
+        const r = await startElection(tx, p, clan.id, 7, 'GODFATHER_RESIGNED');
+        opened();
+        await released;
+        return r;
+      },
+      { tick: 7 },
+    );
+    await isOpen;
+    // Transaction 2 starts while 1 is open; without the clan lock it would hit ClanBallot_one_open_per_kind.
+    const second = inJournal(app, (tx) => startElection(tx, p, clan.id, 7, 'GODFATHER_DELETED'), { tick: 7 });
+    await new Promise((r) => setTimeout(r, 200));
+    release();
+    const [a, b] = await Promise.all([first, second]);
+    expect(a.status).toBe('opened');
+    expect(b).toEqual({ status: 'running', ballotId: (a as { ballotId: string }).ballotId });
+    expect(await app.prisma.clanBallot.count({ where: { clanId: clan.id } })).toBe(1);
+  });
+
   it('the godfather resigns: becomes CAPO, the election starts; others and a lone godfather cannot', async () => {
     const { clan, g, c1 } = await demoClan();
     await startTick(app, 3);
