@@ -40,7 +40,8 @@ export function PrivacyPage() {
               </li>
               <li>
                 <strong className="text-ink">Sitzungsdaten:</strong> Anmelde-Sitzungen mit Zeitpunkt,
-                IP-Adresse und Browserkennung (User-Agent), um dein Konto vor Missbrauch zu schützen.
+                IP-Adresse und Browserkennung (User-Agent), um dein Konto vor Missbrauch zu schützen und
+                Mehrfachkonten zu erkennen.
               </li>
               <li>
                 <strong className="text-ink">Server-Protokolle:</strong> Um Fehler zu finden und den Betrieb
@@ -59,8 +60,9 @@ export function PrivacyPage() {
             <p>
               Konto-, Spiel- und Sitzungsdaten verarbeiten wir, um dir das Spiel bereitzustellen (Art. 6 Abs.
               1 lit. b DSGVO). Sitzungsdaten, Server-Protokolle und die Zähler der Anfragenbegrenzung dienen
-              außerdem der Sicherheit und Missbrauchsabwehr (berechtigtes Interesse, Art. 6 Abs. 1 lit. f
-              DSGVO).
+              außerdem der Sicherheit, der Missbrauchsabwehr und der Erkennung von Mehrfachkonten, damit sich
+              niemand mit mehreren Konten einen unfairen Vorteil verschafft (berechtigtes Interesse, Art. 6
+              Abs. 1 lit. f DSGVO).
             </p>
           </Section>
           <Section title="5. Speicherung im Browser">
@@ -82,6 +84,19 @@ export function PrivacyPage() {
               Deine Daten werden gespeichert, solange dein Konto besteht. Anmelde-Sitzungen laufen nach
               spätestens 30 Tagen ab. Wenn du dein Konto löschst, werden Konto- und Spieldaten gelöscht;
               Vermögen im Spiel verfällt dabei ersatzlos.
+            </p>
+            <p>
+              IP-Adresse und Browserkennung deiner Anmelde-Sitzungen werden nach 7 Tagen gelöscht. Danach
+              bleibt für weitere 30 Tage nur ein Prüfwert (Hash mit geheimem Server-Schlüssel), aus dem sich
+              Adresse und Browserkennung nicht zurückrechnen lassen. Er dient allein dazu zu erkennen, ob
+              mehrere Konten denselben Anschluss nutzen – ein Hinweis, kein Beweis (etwa in einer WG, im
+              Uni-Netz oder im Mobilfunk). IPv6-Adressen werden dafür auf das Netzpräfix gekürzt. Abgelaufene
+              Anmeldungen werden 30 Tage nach ihrem Ablauf ganz gelöscht, mit ihnen auch der Prüfwert. Löschst
+              du dein Konto, wird alles sofort gelöscht. Die Prüfwerte sind Teil deines Datenexports.
+            </p>
+            <p>
+              Damit ein Spielzug bei einem Verbindungsabbruch nicht doppelt gebucht wird, merkt sich der
+              Server zu jedem Spielzug einen Schlüssel mit Zeitpunkt für 7 Tage.
             </p>
             <p>Server-Protokolle werden höchstens 7 Tage aufbewahrt und danach gelöscht.</p>
           </Section>

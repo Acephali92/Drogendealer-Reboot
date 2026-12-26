@@ -106,6 +106,10 @@ CREATE INDEX "DoormanChallenge_issuedAt_idx" ON "DoormanChallenge" ("issuedAt");
 --     Mitternacht (Schlaf) zählt am Tag ihres Endes ganz. trailingIdleHours ist der Übertrag für den Folgetag;
 --     ist der Vortag unbekannt (erster Tag, ältere Lücke ohne Zeile), ist idleCarryKnown false und der Wert
 --     eine Untergrenze,
+--   * Uhrzeit-Stunden (clockHoursMask, Agent 5): Bit h = mindestens ein Zug zur Berliner Uhrzeit h:00–h:59.
+--     Anders als activeHoursMask (i-te Stunde ab Mitternacht, für Folgen und Pausen) meint Bit h an jedem
+--     Tag dieselbe Uhrzeit: Am 25-h-Tag fällt die doppelte Stunde 2 zusammen, am 23-h-Tag fehlt sie. Damit
+--     ist die OR-Verknüpfung über mehrere Tage (Uhrzeit-Abdeckung) auch über die Zeitumstellung richtig,
 --   * Türsteher: ausgegeben, gelöst, Fehlversuche, Antwortzeiten.
 -- Klassengrenzen v1 in ms: <250 <500 <1000 <2000 <5000 <30000 <300000 ≥300000 (8 Klassen).
 CREATE TABLE "PlayerSignalDaily" (
@@ -122,6 +126,7 @@ CREATE TABLE "PlayerSignalDaily" (
   "sincePrevHist"       INTEGER[] NOT NULL CHECK (cardinality("sincePrevHist") = 8),
   "sinceTickHist"       INTEGER[] NOT NULL CHECK (cardinality("sinceTickHist") = 8),
   "activeHoursMask"     INTEGER NOT NULL CHECK ("activeHoursMask" >= 0),
+  "clockHoursMask"      INTEGER NOT NULL DEFAULT 0 CHECK ("clockHoursMask" BETWEEN 0 AND 16777215),
   "longestActiveRun"    SMALLINT NOT NULL CHECK ("longestActiveRun" BETWEEN 0 AND 25),
   "longestIdleRunHours" INTEGER NOT NULL CHECK ("longestIdleRunHours" >= 0),
   "trailingIdleHours"   INTEGER NOT NULL CHECK ("trailingIdleHours" >= 0),
@@ -215,7 +220,7 @@ BEGIN
     END IF;
 
     INSERT INTO "PlayerSignalDaily" ("playerId", "day", "dayHours", "actions", "actionCounts", "intervalStats", "sincePrevHist", "sinceTickHist",
-                                     "activeHoursMask", "longestActiveRun", "longestIdleRunHours", "trailingIdleHours",
+                                     "activeHoursMask", "clockHoursMask", "longestActiveRun", "longestIdleRunHours", "trailingIdleHours",
                                      "idleCarryKnown", "doormanIssued", "doormanSolved", "doormanWrong", "doormanAnswerMs", "computedAt")
     SELECT r."playerId", p_day, v_hours,
            (SELECT count(*) FROM "PlayerActionSample" s WHERE s."playerId" = r."playerId" AND s."receivedAt" >= v_start AND s."receivedAt" < v_end),
@@ -235,7 +240,11 @@ BEGIN
            array(SELECT (SELECT count(*) FROM "PlayerActionSample" s WHERE s."playerId" = r."playerId" AND s."receivedAt" >= v_start
                            AND s."receivedAt" < v_end AND "signal_bucket"(s."sinceTickMs") = b)::int
                  FROM generate_series(1, 8) b ORDER BY b),
-           v_mask, v_best_run, v_idle_best, v_trailing, v_carry IS NOT NULL,
+           v_mask,
+           COALESCE((SELECT bit_or(1 << extract(hour FROM (s."receivedAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Berlin')::integer)
+                     FROM "PlayerActionSample" s
+                     WHERE s."playerId" = r."playerId" AND s."receivedAt" >= v_start AND s."receivedAt" < v_end), 0),
+           v_best_run, v_idle_best, v_trailing, v_carry IS NOT NULL,
            COALESCE(d.issued, 0), COALESCE(d.solved, 0), COALESCE(d.wrong, 0), COALESCE(d.answer_ms, '{}'),
            CURRENT_TIMESTAMP
     FROM (SELECT count(*)::smallint AS issued, count("solvedAt")::smallint AS solved,
@@ -246,7 +255,8 @@ BEGIN
       "dayHours" = EXCLUDED."dayHours", "actions" = EXCLUDED."actions", "actionCounts" = EXCLUDED."actionCounts",
       "intervalStats" = EXCLUDED."intervalStats",
       "sincePrevHist" = EXCLUDED."sincePrevHist", "sinceTickHist" = EXCLUDED."sinceTickHist",
-      "activeHoursMask" = EXCLUDED."activeHoursMask", "longestActiveRun" = EXCLUDED."longestActiveRun",
+      "activeHoursMask" = EXCLUDED."activeHoursMask", "clockHoursMask" = EXCLUDED."clockHoursMask",
+      "longestActiveRun" = EXCLUDED."longestActiveRun",
       "longestIdleRunHours" = EXCLUDED."longestIdleRunHours", "trailingIdleHours" = EXCLUDED."trailingIdleHours",
       "idleCarryKnown" = EXCLUDED."idleCarryKnown", "doormanIssued" = EXCLUDED."doormanIssued",
       "doormanSolved" = EXCLUDED."doormanSolved", "doormanWrong" = EXCLUDED."doormanWrong",
@@ -402,9 +412,11 @@ $$;
 -- die Schwellen wendet der Service an (Konfiguration, ADR-026 Punkt 7) und schreibt SuspicionChange.
 --   longestIdleMinutes: längste Lücke zwischen zwei Zügen im Fenster, einschließlich Fensteranfang bis
 --   erster Zug und letzter Zug bis Fensterende.
+--   clockHours: verschiedene Berliner Uhrzeit-Stunden (0–23) mit Zügen im Fenster; über 7 Tage die
+--   Uhrzeit-Abdeckung direkt aus den Rohsignalen.
 CREATE FUNCTION "player_signal_window"(p_from timestamp, p_to timestamp)
 RETURNS TABLE ("playerId" text, "actions" integer, "intervalStats" jsonb, "sincePrevHist" integer[], "sinceTickHist" integer[],
-               "activeHours" integer, "longestIdleMinutes" integer, "doormanIssued" integer, "doormanWrong" integer)
+               "activeHours" integer, "clockHours" integer, "longestIdleMinutes" integer, "doormanIssued" integer, "doormanWrong" integer)
 LANGUAGE sql STABLE AS $$
   WITH s AS (SELECT * FROM "PlayerActionSample" WHERE "receivedAt" >= p_from AND "receivedAt" < p_to),
   players AS (SELECT DISTINCT s."playerId" FROM s
@@ -420,6 +432,8 @@ LANGUAGE sql STABLE AS $$
          array(SELECT (SELECT count(*) FROM s WHERE s."playerId" = pl."playerId" AND "signal_bucket"(s."sinceTickMs") = b)::integer
                FROM generate_series(1, 8) b ORDER BY b),
          (SELECT count(DISTINCT floor(extract(epoch FROM s."receivedAt" - p_from) / 3600)) FROM s WHERE s."playerId" = pl."playerId")::integer,
+         (SELECT count(DISTINCT extract(hour FROM (s."receivedAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Berlin'))
+            FROM s WHERE s."playerId" = pl."playerId")::integer,
          (SELECT (max(g) / 60)::integer FROM (
             SELECT extract(epoch FROM t - lag(t) OVER (ORDER BY t)) AS g
             FROM (SELECT p_from AS t UNION ALL SELECT s."receivedAt" FROM s WHERE s."playerId" = pl."playerId" UNION ALL SELECT p_to) x) y),
@@ -427,6 +441,14 @@ LANGUAGE sql STABLE AS $$
          (SELECT COALESCE(sum(greatest(d."attempts" - CASE WHEN d."solvedAt" IS NULL THEN 0 ELSE 1 END, 0)), 0)
             FROM "DoormanChallenge" d WHERE d."playerId" = pl."playerId" AND d."issuedAt" >= p_from AND d."issuedAt" < p_to)::integer
   FROM players pl
+$$;
+
+-- Uhrzeit-Abdeckung aus den Tageswerten (bis 90 Tage zurück): verschiedene Berliner Uhrzeit-Stunden mit
+-- mindestens einem Zug an den Tagen p_from … p_to (einschließlich).
+CREATE FUNCTION "player_clock_hour_coverage"(p_player text, p_from date, p_to date) RETURNS integer
+LANGUAGE sql STABLE AS $$
+  SELECT COALESCE(bit_count(bit_or("clockHoursMask")::bit(32)), 0)::integer
+  FROM "PlayerSignalDaily" WHERE "playerId" = p_player AND "day" BETWEEN p_from AND p_to
 $$;
 
 -- Prüfungen (künftig in invariants.sql); Toleranz = Abstand zwischen zwei Läufen des Löschjobs
@@ -497,6 +519,7 @@ CREATE VIEW "SuspicionList" AS
 SELECT s."playerId", p."name", s."level", s."since",
        c."reason" AS "lastReason", c."actorType" AS "lastActor", c."evidence" AS "lastEvidence",
        (SELECT jsonb_agg(jsonb_build_object('day', d."day", 'actions', d."actions", 'activeHoursMask', d."activeHoursMask",
+                                            'clockHoursMask', d."clockHoursMask",
                                             'longestActiveRun', d."longestActiveRun", 'longestIdleRunHours', d."longestIdleRunHours",
                                             'sinceTickHist', d."sinceTickHist",
                                             'rejected', (SELECT jsonb_object_agg(x."action" || ':' || x."statusCode", x."count")

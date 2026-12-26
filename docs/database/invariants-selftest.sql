@@ -149,6 +149,10 @@ INSERT INTO "PlayerCityHeat" ("playerId","cityId","heat","heatTick","updatedAt")
 INSERT INTO "CommandLog" ("id","playerId","idempotencyKey","command","requestHash","statusCode","response","tick")
   VALUES ('cmd1','p_a','k-1','POST /trade','h',201,'{}',1);
 
+-- ── Sitzung (T-605): Bert meldet sich an; Klartext und HMAC zusammen ─────────
+INSERT INTO "RefreshToken" ("id","userId","tokenHash","expiresAt","ip","userAgent","ipHash","userAgentHash")
+  VALUES ('rt1','u_b','th-1',now() + interval '30 days','203.0.113.7','Mozilla/5.0',repeat('a',64),repeat('b',64));
+
 -- ── Kontolöschung Anna (ADR-017): Vermögen und Kredit verfallen ───────────────
 SELECT pg_temp.ctx(1, '00000000-0000-0000-0000-0000000000f9', 'SYSTEM');
 SELECT pg_temp.book('p_a','CASH',-(SELECT "cash" FROM "Player" WHERE "id"='p_a'),'ACCOUNT_DELETION');
@@ -212,6 +216,13 @@ SELECT pg_temp.expect($$UPDATE "PlayerCityHeat" SET "heatTick" = 99 WHERE "playe
 -- zurückgerollten Untertransaktion entfernt.
 SELECT pg_temp.expect($$ALTER TABLE "PlayerCityHeat" DROP CONSTRAINT "PlayerCityHeat_heat_nonnegative";
                         UPDATE "PlayerCityHeat" SET "heat" = -1 WHERE "playerId"='p_b'$$, 'H-2 heat_negative');
+-- Löschfristen T-605: ein ausgebliebener Joblauf (Toleranz 1 h)
+SELECT pg_temp.expect($$UPDATE "RefreshToken" SET "createdAt" = now() - interval '7 days 30 minutes'$$, '');
+SELECT pg_temp.expect($$UPDATE "RefreshToken" SET "createdAt" = now() - interval '8 days'$$, 'T-1 plain_network_data_expired');
+SELECT pg_temp.expect($$UPDATE "RefreshToken" SET "ip" = NULL, "userAgent" = NULL, "createdAt" = now() - interval '31 days'$$,
+                      'T-1 network_hash_expired');
+SELECT pg_temp.expect($$UPDATE "RefreshToken" SET "expiresAt" = now() - interval '31 days'$$, 'T-1 expired_token_kept');
+SELECT pg_temp.expect($$UPDATE "CommandLog" SET "createdAt" = now() - interval '8 days'$$, 'T-1 command_log_expired');
 
 SET LOCAL session_replication_role = origin;
 SELECT pg_temp.ok(pg_temp.violations() = '', 'all counter-checks rolled back, data consistent again');
