@@ -46,6 +46,7 @@ import {
 import { expectedRate, loanSharkEligible, loanSharkRepay, loanSharkRepayTotal, papersConfiscation, tiers, wash as washTier } from './model/laundering.js';
 import { npcTraderFlows } from './model/npc.js';
 import { type CalendarEvent, calendarEffects, dateOfDay } from './model/calendar.js';
+import { type EstSource, type FairPlayer, FairWorld } from './fairworld.js';
 import type { Params, Proposals } from './params.js';
 import { normal, uniform } from './rng.js';
 
@@ -84,6 +85,29 @@ export interface SimOptions {
   loanAfterConfiscation?: boolean;
   /** [Design] Kredithai zahlt aufs Bankkonto (Weißgeld) statt als Schwarzgeld */
   loanToBank?: boolean;
+  /**
+   * T-802 (a), ADR-026/027: Bots kennen genaue Preise nur vor Ort; Fernpreise aus Ruf, Tendenz und Erinnerung
+   * (fairness.md F-FAIR-01 … 04, sim/src/fairworld.ts). Aus = bitgleich zum Vollwissen.
+   */
+  fairInfo?: boolean;
+  /** T-802: Schwelle knowledge.min_daily_turnover (ct) für Experimente überschreiben */
+  fairMinTurnover?: number;
+  /** T-802 Sensitivität: Startwert des gelernten Prognosefaktors (Misstrauen gegenüber Gerüchten), Standard 1 */
+  fairForecastStart?: number;
+  /** T-802 Sensitivität: ohne Erinnerung nur Klischee-Routen (Einkauf „billig/spottbillig“, Verkauf „teuer/sündhaft“) */
+  fairCliche?: boolean;
+  /** T-802 Hebel (a) Startwissen: Ortskenntnis „Bekannt“ in der Startstadt und einmalige Erinnerung an Startstadt + 3 nächste Städte */
+  fairStartKnowledge?: boolean;
+  /** T-802 Hebel (b): Tendenz ab Tick 0 (in der ersten Periode der Startzustand statt nichts) */
+  fairTrendFromZero?: boolean;
+  /** T-802 Hebel (c): Einsteiger-Hinweis auf eine Klischee-Route ab der Startstadt (Normalpreise beider Märkte) */
+  fairHint?: boolean;
+  /** T-802 Hebel (d): Faktor auf den Bahnpreis bis Schmuggel-Level 3 (Einsteigertarif), z. B. 0,5 */
+  trainBeginnerFactor?: number;
+  /** T-802 (b): Aktionszeitpunkte (Kauf, Verkauf, Abfahrt) der beobachteten Spieler protokollieren */
+  activityLog?: boolean;
+  /** T-802: beobachtete Spieler starten als Veteranen (Ortskenntnis „Einheimisch“ überall, Erinnerung an alle Märkte) */
+  fairVeteranTracked?: boolean;
 }
 
 export interface Market {
@@ -196,6 +220,10 @@ export interface Player {
   lastConfiscationTick: number;
   /** Diagnose B-13: jede Beschlagnahme (reine Messung, beeinflusst den Ablauf nicht) */
   bustLog: BustRecord[];
+  /** T-802: Erinnerung und Ortskenntnis (nur mit fairInfo) */
+  fair?: FairPlayer;
+  /** T-802 (b): Ticks der Aktionen (nur beobachtete Spieler mit activityLog) */
+  actions?: number[];
 }
 
 /** Diagnose B-13: eine Kontrolle mit Beschlagnahme (ADR-023). */
@@ -233,6 +261,15 @@ export class World {
   events = 0;
   /** NPC-Händler: bewegte Warenmenge × P_base (ct) */
   npcVolume = 0;
+  /** T-802: Marktwissen (null ohne fairInfo) */
+  readonly fair: FairWorld | null = null;
+  /** T-802: realisierter ÷ erwarteter Erlös je Handelsfahrt, nach Schätzquelle/Ortskenntnis-Stufe (reine Messung) */
+  readonly planLog = new Map<string, number[]>();
+
+  logPlan(src: string, level: number, ratio: number): void {
+    const k = `${src}/${level}`;
+    (this.planLog.get(k) ?? this.planLog.set(k, []).get(k)!).push(ratio);
+  }
 
   constructor(p: Params, pr: Proposals, o: SimOptions) {
     this.p = p;
@@ -271,6 +308,7 @@ export class World {
       this.crisisUntil.set(c, -1);
       this.policePressure.set(c, 0);
     }
+    if (o.fairInfo) this.fair = new FairWorld(p, [...this.markets.values()], (key) => this.price(this.markets.get(key)!), o.fairMinTurnover, o.fairTrendFromZero ?? false);
   }
 
   // ---------------------------------------------------------------- Spieler
@@ -304,7 +342,7 @@ export class World {
       lastLoanDay: -999,
       stuckDays: 0,
       recoveries: 0,
-      forecastBias: 1,
+      forecastBias: this.o.fairInfo && this.o.fairForecastStart !== undefined ? this.o.fairForecastStart : 1,
       buyCity: new Map(),
       xpFinanzen: 0,
       washedCt: 0,
@@ -318,6 +356,13 @@ export class World {
       lastConfiscationTick: -1e9,
       bustLog: [],
     };
+    if (tracked && this.o.activityLog) pl.actions = [];
+    if (this.fair) {
+      pl.fair = this.fair.newPlayer();
+      if (this.o.fairStartKnowledge) this.fair.startKnowledge(pl.fair, startCity, this.nearest(startCity, 3), Math.floor(this.t / this.tpd), this.t, (c) => [...this.byCity.get(c)!.keys()].map((g) => `${c}/${g}`));
+      if (this.o.fairHint) this.fair.hint(pl.fair, startCity, this.cities, this.p.player.backpack_capacity, (a, b) => trainCost(this.p, distance(this.p, a, b)));
+      if (tracked && this.o.fairVeteranTracked) this.fair.makeVeteran(pl.fair, this.cities, Math.floor(this.t / this.tpd), this.t, [...this.markets.keys()]);
+    }
     this.players.push(pl);
     return pl;
   }
@@ -555,6 +600,7 @@ export class World {
       if (m.S / sRef < 0.5) m.dayScarceTicks += 1;
     }
     if (o.npcExt) for (const c of this.cities) this.policePressure.set(c, policePressureDecay(this.pr, this.policePressure.get(c)!));
+    this.fair?.afterMarkets(t);
   }
 
   /** F-NPC-01 (Agent 2, npc.md): NPC-Händlerflüsse, gleichzeitig aus demselben Zustand. */
@@ -598,6 +644,8 @@ export class World {
     lots.push({ q0: q, t0: this.t });
     pl.lots.set(good, lots);
     pl.buyCity.set(good, pl.city);
+    pl.actions?.push(this.t);
+    if (pl.fair) this.fair!.onTrade(pl.fair, pl.city, Math.floor(this.t / this.tpd), res.cost);
     this.marketLastTx.set(m.key, this.t);
     pl.xpHandel += xpHandel(this.p, res.cost);
     this.addHeat(pl, pl.city, (H) => tradeHeat(this.p, H, res.cost, good));
@@ -620,6 +668,8 @@ export class World {
       this.routeSellers.get(rk)!.set(pl.id, this.t);
     }
     m.dayVolumeCt += res.revenue;
+    pl.actions?.push(this.t);
+    if (pl.fair) this.fair!.onTrade(pl.fair, pl.city, Math.floor(this.t / this.tpd), res.revenue);
     this.book(pl, 'sale', res.revenue);
     pl.cash += res.revenue;
     if (pl.debt > 0) {
@@ -671,7 +721,7 @@ export class World {
     const { p } = this;
     const d = distance(p, pl.city, to);
     const vehicle = pl.active;
-    const cost = vehicle ? fuelCost(p, d, vehicle, pl.city) : trainCost(p, d);
+    const cost = vehicle ? fuelCost(p, d, vehicle, pl.city) : this.trainFare(pl, d);
     if (cost > this.liquid(pl)) return false;
     if (!vehicle && this.cargoVolume(pl) > p.player.backpack_capacity) return false;
     this.pay(pl, cost);
@@ -687,6 +737,8 @@ export class World {
       const hit = firstControlSegment(this.o.seed, this.t, id, c.n, c.pSeg);
       if (hit) controlTick = controlTickAt(this.t, T, hit.segment, c.n);
     }
+    if (pl.fair) this.fair!.onDepart(pl.fair, pl.city, this.t, [...this.byCity.get(pl.city)!.values()].map((m) => m.key));
+    pl.actions?.push(this.t);
     pl.trip = { id, from: pl.city, to, departTick: this.t, arriveTick: this.t + T, controlTick, vehicle, km: d, hv: c.hv, plan };
     pl.trips += 1;
     return true;
@@ -855,7 +907,8 @@ export class World {
     if (pl.sessionsDay !== day) {
       pl.sessionsDay = day;
       pl.sessions = [];
-      for (let k = 0; k < pl.profile.sessionsPerDay; k++) {
+      if (pl.profile.pattern) pl.sessions = patternSessions(pl.profile.pattern, day, this.tpd, (k) => uniform(this.o.seed, day, `pattern/${pl.id}`, k));
+      else for (let k = 0; k < pl.profile.sessionsPerDay; k++) {
         const start = day * this.tpd + Math.floor(uniform(this.o.seed, day, `session/${pl.id}`, k) * (this.tpd - pl.profile.sessionTicks));
         pl.sessions.push([start, start + pl.profile.sessionTicks]);
       }
@@ -964,6 +1017,37 @@ export class World {
     return sellRevenue(this.p, city, good, this.marketState(m), q, this.levelHandel(pl)).revenue;
   }
 
+  /**
+   * T-802: Erlös bzw. Kosten, wie der Spieler sie erwartet. Vor Ort genau; mit fairInfo in Fernstädten
+   * skaliert mit P̂ / P (Schätzung aus Ruf, Tendenz, Erinnerung). [Annahme] Die Markttiefe (Slippage) ist bekannt.
+   */
+  expectedSell(pl: Player, city: string, good: string, q: number): { value: number; src: EstSource; level: number } {
+    const v = this.quoteSell(pl, city, good, q);
+    if (!this.fair || !pl.fair || city === pl.city) return { value: v, src: 'local', level: -1 };
+    const est = this.fair.estimate(pl.fair, city, good, this.t, this.tpd);
+    return { value: Math.floor((v * est.P) / this.price(this.market(city, good)!)), src: est.src, level: est.level };
+  }
+
+  /**
+   * T-802 Sensitivität `fairCliche`: Ohne Erinnerung an den Markt kommen nur Klischee-Städte in Frage
+   * (Einkauf in „billig/spottbillig“, Verkauf in „teuer/sündhaft“). Vor Ort ist alles erlaubt.
+   */
+  fairAllows(pl: Player, from: string, to: string, good: string): boolean {
+    if (!this.o.fairCliche || !this.fair || !pl.fair) return true;
+    const known = (c: string) => c === pl.city || pl.fair!.memory.has(`${c}/${good}`);
+    const cls = (c: string) => this.fair!.repClass(c, good);
+    if (!known(from) && !['billig', 'spottbillig'].includes(cls(from) ?? '')) return false;
+    if (!known(to) && !['teuer', 'suendhaft'].includes(cls(to) ?? '')) return false;
+    return true;
+  }
+
+  expectedBuy(pl: Player, city: string, good: string, q: number): number | null {
+    const v = this.quoteBuy(pl, city, good, q);
+    if (v === null || !this.fair || !pl.fair || city === pl.city) return v;
+    const est = this.fair.estimate(pl.fair, city, good, this.t, this.tpd);
+    return Math.ceil((v * est.P) / this.price(this.market(city, good)!));
+  }
+
   quoteBuy(pl: Player, city: string, good: string, q: number): number | null {
     const m = this.market(city, good);
     if (!m || q <= 0) return null;
@@ -977,7 +1061,19 @@ export class World {
   travelCost(pl: Player, from: string, to: string): { cost: number; ticks: number } {
     const d = distance(this.p, from, to);
     if (pl.active) return { cost: fuelCost(this.p, d, pl.active, from), ticks: travelTicks(this.p, d, this.p.vehicles[pl.active]!.speed) };
-    return { cost: trainCost(this.p, d), ticks: travelTicks(this.p, d, this.p.travel.train_speed) };
+    return { cost: this.trainFare(pl, d), ticks: travelTicks(this.p, d, this.p.travel.train_speed) };
+  }
+
+  /** Bahnpreis; T-802 Hebel (d): Einsteigertarif bis Schmuggel-Level 3. */
+  trainFare(pl: Player, d: number): number {
+    const c = trainCost(this.p, d);
+    const f = this.o.trainBeginnerFactor;
+    return f === undefined || this.levelSchmuggel(pl) >= 3 ? c : Math.ceil(c * f);
+  }
+
+  /** Die n nächsten Erdstädte nach Distanz. */
+  nearest(city: string, n: number): string[] {
+    return this.cities.filter((c) => c !== city).sort((a, b) => distance(this.p, city, a) - distance(this.p, city, b) || a.localeCompare(b)).slice(0, n);
   }
 
   /** Für Bots: Kontrollwahrscheinlichkeit und Strafe einer geplanten Ladung. */
@@ -1005,5 +1101,50 @@ export class World {
 
   ceil(x: number): number {
     return ceilCt(x);
+  }
+}
+
+/**
+ * T-802 (b): Online-Intervalle [a, b) eines Tages für ein Aktivitätsmuster (Ticks, Tag beginnt 00:00).
+ * [Annahme] Uhrzeiten und Längen nach fairness.md/T-802-Auftrag; Wochenende = Tag 5 und 6 jeder Woche.
+ */
+export function patternSessions(pattern: NonNullable<BotProfile['pattern']>, day: number, tpd: number, u: (k: number) => number): Array<[number, number]> {
+  const d0 = day * tpd;
+  const h = tpd / 24;
+  const span = (lo: number, hi: number, k: number) => lo + Math.floor(u(k) * (hi - lo + 1));
+  /** Block [start, start + len) mit `breaks` zufälligen Pausen von 2–6 Ticks, auf den Tag begrenzt */
+  const block = (start: number, len: number, breaks: number, k0: number): Array<[number, number]> => {
+    const a = Math.max(0, start);
+    const b = Math.min(tpd, start + len);
+    const cuts = Array.from({ length: breaks }, (_, i) => a + Math.floor(u(k0 + i) * (b - a))).sort((x, y) => x - y);
+    const out: Array<[number, number]> = [];
+    let cur = a;
+    cuts.forEach((c, i) => {
+      if (c > cur) out.push([d0 + cur, d0 + c]);
+      cur = Math.max(cur, c + span(2, 6, k0 + 10 + i));
+    });
+    if (b > cur) out.push([d0 + cur, d0 + b]);
+    return out;
+  };
+  const weekend = day % 7 >= 5;
+  switch (pattern) {
+    case 'always':
+      return [[d0, d0 + tpd]];
+    case 'sleep': {
+      // ≈ 17 h online (15–20 h): Schlaf 4–6 h ab zufälliger Uhrzeit, dazu 3 kurze Pausen (20–60 min)
+      const sleep = span(4 * h, 6 * h, 0);
+      const s = span(0, tpd - sleep, 1);
+      return [...block(0, s, 1, 2), ...block(s + sleep, tpd - s - sleep, 2, 4)];
+    }
+    case 'heavy':
+      // Wochenende: ab 8–9 Uhr 14–16 h mit 2 Pausen; werktags: ab 18–19 Uhr 4–6 h
+      return weekend ? block(span(8 * h, 9 * h, 0), span(14 * h, 16 * h, 1), 2, 2) : block(span(18 * h, 19 * h, 0), span(4 * h, 6 * h, 1), 1, 2);
+    case 'shift': {
+      // Schicht wechselt wöchentlich: früh (6–14), spät (14–22), nacht (22–6, Schlaf 7–15)
+      const shift = Math.floor(day / 7) % 3;
+      if (weekend) return block(shift === 2 ? span(15 * h, 16 * h, 0) : span(8 * h, 9 * h, 0), span(12 * h, 14 * h, 1), 2, 2);
+      const start = shift === 0 ? span(15 * h, 16 * h, 0) : shift === 1 ? span(8 * h, 9 * h, 0) : span(16 * h, 17 * h, 0);
+      return block(start, span(4 * h, 6 * h, 1), 1, 2);
+    }
   }
 }
