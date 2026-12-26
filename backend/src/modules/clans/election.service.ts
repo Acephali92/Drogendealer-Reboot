@@ -404,6 +404,13 @@ async function closeElection(tx: Tx, params: GameParameters, ballotId: string, c
     where: { id: ballotId },
     data: { status: 'CLOSED', closedTick: tick, winnerId, resolution },
   });
+  // A godfather who stood for election and lost becomes CAPO (inactivity election, F-CLN-08); demote first,
+  // so the clan never has two godfathers.
+  for (const m of members) {
+    if (m.role === 'GODFATHER' && m.playerId !== winnerId) {
+      await changeRole(tx, clanId, m, 'CAPO', 'lost_election', ballotId);
+    }
+  }
   const winner = members.find((m) => m.playerId === winnerId)!;
   await changeRole(tx, clanId, winner, 'GODFATHER', 'elected', ballotId);
   await notifyMembers(tx, members, 'Neuer Pate', 'Die Wahl ist entschieden.', {
@@ -456,9 +463,11 @@ async function closeNoConfidence(
 }
 
 /**
- * F-CLN-08: a godfather absent for more than clans.inactive_pate_ticks (no authenticated request since the
- * start of tick t − inactive_pate_ticks; never seen: since becoming godfather) loses the office to an election.
- * Measured in ticks via WorldTick.startedAt, so gaps in the tick job do not count (DB review T-309).
+ * F-CLN-08: a godfather whose last authenticated request (`lastSeenAt`, viewing counts) lies before the start of
+ * tick t − inactive_pate_ticks (never seen: since becoming godfather) triggers an election – `pateInactive` of
+ * the domain, measured via WorldTick.startedAt so that gaps in the tick job do not count (DB review T-309).
+ * At most one election per absence: none if an inactivity election for him started after he was last seen.
+ * He keeps the rank GODFATHER until the result and is eligible; if he loses he becomes CAPO (closeElection).
  */
 async function checkInactiveGodfathers(tx: Tx, params: GameParameters, tick: number) {
   const thresholdTick = tick - params.clans.inactive_pate_ticks;
@@ -472,23 +481,20 @@ async function checkInactiveGodfathers(tx: Tx, params: GameParameters, tick: num
     JOIN "Player" p ON p."id" = m."playerId"
     JOIN "Clan" c ON c."id" = m."clanId" AND c."dissolvedAt" IS NULL
     CROSS JOIN t
-    WHERE m."role" = 'GODFATHER' AND t.at IS NOT NULL
-      AND (SELECT count(*) FROM "ClanMember" o WHERE o."clanId" = m."clanId") > 1
-      AND NOT EXISTS (SELECT 1 FROM "ClanBallot" b WHERE b."clanId" = m."clanId" AND b."kind" = 'ELECTION' AND b."status" = 'OPEN')
-      AND COALESCE(
+    CROSS JOIN LATERAL (SELECT COALESCE(
             p."lastSeenAt",
             (SELECT max(e."createdAt") FROM "ClanMembershipEvent" e
              WHERE e."clanId" = m."clanId" AND e."playerId" = m."playerId" AND e."roleAfter" = 'GODFATHER'),
-            m."joinedAt"
-          ) < t.at
+            m."joinedAt") AS at) seen
+    WHERE m."role" = 'GODFATHER' AND t.at IS NOT NULL
+      AND (SELECT count(*) FROM "ClanMember" o WHERE o."clanId" = m."clanId") > 1
+      AND NOT EXISTS (SELECT 1 FROM "ClanBallot" b WHERE b."clanId" = m."clanId" AND b."kind" = 'ELECTION' AND b."status" = 'OPEN')
+      AND seen.at < t.at
+      AND NOT EXISTS (SELECT 1 FROM "ClanBallot" b
+                      WHERE b."clanId" = m."clanId" AND b."trigger" = 'GODFATHER_INACTIVE'
+                        AND b."triggerDetail"->>'godfatherId' = m."playerId" AND b."createdAt" > seen.at)
     ORDER BY m."clanId"`;
   for (const g of rows) {
-    const member = await tx.clanMember.findUniqueOrThrow({
-      where: { playerId: g.playerId },
-      select: { playerId: true, role: true, joinedTick: true },
-    });
-    // During the election there is no godfather (clans.md "Während der Wahl"): he becomes CAPO and is eligible.
-    await changeRole(tx, g.clanId, member, 'CAPO', 'inactive');
     await startElection(tx, params, g.clanId, tick, 'GODFATHER_INACTIVE', {
       detail: {
         godfatherId: g.playerId,

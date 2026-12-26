@@ -4,6 +4,7 @@ import {
   electionResult,
   noConfidence,
   noConfidenceNeeded,
+  pateInactive,
   rankAtLeast,
   type ClanMemberInfo,
 } from '../../src/domain/index.js';
@@ -54,6 +55,30 @@ describe('election of a new godfather (F-CLN-08, T-309)', () => {
     expect(electionResult(p, DEMO, { F: 'B', E: 'C' })).toBe('A');
     expect(rankAtLeast(p, 'CAPO', 'SOLDIER')).toBe(true);
     expect(() => rankAtLeast(p, 'BOSS' as never, 'CAPO')).toThrow(RangeError);
+  });
+});
+
+describe('return of the godfather during an inactivity election (F-CLN-08)', () => {
+  it('EX-CLN-08: inactivity boundary; he keeps GODFATHER, is eligible and wins ties', () => {
+    const e = ex('EX-CLN-08');
+    const t = 5_000;
+    const n = p.clans.inactive_pate_ticks;
+    expect(pateInactive(p, t - n - 1, t)).toBe(e.inactive_3991);
+    expect(pateInactive(p, t - n, t)).toBe(e.inactive_3992);
+    const clan: ClanMemberInfo[] = [
+      { id: 'P', rank: 'GODFATHER', tenure: 9_000 },
+      { id: 'A', rank: 'CONSIGLIERE', tenure: 3_000 },
+      { id: 'B', rank: 'CAPO', tenure: 2_000 },
+      { id: 'D', rank: 'SOLDIER', tenure: 5_000 },
+    ];
+    expect(
+      electionCandidates(p, clan)
+        .map((m) => m.id)
+        .join(''),
+    ).toBe(e.candidates);
+    expect(electionResult(p, clan, {})).toBe(e.no_votes);
+    expect(electionResult(p, clan, { A: 'A', P: 'P' })).toBe(e.tie);
+    expect(electionResult(p, clan, { A: 'A', B: 'A', D: 'P' })).toBe(e.majority);
   });
 });
 
