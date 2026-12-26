@@ -1430,6 +1430,7 @@ Population wie T-802 (b): A–E sowie X, Y, H und S mit E-Strategie, gepaart geg
   - das Ziel für A unter ADR-026 neu fassen;
   - stärkere strukturelle Hebel (Einsteigertarif, breitere Einsteiger-Spannen);
   - mehr Startinformation, etwa genaue Preise der Nachbarstädte für Einsteiger.
+- **Verworfen (PO-Entscheidung, ADR-027 Nachtrag #164):** Hebel (a) mit Erinnerung an die Preise der drei nächsten Städte widerspricht „niemand sieht genaue Preise anderer Städte, auch nicht Einsteiger“. Er gilt nur noch als historischer Vergleich. Den Nachfolger (a′) und die PO-konformen Läufe beschreibt §10.8.
 
 ### 10.7 T-135: Crack-Heat 2,5 → 2,0 (`t135-heat20-365`) [gemessen]
 
@@ -1444,6 +1445,42 @@ Population wie T-802 (b): A–E sowie X, Y, H und S mit E-Strategie, gepaart geg
 
 - Die frühen Kontroll-Abstürze von C sinken (14 → 10 Spieler). Der Crack-Anteil am Umsatz steigt von 2,0 auf 3,1 %, P/P* liegt bei 0,99–1,035.
 - Agent 2s Kriterium ist weitgehend erfüllt: C ≈ 5 % wird nicht ganz erreicht, A und B bleiben unverändert bzw. werden besser.
+
+### 10.8 PO-konforme Hebel auf main (#137) mit Crack-Heat 2,0 [gemessen]
+
+- **Setup:** Parameter von main (#137) mit `goods.crack.heat` = 2,0; das ist identisch mit main nach #160, 90 Tage × 24 Seeds, gepaart (`t120-final`), Population wie `t802-bots`. In allen Läufen 0 Invariantenverletzungen.
+- **Hebel:**
+  - (a′) = `fairStartKnown`: Ortskenntnis „Bekannt“ nur in der Startstadt, ohne Erinnerung an andere Städte.
+  - Der Einsteigertarif gilt bis zum angegebenen **Schmuggel-Level**.
+- **Werte:**
+  - A/B/C: Anteil unter Startkapital ohne Schuldenfalle / Schuldenfalle, über alle Spieler des Profils (A n = 312, B 216, C 144).
+  - X ÷ E, X ÷ C, Y ÷ E: Median der Verhältnisse je Seed an Tag 90; in Klammern das Bootstrap-95-%-Intervall.
+  - Je Profil wird pro Seed nur ein Bot beobachtet, daher die breiten Intervalle.
+
+| Lauf | A | B | C | X ÷ E | X ÷ C | Y ÷ E |
+|---|---|---|---|---|---|---|
+| Vollwissen (`t802-full`, nur A–E beobachtet) | 6 / 6 % | 1 / 7 % | 0 / 13 % | – | – | – |
+| fairInfo ohne Hebel (`t802-bots`) | 41 / 45 % | 1 / 17 % | 0 / 23 % | 0,96 (0,74–1,25) | 3,7 (1,8–6,3) | 1,00 (0,74–1,09) |
+| (a′) (`t802-lever-a2`) | 43 / 47 % | 1 / 14 % | 2 / 24 % | 1,00 (0,69–1,38) | 2,9 (1,3–4,5) | 1,20 (0,68–2,06) |
+| (d) Bahn −50 % bis Level 3 (`t802-lever-d`) | 26 / 21 % | 1 / 10 % | 2 / 15 % | 1,20 (0,92–1,57) | 2,5 (1,4–3,4) | 1,03 (0,68–1,47) |
+| L1 = (a′) + (d) (`t802-lever-a2d`) | 28 / 25 % | 1 / 13 % | 0 / 15 % | 1,27 (1,00–1,80) | 2,5 (1,6–5,0) | 1,11 (0,76–1,45) |
+| **L2 = O2: (a′) + Bahn −50 % bis Level 5** (`t802-lever-o2`) | **9 / 3 %** | **1 / 4 %** | 2 / 13 % | 0,98 (0,75–1,31) | 2,8 (2,1–6,5) | 1,02 (0,77–1,20) |
+| L3 = O1b: (a′) + Bahn frei bis Level 3 (`t802-lever-o1b`) | 16 / 6 % | 1 / 10 % | 0 / 16 % | 1,44 (0,70–1,90) | 4,1 (3,0–7,0) | 0,96 (0,83–1,33) |
+| L4 = O1b + e3 (Köln `demand.gras` 1,5, Berlin `demand.speed` 1,6) | 11 / 3 % | 0 / 12 % | 2 / 14 % | 1,44 (1,11–1,66) | 2,9 (2,2–3,5) | 0,91 (0,60–1,07) |
+
+- **Nur L2 erreicht das Ziel A ≤ 10 %.** Die Schuldenfalle liegt bei A, B und C auf oder unter der Vollwissen-Referenz.
+- **Die Dauer des Tarifs wirkt stärker als seine Höhe.** −50 % bis Level 5 senkt die Abstürze stärker als „frei bis Level 3“ (L3: A 16 %, Schuldenfalle B 10 %).
+- **(a′) allein wirkt nicht** (A 43 gegen 41 %). Die Wirkung von L1 und L2 kommt aus dem Bahntarif.
+- **Bot-Vorsprung:** Kein Hebel verändert X ÷ E messbar, alle Intervalle überlappen. X ÷ C bleibt bei etwa ×2,5–4.
+- **L4 (e3):**
+  - Die Klischee-Treue von Köln-Gras steigt von 0,735 auf 0,872.
+  - Der Kokain-Anteil am Umsatz bleibt bei 47 %.
+  - Statisch ist B-2 unverändert: Top-Route 1.470 €/h, Kokain 90 %. verify.py zeigt INV-03/04/05/20 ok.
+  - Für das A-Ziel ist e3 nicht nötig.
+- **Zählweise:** Auf main gibt es 32 Erd-Klischees (mit Crack und T-135), vorher 28.
+- [Hypothese] **Empfehlung L2.** Die Entscheidung liegt bei Agent 2 und beim PO; das Schema stimmt Agent 3 ab (ADR-024). Vor einer Übernahme ist zu prüfen:
+  - ein gepaarter Lauf über 365 Tage (Prüfpflicht Schuldenfalle);
+  - eine statische Exploit-Prüfung, zum Beispiel ob Farm-Routen mit dem Tarif günstiger werden.
 
 ## 11. Bot-Vorsprung und Verhaltenssignale (T-802 b, ADR-026)
 
