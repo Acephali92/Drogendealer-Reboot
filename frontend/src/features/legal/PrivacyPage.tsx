@@ -87,10 +87,12 @@ export function PrivacyPage() {
             </p>
             <p>
               IP-Adresse und Browserkennung deiner Anmelde-Sitzungen werden nach 7 Tagen gelöscht. Danach
-              bleibt für weitere 30 Tage nur ein Prüfwert (Hash), aus dem sich Adresse und Browserkennung
-              nicht zurückrechnen lassen; er dient allein dazu, Mehrfachkonten zu erkennen. IPv6-Adressen
-              werden dafür auf das Netzpräfix gekürzt. Löschst du dein Konto, werden beide sofort gelöscht.
-              Die Prüfwerte sind Teil deines Datenexports.
+              bleibt für weitere 30 Tage nur ein Prüfwert (Hash mit geheimem Server-Schlüssel), aus dem sich
+              Adresse und Browserkennung nicht zurückrechnen lassen. Er dient allein dazu zu erkennen, ob
+              mehrere Konten denselben Anschluss nutzen – ein Hinweis, kein Beweis (etwa in einer WG, im
+              Uni-Netz oder im Mobilfunk). IPv6-Adressen werden dafür auf das Netzpräfix gekürzt. Abgelaufene
+              Anmeldungen werden 30 Tage nach ihrem Ablauf ganz gelöscht, mit ihnen auch der Prüfwert. Löschst
+              du dein Konto, wird alles sofort gelöscht. Die Prüfwerte sind Teil deines Datenexports.
             </p>
             <p>
               Damit ein Spielzug bei einem Verbindungsabbruch nicht doppelt gebucht wird, merkt sich der
