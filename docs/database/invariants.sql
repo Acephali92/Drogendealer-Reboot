@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════════
--- Konsistenzprüfungen der Journale – Stand main nach T-133 (Migration 20261215120000_heat_tick)
+-- Konsistenzprüfungen der Journale – Stand main nach T-605 (Migration 20261224120000_network_retention)
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- Prüft die Invarianten aus docs/database/DATA_MODEL.md §3 direkt in der Datenbank, unabhängig vom
 -- Anwendungscode. Seit #44 hat jedes Journal `seq` (J-3); die Ketten werden deshalb streng in
@@ -9,12 +9,13 @@
 --
 -- Ergebnis: eine Zeile je Verstoß. KEINE Zeile = konsistent. Liest nur; die Hilfsfunktion liegt in
 -- pg_temp und verschwindet mit der Sitzung. Prüf-IDs = Invarianten-IDs aus DATA_MODEL.md §3
--- (M, I, K, P, J, L, W, Z), ergänzt um Querprüfungen (X) zwischen den Journalen und H (Heat, T-133).
+-- (M, I, K, P, J, L, W, Z), ergänzt um Querprüfungen (X) zwischen den Journalen, H (Heat, T-133) und
+-- T (Löschfristen, T-605).
 -- Verwendung: Review jeder Schemaänderung (Agent 1), Integrationstests, nächtlicher Check, Balancing.
 -- Pflege: DB-Reviewer (beratend, ADR-022), Review durch Agent 3.
 --
 -- Noch nicht enthalten (Tabellen fehlen): Wahl/Kassensperre (T-309, siehe proposals/invariants-p1.sql
--- X-08/X-09).
+-- X-08/X-09), Verhaltenssignale B-1 bis B-6 (T-805, siehe proposals/t805.sql und t805-activity.sql).
 
 CREATE OR REPLACE FUNCTION pg_temp.journal_violations()
 RETURNS TABLE (check_name text, subject text, detail text)
@@ -280,6 +281,38 @@ LANGUAGE sql STABLE AS $$
   SELECT 'H-2 heat_negative', h."playerId" || '/' || h."cityId", 'heat ' || h."heat"
   FROM "PlayerCityHeat" h
   WHERE h."heat" < 0
+
+  -- ───────────── Löschfristen (T-605, ADR-015/ADR-026) ─────────────
+  -- Die Löschjobs purge_network_data() und purge_command_log() laufen stündlich im Prozess mit dem Tick-Job.
+  -- Bleibt ein Lauf aus, fallen die Fristen hier auf. Absichtlich unabhängig von network_retention_violations()
+  -- geschrieben: Wird dort eine Frist geändert, meldet diese Prüfung es. Toleranz 1 h (ein Joblauf),
+  -- Zeitbasis UTC (TD-032).
+
+  UNION ALL
+  -- T-1 IP-Adresse und User-Agent im Klartext höchstens 7 Tage
+  SELECT 'T-1 plain_network_data_expired', r."id", 'createdAt ' || r."createdAt"
+  FROM "RefreshToken" r
+  WHERE r."createdAt" < (now() AT TIME ZONE 'UTC') - interval '7 days 1 hour'
+    AND (r."ip" IS NOT NULL OR r."userAgent" IS NOT NULL)
+
+  UNION ALL
+  -- T-1 ihre HMAC-Hashes höchstens 30 Tage
+  SELECT 'T-1 network_hash_expired', r."id", 'createdAt ' || r."createdAt"
+  FROM "RefreshToken" r
+  WHERE r."createdAt" < (now() AT TIME ZONE 'UTC') - interval '30 days 1 hour'
+    AND (r."ipHash" IS NOT NULL OR r."userAgentHash" IS NOT NULL)
+
+  UNION ALL
+  -- T-1 Token, die seit mehr als 30 Tagen abgelaufen sind, sind gelöscht
+  SELECT 'T-1 expired_token_kept', r."id", 'expiresAt ' || r."expiresAt"
+  FROM "RefreshToken" r
+  WHERE r."expiresAt" < (now() AT TIME ZONE 'UTC') - interval '30 days 1 hour'
+
+  UNION ALL
+  -- T-1 Zeitpunkte von Spielzügen (CommandLog) höchstens 7 Tage
+  SELECT 'T-1 command_log_expired', c."id", 'createdAt ' || c."createdAt"
+  FROM "CommandLog" c
+  WHERE c."createdAt" < (now() AT TIME ZONE 'UTC') - interval '7 days 1 hour'
 
   -- ───────────── Kontolöschung ─────────────
 
