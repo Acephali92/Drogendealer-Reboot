@@ -71,6 +71,7 @@ export const router = createBrowserRouter([
             element: page(() => import('@/features/laundering/LaunderingPage'), 'LaunderingPage'),
           },
           { path: 'clans', element: page(() => import('@/features/clans/ClansPage'), 'ClansPage') },
+          { path: 'clan', element: page(() => import('@/features/clans/ClanRedirect'), 'ClanRedirect') },
           {
             path: 'clans/:id',
             element: page(() => import('@/features/clans/ClanDetailPage'), 'ClanDetailPage'),

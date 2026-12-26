@@ -298,6 +298,8 @@ export interface ClanDetailDto extends ClanListItemDto {
   /** Clan-Kasse (ADR-018), nur für Mitglieder, sonst null */
   treasury: { cash: Cents; bank: Cents } | null;
   members: ClanMemberDto[];
+  /** Laufende Abstimmung (T-309), sonst null; fehlt bei älteren Backends */
+  ballot?: { id: string; kind: BallotKindDto; closesAt: ISO } | null;
 }
 export interface ClanInviteDto {
   id: string;
@@ -505,4 +507,48 @@ export interface CalendarEventsDto {
   /** Spieltag (Europe/Berlin, auch im Zeitraffer) */
   today: string;
   events: CalendarEventDto[];
+}
+
+/* ------------------------------------------------ Clan-Wahl (T-309, F-CLN-08/09) */
+export type BallotKindDto = 'ELECTION' | 'NO_CONFIDENCE';
+export type BallotTriggerDto =
+  | 'GODFATHER_DELETED'
+  | 'GODFATHER_RESIGNED'
+  | 'GODFATHER_INACTIVE'
+  | 'GODFATHER_LEFT'
+  | 'NO_CONFIDENCE_PASSED'
+  | 'MOTION';
+export interface OpenBallotDto {
+  id: string;
+  kind: BallotKindDto;
+  trigger: BallotTriggerDto;
+  opensTick: number;
+  closesTick: number;
+  closesAt: ISO;
+  candidates: { player: { id: string; name: string }; rank: ClanRoleDto; tenureTicks: number }[];
+  eligible: boolean;
+  myVote: { candidateId: string } | { approve: boolean } | null;
+}
+export type LastBallotDto =
+  | {
+      id: string;
+      kind: 'ELECTION';
+      closedTick: number;
+      resolution: 'votes' | 'tiebreak' | 'single_member' | 'fallback';
+      winner: { id: string; name: string };
+      results: { player: { id: string; name: string }; votes: number; droppedOut: boolean }[];
+    }
+  | {
+      id: string;
+      kind: 'NO_CONFIDENCE';
+      closedTick: number;
+      resolution: string;
+      eligible: number;
+      yes: number;
+      needed: number;
+      passed: boolean;
+    };
+export interface ClanBallotDto {
+  ballot: OpenBallotDto | null;
+  last: LastBallotDto | null;
 }

@@ -159,6 +159,16 @@ export const TRAIN = {
 };
 export const VEHICLE_RESALE_RATE = num(travel, 'vehicle_resale_rate', 0.6);
 export const CLAN_FOUNDING_COST = num(table('clans'), 'founding_cost', 5_000_000);
+/** Clan-Wahl und Misstrauensvotum (T-309, F-CLN-08/09), Werte in Ticks */
+const clanT = table('clans');
+export const CLAN_RULES = {
+  electionTicks: num(clanT, 'election_duration_ticks', 72),
+  noConfidenceTicks: num(clanT, 'no_confidence_duration_ticks', 72),
+  cooldownTicks: num(clanT, 'no_confidence_cooldown_ticks', 1_008),
+  candidateMinTenureTicks: num(clanT, 'election_candidate_min_tenure_ticks', 1_008),
+  quorumNum: num(clanT, 'no_confidence_quorum_num', 2),
+  quorumDen: num(clanT, 'no_confidence_quorum_den', 3),
+};
 /** Ticks pro Stunde (F-TRV-01: 6), Sekunden pro Tick (600) */
 export const TICKS_PER_HOUR = 6;
 export const SECONDS_PER_TICK = 600;

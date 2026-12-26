@@ -294,6 +294,23 @@ const gameHandlers: HttpHandler[] = [
     P('/clans/:id'),
     run((c) => E.clanGet(c.s, me(c), c.params.id!)),
   ),
+  /* T-309 Wahl des Paten und Misstrauensvotum */
+  http.get(
+    P('/clans/:id/ballot'),
+    run((c) => E.ballotGet(c.s, me(c), c.params.id!)),
+  ),
+  http.post(
+    P('/clans/:id/ballot/vote'),
+    run(async (c) => E.ballotVote(c.s, me(c), c.params.id!, await json(c.request))),
+  ),
+  http.post(
+    P('/clans/:id/no-confidence'),
+    run((c) => E.noConfidence(c.s, me(c), c.params.id!)),
+  ),
+  http.post(
+    P('/clans/:id/resign'),
+    run((c) => E.resignGodfather(c.s, me(c), c.params.id!)),
+  ),
   http.get(
     P('/clan-invites'),
     run((c) => E.myInvites(c.s, me(c))),

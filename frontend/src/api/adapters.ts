@@ -141,6 +141,12 @@ export const toClanDetail = (c: C.ClanDetailDto): UI.ClanDetail => ({
   ...toClanSummary(c),
   treasury: c.treasury,
   members: c.members,
+  ballot: c.ballot ?? null,
+});
+
+export const toClanBallot = (d: C.ClanBallotDto): UI.ClanBallot => ({
+  ballot: d.ballot ? { ...d.ballot, candidates: d.ballot.candidates ?? [] } : null,
+  last: d.last ?? null,
 });
 
 export const toInvite = (i: C.ClanInviteDto): UI.ClanInvite => ({
@@ -187,7 +193,7 @@ export function toRanking(
 
 const KIND_RULES: [RegExp, UI.NotificationKind][] = [
   [/TRAVEL|ARRIV/i, 'TRAVEL_ARRIVED'],
-  [/CLAN_INVITE|INVITE/i, 'CLAN_INVITE'],
+  [/CLAN|INVITE/i, 'CLAN_INVITE'],
   [/TRADE/i, 'TRADE'],
   [/MESSAGE/i, 'MESSAGE'],
   [/COMBAT|ATTACK/i, 'COMBAT'],

@@ -15,6 +15,7 @@ import {
   BOT_NAMES,
   CITIES,
   CLAN_FOUNDING_COST,
+  CLAN_RULES,
   COMMODITIES,
   DISTANCES,
   EQUIPMENT,
@@ -144,6 +145,23 @@ interface ClanRow {
   treasury: { cash: number; bank: number };
   createdAt: number;
   members: { playerId: string; role: C.ClanRoleDto; joinedAt: number }[];
+  /** Laufende Abstimmung (T-309) */
+  ballot?: BallotRow | null;
+  lastBallot?: C.LastBallotDto | null;
+  /** Beginn des letzten Misstrauensvotums (Sperrfrist) */
+  lastMotionAt?: number;
+}
+
+interface BallotRow {
+  id: string;
+  kind: C.BallotKindDto;
+  trigger: C.BallotTriggerDto;
+  opensAt: number;
+  closesAt: number;
+  candidates: { playerId: string; rank: C.ClanRoleDto; joinedAt: number }[];
+  /** Stimmberechtigte (beim Beginn festgeschrieben) */
+  eligible: string[];
+  votes: Record<string, { candidateId: string } | { approve: boolean }>;
 }
 
 interface InviteRow {
@@ -651,6 +669,7 @@ function clanDetail(s: MockState, c: ClanRow, viewerId: string | null): C.ClanDe
   return {
     ...clanListItem(c),
     treasury: isMember ? { cash: String(c.treasury.cash), bank: String(c.treasury.bank) } : null,
+    ballot: c.ballot ? { id: c.ballot.id, kind: c.ballot.kind, closesAt: iso(c.ballot.closesAt) } : null,
     members: [...c.members]
       .sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role])
       .map((m) => {
@@ -1490,8 +1509,10 @@ export const clanList = (s: MockState) => ({
   offset: 0,
 });
 
-export function clanGet(s: MockState, viewer: PlayerRow, id: string) {
+export function clanGet(s: MockState, viewer: PlayerRow, id: string, now = Date.now()) {
   const c = s.clans.find((x) => x.id === id) ?? fail(404, 'CLAN_NOT_FOUND', 'Clan nicht gefunden.');
+  settleBallot(s, c, now);
+  if (c.members.some((m) => m.playerId === viewer.id)) demoBallot(s, c, viewer, now);
   return { clan: clanDetail(s, c, viewer.id) };
 }
 
@@ -1601,7 +1622,8 @@ export function leaveClan(s: MockState, p: PlayerRow, id: string) {
   const me = c.members.find((m) => m.playerId === p.id) ?? fail(409, 'NOT_IN_CLAN', 'Du bist kein Mitglied.');
   c.members = c.members.filter((m) => m !== me);
   if (c.members.length === 0) s.clans = s.clans.filter((x) => x !== c);
-  // Nachfolge des Paten: Wahl (ADR-018) – Mock lässt den Clan vorerst ohne Paten.
+  // Nachfolge des Paten: Wahl (ADR-018, T-309)
+  else if (me.role === 'GODFATHER' && !c.ballot) openElection(s, c, 'GODFATHER_LEFT', Date.now());
 }
 
 /* --------------------------------------------------------------- Ranglisten */
@@ -2039,4 +2061,298 @@ export function answerCheckpoint(
   const retryAt = now + CHECKPOINT_RETRY_MS;
   p.checkpoint = { ...newCheckpointTask(c.id, fallbacks, now), expiresAt: c.expiresAt, retryAt };
   return { ok: false, retryAt: iso(retryAt) };
+}
+
+/* ------------------------------------------- Clan-Wahl (T-309, F-CLN-08/09) */
+
+const memberOf = (s: MockState, p: PlayerRow, id: string) => {
+  const c = s.clans.find((x) => x.id === id) ?? fail(404, 'CLAN_NOT_FOUND', 'Clan nicht gefunden.');
+  const me = c.members.find((m) => m.playerId === p.id) ?? fail(403, 'NOT_IN_CLAN', 'Du bist kein Mitglied.');
+  return { c, me };
+};
+/** Mock-Ticks; per localStorage `dd-mock-ballot-ms` lässt sich die Dauer einer Abstimmung für Tests kürzen. */
+const ballotMs = (ticks: number) => {
+  try {
+    const o = Number(globalThis.localStorage?.getItem('dd-mock-ballot-ms'));
+    if (Number.isInteger(o) && o >= 1_000) return o;
+  } catch {
+    /* kein Speicher */
+  }
+  return ticks * MOCK_TICK_MS;
+};
+const tickOf = (ms: number) => Math.floor(ms / MOCK_TICK_MS);
+
+function notifyClan(
+  s: MockState,
+  c: ClanRow,
+  title: string,
+  body: string,
+  data: Record<string, unknown>,
+  now: number,
+) {
+  for (const m of c.members) {
+    const p = s.players[m.playerId];
+    if (p && !p.isBot)
+      notify(s, p, 'CLAN_BALLOT', title, body, { link: '/clan', clanId: c.id, ...data }, now);
+  }
+}
+
+/** Neue Wahl: Kandidaten ab Capo mit Mindestzugehörigkeit, sonst ab Soldat, sonst alle; Stimmrecht ab Soldat. */
+function openElection(s: MockState, c: ClanRow, trigger: C.BallotTriggerDto, now: number, exclude?: string) {
+  const pool = c.members.filter((m) => m.playerId !== exclude);
+  const tenureOk = (m: ClanRow['members'][number]) =>
+    tickOf(now - m.joinedAt) >= CLAN_RULES.candidateMinTenureTicks;
+  let cands = pool.filter((m) => ROLE_ORDER[m.role] <= ROLE_ORDER.CAPO && tenureOk(m));
+  if (!cands.length) cands = pool.filter((m) => ROLE_ORDER[m.role] <= ROLE_ORDER.SOLDIER);
+  if (!cands.length) cands = pool;
+  c.ballot = {
+    id: nextId(s, 'ballot'),
+    kind: 'ELECTION',
+    trigger,
+    opensAt: now,
+    closesAt: now + ballotMs(CLAN_RULES.electionTicks),
+    candidates: cands.map((m) => ({ playerId: m.playerId, rank: m.role, joinedAt: m.joinedAt })),
+    eligible: c.members.filter((m) => ROLE_ORDER[m.role] <= ROLE_ORDER.SOLDIER).map((m) => m.playerId),
+    votes: {},
+  };
+  notifyClan(
+    s,
+    c,
+    'Wahl des Paten läuft',
+    'Gib deine Stimme ab.',
+    { ballotId: c.ballot.id, kind: 'ELECTION', event: 'started' },
+    now,
+  );
+}
+
+/** Beendet eine abgelaufene Abstimmung; Bots stimmen zufällig, der Mock zählt wie F-CLN-08/09. */
+export function settleBallot(s: MockState, c: ClanRow, now = Date.now()) {
+  const b = c.ballot;
+  if (!b || b.closesAt > now) return;
+  for (const id of b.eligible) {
+    if (b.votes[id] || !s.players[id]?.isBot) continue;
+    b.votes[id] =
+      b.kind === 'ELECTION'
+        ? { candidateId: b.candidates[Math.floor(Math.random() * b.candidates.length)]!.playerId }
+        : { approve: Math.random() < 0.5 };
+  }
+  c.ballot = null;
+  const name = (id: string) => s.players[id]?.name ?? '—';
+  if (b.kind === 'NO_CONFIDENCE') {
+    const gf = c.members.find((m) => m.role === 'GODFATHER');
+    const voters = b.eligible.filter((id) => id !== gf?.playerId && c.members.some((m) => m.playerId === id));
+    const yes = voters.filter(
+      (id) => (b.votes[id] as { approve?: boolean } | undefined)?.approve === true,
+    ).length;
+    const needed = Math.ceil((CLAN_RULES.quorumNum / CLAN_RULES.quorumDen) * voters.length);
+    const passed = yes >= needed;
+    c.lastBallot = {
+      id: b.id,
+      kind: 'NO_CONFIDENCE',
+      closedTick: tickOf(b.closesAt),
+      resolution: 'votes',
+      eligible: voters.length,
+      yes,
+      needed,
+      passed,
+    };
+    notifyClan(
+      s,
+      c,
+      passed ? 'Misstrauensvotum angenommen' : 'Misstrauensvotum abgelehnt',
+      '',
+      { ballotId: b.id, kind: 'NO_CONFIDENCE', event: 'ended', passed },
+      b.closesAt,
+    );
+    if (passed && gf) {
+      gf.role = 'CAPO';
+      openElection(s, c, 'NO_CONFIDENCE_PASSED', b.closesAt, gf.playerId);
+    }
+    return;
+  }
+  const alive = b.candidates.filter((k) => c.members.some((m) => m.playerId === k.playerId));
+  const count = (id: string) =>
+    Object.values(b.votes).filter((v) => 'candidateId' in v && v.candidateId === id).length;
+  const ranked = [...alive].sort(
+    (a, z) =>
+      count(z.playerId) - count(a.playerId) ||
+      ROLE_ORDER[a.rank] - ROLE_ORDER[z.rank] ||
+      a.joinedAt - z.joinedAt ||
+      (a.playerId < z.playerId ? -1 : 1),
+  );
+  const top = ranked[0];
+  const winnerId =
+    top?.playerId ?? [...c.members].sort((a, z) => ROLE_ORDER[a.role] - ROLE_ORDER[z.role])[0]?.playerId;
+  if (!winnerId) return;
+  const tie = ranked.length > 1 && count(ranked[0]!.playerId) === count(ranked[1]!.playerId);
+  for (const m of c.members) if (m.role === 'GODFATHER' && m.playerId !== winnerId) m.role = 'CAPO';
+  const w = c.members.find((m) => m.playerId === winnerId);
+  if (w) w.role = 'GODFATHER';
+  c.lastBallot = {
+    id: b.id,
+    kind: 'ELECTION',
+    closedTick: tickOf(b.closesAt),
+    resolution: !top ? 'fallback' : c.members.length === 1 ? 'single_member' : tie ? 'tiebreak' : 'votes',
+    winner: { id: winnerId, name: name(winnerId) },
+    results: b.candidates.map((k) => ({
+      player: { id: k.playerId, name: name(k.playerId) },
+      votes: count(k.playerId),
+      droppedOut: !alive.includes(k),
+    })),
+  };
+  notifyClan(
+    s,
+    c,
+    `${name(winnerId)} ist neuer Pate`,
+    '',
+    { ballotId: b.id, kind: 'ELECTION', event: 'ended', winnerId },
+    b.closesAt,
+  );
+}
+
+/**
+ * Nur für Tests im Mock: localStorage `dd-mock-ballot` = `election` oder `no-confidence` startet im eigenen Clan
+ * eine Abstimmung, bei der man stimmberechtigt ist. Fehlen Mitglieder, treten Bots ohne Clan bei.
+ */
+function demoBallot(s: MockState, c: ClanRow, p: PlayerRow, now: number) {
+  let flag: string | null = null;
+  try {
+    flag = globalThis.localStorage?.getItem('dd-mock-ballot') ?? null;
+    if (flag) globalThis.localStorage?.removeItem('dd-mock-ballot');
+  } catch {
+    /* kein Speicher */
+  }
+  if (!flag || c.ballot) return;
+  const free = Object.values(s.players).filter((x) => x.isBot && !clanOf(s, x.id));
+  const roles: C.ClanRoleDto[] = ['CAPO', 'CAPO', 'SOLDIER'];
+  for (const [i, bot] of free.slice(0, Math.max(0, 4 - c.members.length)).entries())
+    c.members.push({ playerId: bot.id, role: roles[i] ?? 'SOLDIER', joinedAt: now - (i + 2) * 86_400_000 });
+  const me = c.members.find((m) => m.playerId === p.id)!;
+  if (ROLE_ORDER[me.role] > ROLE_ORDER.SOLDIER) me.role = 'SOLDIER';
+  if (flag === 'no-confidence') {
+    if (me.role === 'GODFATHER') {
+      me.role = 'CAPO';
+      c.members.find((m) => m.playerId !== p.id)!.role = 'GODFATHER';
+    }
+    startMotion(s, c, now);
+  } else {
+    const gf = c.members.find((m) => m.role === 'GODFATHER');
+    if (gf) gf.role = 'CAPO';
+    openElection(s, c, 'GODFATHER_INACTIVE', now);
+  }
+}
+
+function startMotion(s: MockState, c: ClanRow, now: number) {
+  const gf = c.members.find((m) => m.role === 'GODFATHER');
+  const eligible = c.members
+    .filter((m) => ROLE_ORDER[m.role] <= ROLE_ORDER.SOLDIER && m !== gf)
+    .map((m) => m.playerId);
+  if (!eligible.length) fail(409, 'NO_ELIGIBLE_VOTERS', 'Niemand darf abstimmen.');
+  c.lastMotionAt = now;
+  c.ballot = {
+    id: nextId(s, 'ballot'),
+    kind: 'NO_CONFIDENCE',
+    trigger: 'MOTION',
+    opensAt: now,
+    closesAt: now + ballotMs(CLAN_RULES.noConfidenceTicks),
+    candidates: [],
+    eligible,
+    votes: {},
+  };
+  notifyClan(
+    s,
+    c,
+    'Misstrauensvotum gegen den Paten',
+    'Gib deine Stimme ab.',
+    { ballotId: c.ballot.id, kind: 'NO_CONFIDENCE', event: 'started' },
+    now,
+  );
+  return c.ballot;
+}
+
+export function ballotGet(s: MockState, p: PlayerRow, id: string, now = Date.now()): C.ClanBallotDto {
+  const { c } = memberOf(s, p, id);
+  settleBallot(s, c, now);
+  const b = c.ballot;
+  return {
+    ballot: b
+      ? {
+          id: b.id,
+          kind: b.kind,
+          trigger: b.trigger,
+          opensTick: tickOf(b.opensAt),
+          closesTick: tickOf(b.closesAt),
+          closesAt: iso(b.closesAt),
+          candidates: b.candidates
+            .filter((k) => c.members.some((m) => m.playerId === k.playerId))
+            .map((k) => ({
+              player: { id: k.playerId, name: s.players[k.playerId]?.name ?? '—' },
+              rank: k.rank,
+              tenureTicks: tickOf(now - k.joinedAt),
+            })),
+          eligible: b.eligible.includes(p.id),
+          myVote: b.votes[p.id] ?? null,
+        }
+      : null,
+    last: c.lastBallot ?? null,
+  };
+}
+
+export function ballotVote(
+  s: MockState,
+  p: PlayerRow,
+  id: string,
+  body: { candidateId?: unknown; approve?: unknown },
+  now = Date.now(),
+) {
+  const { c } = memberOf(s, p, id);
+  settleBallot(s, c, now);
+  const b = c.ballot;
+  const isElection = typeof body.candidateId === 'string';
+  if (!b || (b.kind === 'ELECTION') !== isElection)
+    return fail(404, 'BALLOT_NOT_FOUND', 'Keine offene Abstimmung dieser Art.');
+  if (!b.eligible.includes(p.id)) return fail(403, 'NOT_ELIGIBLE', 'Nicht stimmberechtigt.');
+  if (isElection) {
+    if (
+      !b.candidates.some(
+        (k) => k.playerId === body.candidateId && c.members.some((m) => m.playerId === k.playerId),
+      )
+    )
+      return fail(400, 'INVALID_CANDIDATE', 'Kein Kandidat.');
+    b.votes[p.id] = { candidateId: body.candidateId as string };
+  } else {
+    if (typeof body.approve !== 'boolean') return fail(400, 'VALIDATION_ERROR', 'approve fehlt.');
+    b.votes[p.id] = { approve: body.approve };
+  }
+  return { ballotId: b.id, vote: b.votes[p.id] };
+}
+
+export function noConfidence(s: MockState, p: PlayerRow, id: string, now = Date.now()) {
+  const { c, me } = memberOf(s, p, id);
+  settleBallot(s, c, now);
+  if (ROLE_ORDER[me.role] > ROLE_ORDER.CAPO) fail(403, 'FORBIDDEN', 'Erst ab Capo.');
+  if (c.ballot)
+    fail(
+      409,
+      c.ballot.kind === 'ELECTION' ? 'CLAN_ELECTION_RUNNING' : 'BALLOT_ALREADY_OPEN',
+      'Es läuft schon eine Abstimmung.',
+    );
+  const cooldown = CLAN_RULES.cooldownTicks * MOCK_TICK_MS;
+  if (c.lastMotionAt !== undefined && now - c.lastMotionAt < cooldown)
+    fail(409, 'NO_CONFIDENCE_COOLDOWN', 'Sperrfrist läuft.', {
+      availableAtTick: tickOf(c.lastMotionAt + cooldown),
+    });
+  const b = startMotion(s, c, now);
+  return { ballotId: b.id, closesTick: tickOf(b.closesAt) };
+}
+
+export function resignGodfather(s: MockState, p: PlayerRow, id: string, now = Date.now()) {
+  const { c, me } = memberOf(s, p, id);
+  settleBallot(s, c, now);
+  if (me.role !== 'GODFATHER') fail(403, 'FORBIDDEN', 'Nur der Pate kann zurücktreten.');
+  if (c.members.length === 1) fail(409, 'LAST_MEMBER', 'Einziges Mitglied.');
+  if (c.ballot) fail(409, 'BALLOT_ALREADY_OPEN', 'Es läuft schon eine Abstimmung.');
+  me.role = 'CAPO';
+  openElection(s, c, 'GODFATHER_RESIGNED', now);
+  return { status: 'opened', ballotId: c.ballot!.id };
 }

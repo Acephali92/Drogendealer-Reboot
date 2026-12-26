@@ -155,6 +155,20 @@ export const clanApi = {
     A.toClanDetail((await post<{ clan: C.ClanDetailDto }>(`/clan-invites/${id}/accept`)).clan),
   /** (draft) */
   decline: (id: string) => post<void>(`/clan-invites/${id}/decline`),
+  /** Wahl des Paten und Misstrauensvotum (T-309) */
+  ballot: async (id: string) => {
+    try {
+      return A.toClanBallot(await get<C.ClanBallotDto>(`/clans/${id}/ballot`));
+    } catch (e) {
+      // Backend ohne T-309: keine Abstimmung statt Fehlermeldung auf der Clan-Seite
+      if (e instanceof ApiError && e.status === 404) return { ballot: null, last: null };
+      throw e;
+    }
+  },
+  vote: (id: string, body: { candidateId: string } | { approve: boolean }) =>
+    post<{ ballotId: string }>(`/clans/${id}/ballot/vote`, body),
+  noConfidence: (id: string) => post<{ ballotId: string }>(`/clans/${id}/no-confidence`),
+  resign: (id: string) => post<{ ballotId: string }>(`/clans/${id}/resign`),
 };
 
 /** Einträge pro Ranglisten-Seite */
