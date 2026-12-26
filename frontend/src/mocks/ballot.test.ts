@@ -59,6 +59,7 @@ describe('Mock: Clan-Wahl (T-309)', () => {
   it('Misstrauensvotum: ab Capo, Sperrfrist, angenommen → Pate wird Capo und Neuwahl ohne ihn', () => {
     const { s, boss, capo, soldat, id } = setup();
     expect(code(() => E.noConfidence(s, soldat, id, NOW))).toBe('403 FORBIDDEN');
+    expect(code(() => E.noConfidence(s, boss, id, NOW))).toBe('403 FORBIDDEN'); // Pate selbst (#169)
     E.noConfidence(s, capo, id, NOW);
     expect(code(() => E.noConfidence(s, capo, id, NOW + 1))).toBe('409 BALLOT_ALREADY_OPEN');
     E.ballotVote(s, capo, id, { approve: true }, NOW + 1);

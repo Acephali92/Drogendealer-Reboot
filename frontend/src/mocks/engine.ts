@@ -2330,7 +2330,9 @@ export function ballotVote(
 export function noConfidence(s: MockState, p: PlayerRow, id: string, now = Date.now()) {
   const { c, me } = memberOf(s, p, id);
   settleBallot(s, c, now);
-  if (ROLE_ORDER[me.role] > ROLE_ORDER.CAPO) fail(403, 'FORBIDDEN', 'Erst ab Capo.');
+  // Ab Capo, aber nicht der Pate selbst (#169) – er kann zurücktreten
+  if (me.role === 'GODFATHER' || ROLE_ORDER[me.role] > ROLE_ORDER.CAPO)
+    fail(403, 'FORBIDDEN', 'Erst ab Capo, nicht als Pate.');
   if (c.ballot)
     fail(
       409,
