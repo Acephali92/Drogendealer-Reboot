@@ -50,7 +50,7 @@ Werte aus `goods.<id>.*`. Preise in ct pro Einheit, Verbrauch in Einheiten pro 1
 | LSD | Erde | 1 500 | 0,003 | 0,025 | 1 | 0 | 1,0 |
 | Kokain | Erde | 8 000 | 0,004 | 0,020 | 1 | 0 | 1,5 |
 | Heroin | Erde | 6 000 | 0,002 | 0,025 | 1 | 0 | 2,0 |
-| Crack | Erde | 3 000 | 0,003 | 0,030 | 1 | 0 | 2,5 |
+| Crack | Erde | 3 000 | 0,003 | 0,030 | 1 | 0 | 2,0 |
 | Sternenstaub | All | 50 000 | 0,010 | 0,040 | 1 | 0 | 3,0 |
 | Mondkristall | All | 30 000 | 0,010 | 0,030 | 1 | 0 | 1,0 |
 | Marsmoos | All | 20 000 | 0,015 | 0,035 | 2 | 0,001 | 1,5 |
@@ -238,14 +238,15 @@ $N = e^{0{,}004} =$ **1,004008**.
 **EX-ECO-07 – Crack-Route Frankfurt → Paris (T-135)**
 
 Crack (ADR-027, T-135): $P_{base} = 3\,000$ ct, also zwischen Speed und Heroin, weil es aus Kokain gekocht und in
-kleinen Mengen verkauft wird. Heat 2,5 ist der höchste Wert auf der Erde, weil die Szene sichtbar auf der Straße
-liegt. Volatilität 0,030, weil der Markt nervös ist. Schwerpunkt Frankfurt (`city.frankfurt.supply.crack` = 2,5),
+kleinen Mengen verkauft wird. Heat 2,0 wie Heroin, weil die Szene sichtbar auf der Straße liegt. Mit 2,5
+verdoppelte sich in der Simulation die frühe Schuldenfalle bei Profil C (4,9 → 9,7 %); mit 2,0 sinkt sie auf 6,9 %,
+A und B bleiben gleich (Agent 5, `docs/balancing/SIMULATION_RESULTS.md` §10.7). Volatilität 0,030, weil der Markt nervös ist. Schwerpunkt Frankfurt (`city.frankfurt.supply.crack` = 2,5),
 Absatz in Paris (`city.paris.demand.crack` = 1,4).
 
 Gleichgewicht: Frankfurt **2 142,79 ct**, Paris **4 087,16 ct**. Eine Fahrt mit dem Transporter wie bei INV-05
 (561 Einheiten): Einkauf **1 449 316 ct**, Verkauf **2 000 694 ct**, Treibstoff **11 008 ct**, Gewinn **540 370 ct**.
 Das sind **0,1896** des Gewinns der Kokain-Referenzroute Rotterdam → München. Crack schafft also keine neue
-Dominanz, die Kokain-Frage B-2 bleibt unverändert. Die Balance im Spiel prüft Agent 5.
+Dominanz, die Kokain-Frage B-2 bleibt unverändert (Kokain-Anteil am Umsatz 55 %, Crack 3 %).
 
 ## 8. Balancing-Ziele & Exploit-Analyse
 
