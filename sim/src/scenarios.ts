@@ -291,6 +291,20 @@ export const EXPERIMENTS: Record<string, Experiment> = {
     scenario: { ...sc('t802-lever-d', 'T-802 Hebel (d): wie t802-bots, Bahnpreis −50 % bis Schmuggel-Level 3', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, trainBeginnerFactor: 0.5 }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
     hypothesis: 'Wenn das Problem strukturell ist (Spanne gegen Bahnpreis), senkt ein Einsteigertarif die Abstürze stärker als mehr Information.',
   },
+  't802-lever-abd': {
+    scenario: { ...sc('t802-lever-abd', 'T-802 Hebel (a)+(b)+(d): wie t802-bots, Startwissen, Tendenz ab Tick 0 und Bahn −50 % bis Schmuggel-Level 3', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairStartKnowledge: true, fairTrendFromZero: true, trainBeginnerFactor: 0.5 }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    hypothesis: 'Information und Einsteigertarif zusammen bringen A unter 10 %.',
+  },
+  't802-lever-abe1': {
+    scenario: { ...sc('t802-lever-abe1', 'T-802 Hebel (a)+(b)+(e1): wie t802-bots, Startwissen, Tendenz ab Tick 0 und city.koeln.demand.gras 1,3 → 1,5', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairStartKnowledge: true, fairTrendFromZero: true }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    overrides: { 'city.koeln.demand.gras': 1.5 },
+    hypothesis: 'Information und eine breitere Einsteiger-Spanne (Amsterdam → Köln) bringen A unter 10 %.',
+  },
+  't135-heat20-365': {
+    scenario: { ...sc('t135-heat20-365', 'T-135: wie t120-final-365, goods.crack.heat 2,5 → 2,0 (gepaart)', 365, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1 }), seedPrefix: 't120-final-365' },
+    overrides: { 'goods.crack.heat': 2.0 },
+    hypothesis: 'Weniger Heat für Crack senkt die frühen Kontroll-Abstürze von C (Schuldenfalle 9,7 % → ≈ 5 %), A und B bleiben unverändert.',
+  },
   // ---------------------------------------------------------------- T-802 (b): Bot-Vorsprung und Verhaltenssignale
   't802-bots': {
     scenario: { ...sc('t802-bots', 'T-802 (b): wie t802-fair, zusätzlich beobachtet Bot X (24/7), Bot Y (≈ 18 h), Dauerspieler H und Schichtarbeiter S, alle mit E-Strategie (gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, activityLog: true }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
