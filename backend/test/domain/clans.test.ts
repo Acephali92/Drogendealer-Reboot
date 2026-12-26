@@ -79,6 +79,11 @@ describe('return of the godfather during an inactivity election (F-CLN-08)', () 
     expect(electionResult(p, clan, {})).toBe(e.no_votes);
     expect(electionResult(p, clan, { A: 'A', P: 'P' })).toBe(e.tie);
     expect(electionResult(p, clan, { A: 'A', B: 'A', D: 'P' })).toBe(e.majority);
+    // Grace period: last seen in tick 1 000, godfather since tick 4 500 (start of office).
+    expect(pateInactive(p, 1_000, t, 4_500)).toBe(e.grace_5000);
+    let first = t;
+    while (!pateInactive(p, 1_000, first, 4_500)) first++;
+    expect(first).toBe(e.grace_first_inactive);
   });
 });
 
