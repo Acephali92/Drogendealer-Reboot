@@ -101,6 +101,14 @@ SELECT pg_temp.ok(aggregate_player_signals('2027-10-31') = 1, 'DST day (fall bac
 SELECT pg_temp.ok((SELECT "dayHours" = 25 AND "activeHoursMask" = (1 << 25) - 1 AND "longestActiveRun" = 25 AND "actions" = 150
                    FROM "PlayerSignalDaily" WHERE "playerId"='p_d' AND "day"='2027-10-31'),
                   'fall-back day: 25 Berlin hours, all active, no apparent extra or missing hour');
+SELECT pg_temp.ok((SELECT "clockHoursMask" = 16777215 FROM "PlayerSignalDaily" WHERE "playerId"='p_d' AND "day"='2027-10-31')
+                  AND (SELECT "clockHoursMask" = 16777215 - (1 << 2) AND bit_count("clockHoursMask"::bit(32)) = 23
+                       FROM "PlayerSignalDaily" WHERE "playerId"='p_d' AND "day"='2027-03-28'),
+                  'clock hours: 24 on the 25-h day (hour 2 twice, one bit), 23 on the 23-h day (no hour 2)');
+SELECT pg_temp.ok(player_clock_hour_coverage('p_d', '2027-03-28', '2027-10-31') = 24
+                  AND player_clock_hour_coverage('p_d', '2027-03-28', '2027-03-28') = 23
+                  AND player_clock_hour_coverage('p_d', '2027-01-01', '2027-01-07') = 0,
+                  'clock-hour coverage over several days (OR of the masks)');
 SELECT pg_temp.ok((SELECT "dayHours" = 24 AND "actions" = 145 AND "activeHoursMask" = 16777215 AND "longestActiveRun" = 24
                           AND "longestIdleRunHours" = 0 AND NOT "idleCarryKnown" FROM "PlayerSignalDaily" WHERE "playerId"='p_b'),
                   'bot: 145 moves, active in all 24 hours, longest run 24, no idle hour');
@@ -109,6 +117,9 @@ SELECT pg_temp.ok((SELECT "sinceTickHist"[1] >= 1 FROM "PlayerSignalDaily" WHERE
                   'histogram: bot has a move < 250 ms after the tick, the human none');
 SELECT pg_temp.ok((SELECT "actions" = 6 AND "longestActiveRun" = 2 AND "activeHoursMask" = (1 << 19) + (1 << 20) FROM "PlayerSignalDaily" WHERE "playerId"='p_h' AND "day"='2026-12-24'),
                   'human: 6 moves in the Berlin hours 19 and 20');
+SELECT pg_temp.ok((SELECT "clockHoursMask" = (1 << 19) + (1 << 20) FROM "PlayerSignalDaily" WHERE "playerId"='p_h' AND "day"='2026-12-24')
+                  AND player_clock_hour_coverage('p_h', '2026-12-23', '2026-12-24') = 3,
+                  'human: clock hours 19 and 20, with the evening before (22) 3 over two days');
 SELECT pg_temp.ok((SELECT "trailingIdleHours" = 1 FROM "PlayerSignalDaily" WHERE "playerId"='p_h' AND "day"='2026-12-23')
                   AND (SELECT "longestIdleRunHours" = 20 AND "idleCarryKnown" AND "trailingIdleHours" = 3
                        FROM "PlayerSignalDaily" WHERE "playerId"='p_h' AND "day"='2026-12-24'),
@@ -129,6 +140,9 @@ SELECT pg_temp.ok((SELECT "doormanIssued" = 1 AND "doormanSolved" = 1 AND "doorm
 SELECT pg_temp.ok((SELECT "actions" = 139 AND "activeHours" = 23 AND "longestIdleMinutes" = 10
                    FROM player_signal_window('2026-12-24 00:00', '2026-12-24 22:55') WHERE "playerId"='p_b'),
                   'window: bot 139 moves in 23 hours, no gap over 10 min');
+SELECT pg_temp.ok((SELECT "clockHours" = 23 FROM player_signal_window('2026-12-24 00:00', '2026-12-24 22:55') WHERE "playerId"='p_b')
+                  AND (SELECT "clockHours" = 2 FROM player_signal_window('2026-12-24 00:00', '2026-12-24 22:55') WHERE "playerId"='p_h'),
+                  'window: clock hours straight from the raw signals (bot 23, human 2)');
 SELECT pg_temp.ok((SELECT "actions" = 6 AND "activeHours" = 2 AND "longestIdleMinutes" = 1082 AND "sinceTickHist"[1] = 0
                    FROM player_signal_window('2026-12-24 00:00', '2026-12-24 22:55') WHERE "playerId"='p_h'),
                   'window: human 6 moves in 2 hours, 18 h without a move before the evening');
