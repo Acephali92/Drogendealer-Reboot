@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient, type User } from '@prisma/client';
 import { conflict, unauthorized } from '../../lib/errors.js';
 import { getDummyHash, hashPassword, verifyPassword } from '../../lib/password.js';
 import { generateRefreshToken, hashRefreshToken } from '../../lib/tokens.js';
+import { ipFingerprint, userAgentFingerprint } from '../../lib/fingerprint.js';
 import type { GameParameters } from '../../domain/index.js';
 import type { AccessTokenPayload } from '../../plugins/auth.js';
 import { createPlayerForUser } from '../player/player.service.js';
@@ -20,6 +21,8 @@ export interface AuthServiceDeps {
   signAccessToken: (payload: AccessTokenPayload) => string;
   refreshTokenTtlDays: number;
   gameParams: GameParameters;
+  /** HMAC key of the IP/User-Agent fingerprints (T-605). */
+  fingerprintSecret: string;
 }
 
 export interface PublicUser {
@@ -47,6 +50,7 @@ export function createAuthService({
   signAccessToken,
   refreshTokenTtlDays,
   gameParams,
+  fingerprintSecret,
 }: AuthServiceDeps) {
   const refreshExpiry = () => new Date(Date.now() + refreshTokenTtlDays * 24 * 60 * 60 * 1000);
 
@@ -60,13 +64,17 @@ export function createAuthService({
       throw new Error(`User ${user.id} has no player`);
     }
     const refreshToken = generateRefreshToken();
+    const userAgent = meta.userAgent?.slice(0, 512);
     const record = await db.refreshToken.create({
       data: {
         userId: user.id,
         tokenHash: hashRefreshToken(refreshToken),
         expiresAt: refreshExpiry(),
-        userAgent: meta.userAgent?.slice(0, 512),
+        // Plain text 7 days, the fingerprints 30 days (T-605, purge_network_data).
+        userAgent,
         ip: meta.ip,
+        userAgentHash: userAgent === undefined ? null : userAgentFingerprint(fingerprintSecret, userAgent),
+        ipHash: meta.ip === undefined ? null : ipFingerprint(fingerprintSecret, meta.ip),
       },
       select: { id: true },
     });

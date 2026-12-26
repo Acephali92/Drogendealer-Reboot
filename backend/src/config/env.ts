@@ -30,6 +30,12 @@ const envSchema = z.object({
   WORLD_EPOCH: z.iso.datetime({ offset: true }).optional(),
   /** Secret server seed of all random decisions (F-GLB-01). Required in production, never in the repo. */
   GAME_SEED: z.string().min(32, 'GAME_SEED must be at least 32 characters long').optional(),
+  /**
+   * Secret key of the HMAC fingerprints of IP and User-Agent (T-605, ADR-015): kept 30 days to spot
+   * multiple accounts. Required in production, never in the repo or the database. Never change it: older
+   * hashes would no longer match and the detection of multiple accounts would break off.
+   */
+  FINGERPRINT_SECRET: z.string().min(32, 'FINGERPRINT_SECRET must be at least 32 characters long').optional(),
   /** Runs the tick job inside this process (TD-023); tests switch it off and call processTick directly. */
   TICK_SCHEDULER: z.enum(['on', 'off']).default('on'),
   /**
@@ -49,6 +55,7 @@ const envSchema = z.object({
 /** Fixed development values; production refuses to start without real ones (TD-023). */
 export const DEV_WORLD_EPOCH = '2026-01-01T00:00:00.000Z';
 export const DEV_GAME_SEED = 'dev-seed-not-secret-do-not-use-in-production';
+export const DEV_FINGERPRINT_SECRET = 'dev-fingerprint-secret-not-secret-do-not-use';
 
 /** Placeholder of backend/.env.example; a copied .env must never reach production (T-111). */
 export const JWT_SECRET_PLACEHOLDER = 'change-me-to-a-long-random-secret-at-least-32-chars';
@@ -68,11 +75,12 @@ export function isWeakJwtSecret(secret: string): boolean {
   );
 }
 
-export type Env = Omit<z.infer<typeof envSchema>, 'WORLD_EPOCH' | 'GAME_SEED'> & {
+export type Env = Omit<z.infer<typeof envSchema>, 'WORLD_EPOCH' | 'GAME_SEED' | 'FINGERPRINT_SECRET'> & {
   WORLD_EPOCH: string;
   GAME_SEED: string;
+  FINGERPRINT_SECRET: string;
   /** Names of world settings that fell back to development defaults (logged as warnings). */
-  devDefaults: readonly ('WORLD_EPOCH' | 'GAME_SEED')[];
+  devDefaults: readonly ('WORLD_EPOCH' | 'GAME_SEED' | 'FINGERPRINT_SECRET')[];
   /** Rate limit rules per action class (resolved from RATE_LIMIT_<CLASS>_* and the defaults). */
   rateLimits: RateLimitConfig;
 };
@@ -83,7 +91,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     const details = parsed.error.issues.map((i) => `  ${i.path.join('.')}: ${i.message}`).join('\n');
     throw new Error(`Invalid environment configuration:\n${details}`);
   }
-  const { WORLD_EPOCH, GAME_SEED, ...rest } = parsed.data;
+  const { WORLD_EPOCH, GAME_SEED, FINGERPRINT_SECRET, ...rest } = parsed.data;
   const rate = resolveRateLimits(source, {
     authPerMinute: rest.AUTH_RATE_LIMIT_MAX,
     accountPerMinute: rest.ACCOUNT_RATE_LIMIT_MAX,
@@ -95,6 +103,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     const problems = [
       WORLD_EPOCH ? null : 'WORLD_EPOCH: required in production',
       GAME_SEED ? null : 'GAME_SEED: required in production',
+      FINGERPRINT_SECRET ? null : 'FINGERPRINT_SECRET: required in production',
       rest.DEV_TOOLS === 'on' ? 'DEV_TOOLS: must be off in production' : null,
       rest.RATE_LIMIT === 'off' ? 'RATE_LIMIT: must be on in production' : null,
       isWeakJwtSecret(rest.JWT_SECRET) ? 'JWT_SECRET: placeholder or weak secret in production' : null,
@@ -103,13 +112,15 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
       throw new Error(`Invalid environment configuration:\n${problems.map((m) => `  ${m}`).join('\n')}`);
     }
   }
-  const devDefaults: ('WORLD_EPOCH' | 'GAME_SEED')[] = [];
+  const devDefaults: ('WORLD_EPOCH' | 'GAME_SEED' | 'FINGERPRINT_SECRET')[] = [];
   if (!WORLD_EPOCH) devDefaults.push('WORLD_EPOCH');
   if (!GAME_SEED) devDefaults.push('GAME_SEED');
+  if (!FINGERPRINT_SECRET) devDefaults.push('FINGERPRINT_SECRET');
   return {
     ...rest,
     WORLD_EPOCH: WORLD_EPOCH ?? DEV_WORLD_EPOCH,
     GAME_SEED: GAME_SEED ?? DEV_GAME_SEED,
+    FINGERPRINT_SECRET: FINGERPRINT_SECRET ?? DEV_FINGERPRINT_SECRET,
     devDefaults,
     rateLimits: rate.config,
   };

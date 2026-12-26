@@ -87,7 +87,7 @@ describe('GET /api/v1/players/me/export', () => {
     expect(res.headers['cache-control']).toBe('no-store');
 
     const body = res.json();
-    expect(body.formatVersion).toBe(6);
+    expect(body.formatVersion).toBe(7);
     expect(body.player).toMatchObject({
       professions: [],
       launderingEntries: [],

@@ -53,13 +53,20 @@ model RefreshToken {
   expiresAt    DateTime
   revokedAt    DateTime?
   replacedById String?
+  /// Plain text at most 7 days, then cleared by purge_network_data() (T-605, ADR-015).
   userAgent    String?
+  /// Plain text at most 7 days, then cleared by purge_network_data() (T-605, ADR-015).
   ip           String?
+  /// HMAC-SHA256(FINGERPRINT_SECRET, "ip:" + IP, IPv6 per /64) as hex; at most 30 days (T-605).
+  ipHash        String?
+  /// HMAC-SHA256(FINGERPRINT_SECRET, "ua:" + User-Agent) as hex; at most 30 days (T-605).
+  userAgentHash String?
   createdAt    DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([createdAt])
 }
 
 // ─────────────────────────── Spieler & Fortschritt ───────────────────────────
