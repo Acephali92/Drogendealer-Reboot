@@ -14,7 +14,7 @@ Basis-URL: `/api/v1`. Alle Antworten sind JSON.
   - Derselbe Schlüssel mit anderem Inhalt ergibt `409 IDEMPOTENCY_KEY_REUSED`, ein ungültiger Schlüssel `400 INVALID_IDEMPOTENCY_KEY`.
   - Ohne Header läuft der Befehl normal. Empfehlung ans Frontend: immer senden, damit ein Doppelklick oder ein Netzwerk-Retry nichts doppelt bucht.
 - **Pagination:** `?limit=20&offset=0` (`limit` 1–100). Antworten enthalten `total`, `limit` und `offset`. Listen gibt es nur seitenweise (ADR-026).
-- **Ratenbegrenzung (T-804, TD-035):** gleitendes Zeitfenster je Aktionsart, je Konto und je IP (IPv6 je /64). Aktionsarten: `auth` (Anmeldung, nur je IP), `account` (Export, Löschung), `trade` (Kurs-Vorschau, Order), `travel` (Vorschau, Abfahrt, Kontrolle), `finance` (Wäsche, Kredithai), `lists` (Ranglisten, Online, Clans, Ticker, Benachrichtigungen, Kontobuch), `read` (alle übrigen Abfragen). `/health` ist ausgenommen.
+- **Ratenbegrenzung (T-804, TD-035):** gleitendes Zeitfenster je Aktionsart, je Konto und je IP (IPv6 je /64). Aktionsarten: `auth` (Anmeldung, nur je IP), `account` (Export, Löschung), `trade` (Kurs-Vorschau, Order), `travel` (Vorschau, Abfahrt, Kontrolle), `finance` (Wäsche, Kredithai), `clan` (Stimme, Misstrauensvotum, Rücktritt), `lists` (Ranglisten, Online, Clans, Ticker, Benachrichtigungen, Kontobuch), `read` (alle übrigen Abfragen). `/health` ist ausgenommen.
   - Auch reine Abfragen zählen (Schutz vor Scraping). Ohne gültiges Token zählt nur die IP, schon vor der Prüfung des Tokens.
   - Bei Überschreitung: `429` mit Header `Retry-After: <Sekunden>` (ganzzahlig, mindestens 1) und `{ "error": { "code": "RATE_LIMITED", "message": "…", "details": { "action": "<Aktionsart>", "scope": "account" | "ip", "retryAfterSeconds": <Sekunden> } } }`.
   - Es gibt bewusst keine `RateLimit-*`-Header mit dem Restbudget. Die Grenzen sind Betriebs-Konfiguration und nicht öffentlich.
@@ -109,7 +109,7 @@ Body `{ "citySlug": "berlin" }`, Header `Idempotency-Key` empfohlen. Antwort `20
 ### GET `/players/me/export`
 
 Liefert alle zum Konto gespeicherten Daten als JSON-Download (`Content-Disposition: attachment`, `Cache-Control: no-store`):
-`{ exportedAt, formatVersion: 7, account: { id, email, username, role, createdAt, updatedAt, lastLoginAt, ageConfirmedAt }, sessions: [{ createdAt, expiresAt, revokedAt, ip, userAgent, ipHash, userAgentHash }], player: { …alle Spielerfelder, currentCity, heat, inventoryLots, inventoryMovements, tradeTransactions, moneyTransactions, vehicles, travels, equipment, attacks, defenses, clanMembership, clanInvites, sentClanInvites, clanTreasuryTxs, sentMessages, receivedMessages, notifications } }`.
+`{ exportedAt, formatVersion: 8, account: { id, email, username, role, createdAt, updatedAt, lastLoginAt, ageConfirmedAt }, sessions: [{ createdAt, expiresAt, revokedAt, ip, userAgent, ipHash, userAgentHash }], player: { …alle Spielerfelder, currentCity, heat, inventoryLots, inventoryMovements, tradeTransactions, moneyTransactions, vehicles, travels, equipment, attacks, defenses, clanMembership, clanInvites, sentClanInvites, clanTreasuryTxs, clanMembershipEvents, clanVotesCast, sentMessages, receivedMessages, notifications } }`.
 
 `formatVersion` 3 (Datenmodell-Nachtrag „Journalkontext“, additiv): Jede Zeile in `moneyTransactions`, `inventoryMovements`, `tradeTransactions` und `clanTreasuryTxs` enthält zusätzlich `seq` (String), `tick`, `correlationId`, `actorType` und `actorPlayerId`. Die Listen sind nach `seq` sortiert.
 
@@ -135,7 +135,7 @@ Was dabei passiert (ADR-017, Details in `docs/database/DATA_MODEL.md` §5):
 - **Pseudonymisiert:** Der Spieler bleibt als „Gelöschter Spieler #…“ (Status `DELETED`) in Kontobuch, Handel, Reisen und Kämpfen erhalten. Er erscheint nicht mehr in Ranglisten und in der Online-Liste.
 - **Vermögen verfällt:** Bargeld, Bankkonto und Waren werden per Journalbuchung `ACCOUNT_DELETION` auf 0 gesetzt. Die Waren gehen nicht zurück in die Märkte.
 - **Gesendete Nachrichten:** bleiben beim Empfänger, der Text wird durch „[gelöscht]“ ersetzt.
-- **Clans:** Austritt. Ein Clan ohne verbleibende Mitglieder wird aufgelöst, seine Kasse verfällt, und er erscheint nicht mehr in Listen und Ranglisten.
+- **Clans:** Austritt. Ein Clan ohne verbleibende Mitglieder wird aufgelöst, seine Kasse verfällt, und er erscheint nicht mehr in Listen und Ranglisten. War der Spieler Pate, wählt der Clan einen neuen (F-CLN-08); bleibt nur ein Mitglied, wird es sofort Pate. Abgegebene Stimmen verfallen.
 - **Laufende Access-Tokens** finden keinen Spieler mehr: `/players/me` liefert `404 PLAYER_NOT_FOUND`.
 - **Name und E-Mail** sind danach wieder frei.
 
@@ -205,11 +205,37 @@ Was dabei passiert (ADR-017, Details in `docs/database/DATA_MODEL.md` §5):
 ## Clans & Soziales
 
 - **GET `/clans?limit&offset`**: Antwort `{ clans: [{ id, name, tag, description, createdAt, memberCount }], total, limit, offset }`. Aufgelöste Clans sind nicht enthalten.
-- **GET `/clans/:id`**: Antwort `{ clan: { id, name, tag, description, treasury, createdAt, memberCount, members: [{ playerId, name, level, reputation, role, joinedAt }] } }`.
+- **GET `/clans/:id`**: Antwort `{ clan: { id, name, tag, description, treasury, ballot, createdAt, memberCount, members: [{ playerId, name, level, reputation, role, joinedAt }] } }`.
+  - `ballot` = `{ id, kind: "ELECTION" | "NO_CONFIDENCE", closesAt }` während einer Abstimmung, sonst `null` (T-309). Details unter `/clans/:id/ballot`.
   - Die Mitglieder sind nach Rang sortiert.
   - `treasury` = `{ cash, bank }` (Clan-Kasse, ADR-018) sehen nur Mitglieder; für alle anderen ist das Feld `null`.
   - Aufgelöste Clans liefern `404 CLAN_NOT_FOUND`.
 - **GET `/clan-invites`**: Antwort `{ invites: [{ id, createdAt, clan: { id, name, tag }, invitedBy: { id, name } | null }] }`. Enthält nur die eigenen offenen Einladungen.
+
+### Wahl des Paten und Misstrauensvotum (T-309, F-CLN-08/09)
+
+Nur für Mitglieder; andere bekommen `403 NOT_IN_CLAN`, aufgelöste Clans `404 CLAN_NOT_FOUND`. Die schreibenden Aufrufe laufen über die Idempotenz (`Idempotency-Key`) und die Ratenklasse `clan`.
+
+- **Ablauf:**
+  - Eine **Wahl** (`ELECTION`) beginnt, wenn der Pate sein Konto löscht, zurücktritt, ein Misstrauensvotum verliert oder inaktiv ist. Sie dauert `clans.election_duration_ticks` (72 Ticks = 12 h).
+  - Wählbar sind Mitglieder ab `election_candidate_min_rank` (CAPO) mit mindestens `election_candidate_min_tenure_ticks` Mitgliedschaft; sonst alle ab SOLDIER, sonst alle. Stimmberechtigt ist, wer beim Beginn mindestens `election_voter_min_rank` (SOLDIER) hat. Beides wird beim Beginn festgeschrieben.
+  - Es gewinnt die einfache Mehrheit; bei Gleichstand oder ohne Stimmen der höhere Rang, dann die längere Mitgliedschaft, dann die kleinere ID.
+  - **Inaktiv** ist der Pate, wenn seine letzte angemeldete Anfrage (auch reines Ansehen) vor dem Beginn von Tick (t − `inactive_pate_ticks`) liegt. Er bleibt bis zum Ergebnis Pate, ist wählbar und gewinnt einen Gleichstand; verliert er, wird er Capo. Je Abwesenheit gibt es höchstens eine Wahl.
+  - Während einer Wahl sind Auszahlung, Ausbau, Viertel, Krieg, Rangänderung und Ausschluss gesperrt (`409 CLAN_LOCKED_BY_ELECTION`, sobald es diese Aktionen gibt). Einzahlen und der eigene Austritt bleiben möglich.
+  - Ein **Misstrauensvotum** (`NO_CONFIDENCE`) dauert `no_confidence_duration_ticks`. Es ist angenommen mit Ja ≥ ⌈`num`/`den` · n⌉, n = Stimmberechtigte ohne den Paten bei Ende. Dann wird der Pate Capo, und sofort beginnt eine Wahl, in der er nicht wählbar ist.
+  - Zwischenstände gibt es nicht; die Stimmenzahlen erscheinen erst nach dem Ende.
+- **GET `/clans/:id/ballot`**: Antwort `{ ballot, last }`.
+  - `ballot` (offen) = `{ id, kind, trigger, opensTick, closesTick, closesAt, candidates: [{ player: { id, name }, rank, tenureTicks }], eligible, myVote }` oder `null`.
+    - `trigger`: `GODFATHER_DELETED | GODFATHER_RESIGNED | GODFATHER_INACTIVE | NO_CONFIDENCE_PASSED | MOTION` (MOTION = beantragtes Misstrauensvotum; `GODFATHER_LEFT` folgt mit dem Austritt).
+    - `candidates` ist beim Misstrauensvotum leer. `eligible`: ob ich abstimmen darf. `myVote`: `{ candidateId }` bzw. `{ approve }` oder `null`.
+  - `last` (letzte beendete) = bei `ELECTION` `{ id, kind, closedTick, resolution, winner: { id, name }, results: [{ player, votes, droppedOut }] }`, bei `NO_CONFIDENCE` `{ id, kind, closedTick, resolution, eligible, yes, needed, passed }`, oder `null`.
+    - `resolution`: `votes` (Mehrheit), `tiebreak` (Gleichstand oder keine Stimmen), `single_member`, `fallback` (alle Kandidaten gegangen).
+- **POST `/clans/:id/ballot/vote`**: Body `{ candidateId }` bei einer Wahl oder `{ approve: true | false }` beim Misstrauensvotum. Antwort `{ ballotId, vote }`. Die Stimme kann bis zum Ende geändert werden; es zählt die letzte.
+  - `404 BALLOT_NOT_FOUND`: keine offene Abstimmung dieser Art. `403 NOT_ELIGIBLE`: nicht stimmberechtigt. `400 INVALID_CANDIDATE`: kein (verbliebener) Kandidat.
+- **POST `/clans/:id/no-confidence`**: ohne Body, ab Rang `no_confidence_min_rank` (CAPO). Antwort `{ ballotId, closesTick }`.
+  - `403 FORBIDDEN` (Rang), `409 CLAN_ELECTION_RUNNING`, `409 BALLOT_ALREADY_OPEN`, `409 NO_CONFIDENCE_COOLDOWN` mit `details.availableAtTick` (Sperrfrist `no_confidence_cooldown_ticks` ab Beginn des letzten Votums), `409 NO_ELIGIBLE_VOTERS`.
+- **POST `/clans/:id/resign`**: ohne Body, nur der Pate. Er wird Capo, die Wahl beginnt. Antwort `{ status: "opened", ballotId }`. `403 FORBIDDEN`, `409 LAST_MEMBER` (einziges Mitglied).
+- **Benachrichtigungen** `CLAN_BALLOT` an alle Mitglieder mit `data.link = "/clan"` und `data: { clanId, ballotId, kind, event: "started" | "ended", closesTick | winnerId | passed }`.
 - **GET `/rankings?type=wealth|reputation|level|clans&limit&offset`**: Antwort `{ type, total, limit, offset, entries, me, updatedAt }` (T-304).
   - Bei Spieler-Rankings sieht ein Eintrag so aus: `{ rank, player: { id, name, level, clanTag }, value }`.
   - Beim Typ `clans` sieht ein Eintrag so aus: `{ rank, clan: { id, name, tag, memberCount }, value }`.
