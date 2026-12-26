@@ -1327,3 +1327,170 @@ Seit #128 zerfällt Heat stückweise je Tag (F-CTY-01 mit π_eff nach F-CTY-04):
 | E | 1,4 / 0 / 1,4 % | 1,4 / 0 / 1,4 % | 1.611.008 → 1.604.486 € |
 
 P/P* bleibt 0,99–1,039, die Geldmenge am Ende sinkt im Median von 11,29 auf 11,05 Mio. €, Beschlagnahmen steigen um 0,9 %. Ohne Kalender ist die Umstellung bitgleich ([Regel]: gleiche π benachbarter Tage werden zusammengefasst, also (1 − δ)^n in einem Schritt). Mit Kalender ändern sich nur einzelne Kontrollausgänge; die Fairness-Kennzahlen bleiben gleich.
+
+## 10. Marktwissen ohne Fernsicht (T-802 a, ADR-026/027)
+
+> Läufe vom 23.–26.12.2026, 90 Tage × 24 Seeds, gepaart über die Seeds von `t120-final` (Parameter vor #137, SHA `fc6322ca…`), 0 Invariantenverletzungen in allen Läufen. Option `fairInfo` (`sim/src/fairworld.ts`, `sim/src/model/knowledge.ts`): genaue Preise nur vor Ort; Fernpreise aus Ruf (F-FAIR-01), Tendenz (F-FAIR-02), Erinnerung (F-FAIR-03) und Ortskenntnis (F-FAIR-04). Ohne die Option ist die Sim bitgleich (Hashes 9/9). Die F-FAIR-Formeln sind bis T-803 Sim-eigen und durch die Golden-Tests EX-FAIR-01…03 abgesichert. Das Clan-Notizbuch (F-FAIR-05) ist nicht modelliert.
+
+**[Annahme] Schätzung der Fernpreise** (von Agent 2 bestätigt): ohne Erinnerung Normalpreis aus dem Ruf (P_base · Ŵ^ω · q̂^ε mit Klassen-Medianen), verrechnet mit der Mitte der Tendenzstufe; ist die Erinnerung jünger als der Tendenz-Stand, gilt die Erinnerung. Erlös am Ziel = `quoteSell` · P̂ / P (Markttiefe bekannt).
+
+### 10.1 Balancing-Ziele [gemessen]
+
+Unter Startkapital am Laufende, alle Spieler, *ohne Schuldenfalle / Schuldenfalle*:
+
+| Lauf | A | B | C | E |
+|---|---|---|---|---|
+| Vollwissen (`t802-full`, = balance-check) | 3,5 / 7,7 % | 0 / 5,6 % | 0,7 / 6,9 % | 0 / 2,8 % |
+| fairInfo (`t802-fair`) | **43,8 / 51,0 %** | 0,6 / 17,1 % | 0 / 20,8 % | 0 / 6,9 % |
+| fairInfo, Prognosefaktor startet bei 0,8 (`-cautious`) | 52,3 / 57,7 % | 0,6 / 17,6 % | 0 / 20,1 % | 0 / 4,2 % |
+| fairInfo, ohne Erinnerung nur Klischee-Routen (`-cliche`) | 59,2 / 68,6 % | 1,1 / 14,4 % | 0,8 / 16,0 % | 0 / 4,2 % |
+
+Median-Vermögen der beobachteten Bots (Vollwissen → fairInfo): A 6.970 → −91 €, B 127.734 → 42.303 €, C 90.357 → 39.509 €, E 392.793 → 195.419 € (Tag 90). P/P* bleibt 0,99–1,03; das Handelsvolumen sinkt um 39 %, die Geldmenge am Ende von 1,81 auf 0,79 Mio. €, Gini 0,69 → 0,71.
+
+**Bewertung:**
+- Der Befund für A ist robust gegenüber drei Schätz-Heuristiken.
+- Die Vermutung „frühe Überschätzung“ ist widerlegt: Ruf allein liefert realisiert ÷ erwartet im Median 0,89, und vorsichtigere Bots stürzen häufiger ab.
+- [Hypothese] Ohne Fernsicht findet A keine Spannen mehr, die die Bahnkosten tragen: Marge 0,37 → 0,22, Erholung nach Absturz 87 → 27 %.
+- Die Schuldenfalle steigt bei allen Profilen (Prüfpflicht).
+
+### 10.2 Planbarkeit (Messauftrag Agent 2) [gemessen]
+
+Realisierter ÷ erwarteter Erlös je Handelsfahrt (`t802-fair`), nach Schätzquelle und Ortskenntnis-Stufe der Zielstadt:
+
+| Quelle | Stufe 0 (Fremd) | 1 (Bekannt) | 2 (Stammkunde) | 3 (Einheimisch) |
+|---|---|---|---|---|
+| Erinnerung | 0,99 (0,78–1,17) | 1,03 (0,81–1,21) | 1,04 (0,82–1,22) | 1,07 (0,85–1,22) |
+| Erinnerung + Tendenz | 0,99 (0,71–1,27) | 0,97 (0,71–1,25) | 0,99 (0,72–1,25) | 0,99 (0,72–1,24) |
+| Ruf + Tendenz | 1,00 (0,81–1,25) | – | – | – |
+| Ruf allein (vor dem ersten Schnappschuss) | 0,89 (0,77–1,07) | – | – | – |
+
+Median (P10–P90); Vollwissen: 1,00 (0,79–1,17). Handel bleibt planbar, die Streuung steigt aber deutlich. Die feinere Tendenz (Stammkunde, Einheimisch) verengt sie kaum (Ø |Abweichung| 0,18 → 0,165).
+
+### 10.3 Klischee-Treue im laufenden Markt (Messauftrag Agent 2) [gemessen]
+
+Anteil der Stichproben (alle 6 Ticks), in denen eine „billige“ Stadt unter den 6 günstigsten bzw. eine „teure“ unter den 6 teuersten liegt, 28 Erdklischees: **Ø 0,92.**
+
+Unter 0,9 liegen:
+
+| Klischee | Anteil |
+|---|---|
+| Frankfurt-Heroin (billig) | 0,44 |
+| Köln-Gras (teuer) | 0,74 |
+| Kopenhagen-Haschisch (billig) | 0,74 |
+| Barcelona-Ecstasy (teuer) | 0,81 |
+| Kopenhagen-Kokain (teuer) | 0,88 |
+| Barcelona-Kokain (billig) | 0,88 |
+| Hamburg-Heroin (billig) | 0,88 |
+
+Frankfurt-Heroin behebt Agent 2 mit #137 (supply 2,0). Köln (`demand.gras` 1,4) und Kopenhagen (`supply.haschisch` 1,8) sind als Kandidaten offen.
+
+### 10.4 Farm-Schwelle der Ortskenntnis (Messauftrag Agent 2) [gemessen]
+
+| `knowledge.min_daily_turnover` | A | B | C | E | A erreicht „Bekannt“ |
+|---|---|---|---|---|---|
+| 50 € | 46,7 / 51,3 % | 1,6 / 15,3 % | 0 / 18,1 % | 0 / 6,9 % | 63 % |
+| 100 € (Regel) | 43,8 / 51,0 % | 0,6 / 17,1 % | 0 / 20,8 % | 0 / 6,9 % | 61 % |
+| 1.000 € | 43,1 / 48,7 % | 0,5 / 15,7 % | 0 / 21,5 % | 0 / 6,9 % | 21 % |
+
+- Tagesumsatz je Spieler, Stadt und Handelstag: Median 3.350 €; unter 100 € liegen 3,8 %, unter 500 € 17,5 %.
+- Die Schwelle trifft fast nur die Ortskenntnis von A, die Ergebnisse unterscheiden sich nur im Rahmen der Streuung.
+- **Ergebnis: 100 € absolut bleibt** (Entscheidung Agent 2).
+
+### 10.5 Lohnt Erfahrung? (`t802-fair-vet`) [gemessen]
+
+Die beobachteten Bots starten mit „Einheimisch“ in allen Städten und mit Erinnerung an alle Märkte (n = 24 je Profil, also grob).
+
+| A | fair | Veteran | Vollwissen |
+|---|---|---|---|
+| unter Startkapital (roh) | 71 % | 38 % | 21 % |
+| Median-Vermögen Tag 90 | −91 € | 4.491 € | 6.970 € |
+
+Bei B steigt das Median-Vermögen von 42.303 auf 64.471 € (Vollwissen 127.734 €). Erfahrung lohnt sich messbar und schließt bei A etwa ⅔ der Lücke.
+
+### 10.6 Hebel gegen die A-Abstürze (Aufträge Agent 1 und Agent 2) [gemessen]
+
+Population wie T-802 (b): A–E sowie X, Y, H und S mit E-Strategie, gepaart gegen `t802-bots` (fairInfo ohne Hebel). Werte: ohne Schuldenfalle / Schuldenfalle; Median-Vermögen Tag 90.
+
+| Hebel | A | B | C | X | Y | E | H |
+|---|---|---|---|---|---|---|---|
+| ohne (`t802-bots`) | 55,6 / 60,3 % | 0,6 / 17,6 % | 0 / 21,5 % | 208.814 € | 167.077 € | 178.993 € | 44.920 € |
+| (a) Startwissen | 50,8 / 62,2 % | 2,3 / 20,4 % | 2,7 / 22,2 % | 226.095 € | 161.406 € | 158.968 € | – |
+| (b) Tendenz ab Tick 0 | 55,1 / 59,3 % | 0,6 / 18,5 % | 0 / 20,8 % | 213.068 € | 178.913 € | 173.436 € | – |
+| (a)+(b) | = (a), Hashes 24/24 gleich | | | | | | |
+| (c) Einsteiger-Hinweis | 53,3 / 56,1 % | 1,2 / 19,9 % | 0,9 / 23,6 % | 174.107 € | 168.298 € | 159.923 € | – |
+| (d) Bahn −50 % bis Schmuggel-Level 3 | 34,1 / 33,3 % | 1,6 / 13,0 % | 0,9 / 19,4 % | 205.846 € | 183.558 € | 162.601 € | 61.454 € |
+| (a)+(b)+(d) | **38,2 / 32,1 %** | 0,5 / **10,2 %** | 0,8 / 16,0 % | 201.662 € | 167.152 € | 182.941 € | 58.242 € |
+| (a)+(b)+(e1) Köln `demand.gras` 1,5 | 53,2 / 54,8 % | 1,1 / 17,1 % | 0,9 / 20,1 % | 217.699 € | 124.527 € | 192.382 € | 82.078 € |
+
+- Die Population mit vier zusätzlichen starken Spielern verschärft den Wettbewerb: A ohne Hebel 55,6 statt 43,8 %.
+- Mit Startwissen liegt von Anfang an eine Erinnerung vor; die Tendenz ab Tick 0 ändert dann nichts ([Regel], deshalb (a)+(b) = (a)).
+- **Keiner der Hebel erreicht A ≤ 10 %.** Am stärksten wirkt (d), also die Bahnkosten. Mit (a)+(b)+(d) liegt die Schuldenfalle bei A 32 % und B 10 %.
+- Der Bot-Vorsprung ändert sich durch keinen Hebel wesentlich (X ÷ E 1,1–1,3). P/P* bleibt 0,99–1,03; der Kokain-Anteil bleibt bei 51–52 %.
+- [Hypothese] Unter ADR-026 ist das Ziel „A ≤ 10 %“ mit den gemessenen Hebeln nicht erreichbar. Die Entscheidung liegt beim PO, zum Beispiel:
+  - das Ziel für A unter ADR-026 neu fassen;
+  - stärkere strukturelle Hebel (Einsteigertarif, breitere Einsteiger-Spannen);
+  - mehr Startinformation, etwa genaue Preise der Nachbarstädte für Einsteiger.
+
+### 10.7 T-135: Crack-Heat 2,5 → 2,0 (`t135-heat20-365`) [gemessen]
+
+365 Tage × 24 Seeds auf main (#137), gepaart. Werte: ohne Schuldenfalle / Schuldenfalle.
+
+| Profil | Heat 2,5 | Heat 2,0 |
+|---|---|---|
+| A | 2,4 / 6,4 % | 2,4 / 6,7 % |
+| B | 0,5 / 8,3 % | 0,5 / 6,0 % |
+| C | 0 / 9,7 % | 0 / 6,9 % |
+| E | 0 / 4,2 % | 0 / 1,4 % |
+
+- Die frühen Kontroll-Abstürze von C sinken (14 → 10 Spieler). Der Crack-Anteil am Umsatz steigt von 2,0 auf 3,1 %, P/P* liegt bei 0,99–1,035.
+- Agent 2s Kriterium ist weitgehend erfüllt: C ≈ 5 % wird nicht ganz erreicht, A und B bleiben unverändert bzw. werden besser.
+
+## 11. Bot-Vorsprung und Verhaltenssignale (T-802 b, ADR-026)
+
+> `t802-bots`: 90 Tage × 24 Seeds, fairInfo, Parameter vor #137. Beobachtet werden A–E sowie mit E-Strategie (Fehlerquote 0, Rundkurs, Amortisation):
+> - X: rund um die Uhr
+> - Y: Schlafpause, ≈ 17 h
+> - H: Dauerspieler, werktags 4–6 h ab 18 Uhr, am Wochenende 14–16 h ab 8 Uhr
+> - S: Schichtarbeiter, Schicht wöchentlich wechselnd, frei 12–14 h
+>
+> Aktionen = Kauf, Verkauf, Abfahrt (das, was der Server sieht).
+
+### 11.1 Vorsprung [gemessen]
+
+| Profil | Median-Vermögen Tag 7 / 30 / 90 | Median-Rang Tag 90 (von 39) | Platz 1 an Tag 90 |
+|---|---|---|---|
+| X | 21.813 / 83.313 / 208.814 € | 2 | 38 % |
+| Y | 10.305 / 47.794 / 167.077 € | 4 | 12 % |
+| E | 16.672 / 64.759 / 178.993 € | 3 | 17 % |
+| H | 7.717 / 24.903 / 44.920 € | 14 | 4 % |
+| S | 7.970 / 19.275 / 68.644 € | 12 | 0 % |
+
+Gepaart je Seed (Median) an Tag 7 / 30 / 90:
+
+| Verhältnis | Tag 7 | Tag 30 | Tag 90 |
+|---|---|---|---|
+| X ÷ E | 1,33 | 1,05 | 1,23 |
+| X ÷ C | 1,52 | 2,35 | 3,15 |
+| Y ÷ E | 0,52 | 0,76 | 0,94 |
+
+Mit Vollwissen lag X ÷ E bei 1,5 (Vorab-Schätzung vom 15.12.). ADR-026 verkleinert den Vorsprung durch Online-Zeit. [Hypothese] Der Rest kommt aus fehlerfreien Entscheidungen und dem sofortigen Handeln nach jeder Ankunft. Gegenüber realistischen Dauerspielern (H) liegt X beim ≈ 4,6-Fachen.
+
+### 11.2 Signale [gemessen, Sim-Takt 10 min]
+
+- **Aktive Stunden je Tag trennen schlecht.** X hat im Median 3 h (P90 6 h), weil er die meiste Zeit reist und dabei keine Züge macht. H und S liegen bei 1–3 h.
+- **Längste Pause unter 6 h an 3 Tagen in Folge:**
+  - markiert 0 % von A–E, H und S;
+  - erkennt X zu 50 % (Median Tag 5), Y zu 0 %.
+- **Verschiedene Uhrzeit-Stunden mit Zügen in 7 Tagen:**
+  - H und S erreichen höchstens 13.
+  - Ab 16: X 92 %, Y 96 % (jeweils Tag 7).
+  - **Einschränkung [Annahme]:** A–E verteilen ihre Sitzungen in der Sim gleichmäßig über 24 h, ohne Tagesrhythmus. Sie würden fälschlich markiert (E 100 %) und taugen hier nicht als Vergleich. Die Schwelle ist mit der anonymen Tagesstatistik `ActivityHistogramDaily` (#156/#157) an echten Spielern zu kalibrieren.
+- [Annahme] Reaktionszeiten unter einer Sekunde bildet die Sim nicht ab. Die Schwellen der ms-Histogramme (T-805) kommen aus T-808 und Testspielen.
+
+### 11.3 Empfehlungen (Schwellenwerte nur an Agent 1 und Agent 3, ADR-026 Punkt 7)
+
+- **T-804:** Ratengrenzen schützen Server und API. Für die Rangliste sind sie praktisch wirkungslos, denn ein Bot braucht nur etwa 4–5 Fahrten und 10–20 Züge pro Tag.
+- **T-805:**
+  - Hauptsignal: „Uhrzeit-Abdeckung in 7 Tagen“.
+  - Zweitsignal: „längste Pause an mehreren Tagen in Folge“, jeweils über die Tageswerte (`longestIdleRunHours` mit Übertrag).
+  - Ein Bot mit festem Schlaffenster entgeht beiden Signalen. Sein Restvorsprung gegenüber einem starken menschlichen Optimierer ist klein (Y ÷ E ≈ 0,9). Gegenüber Durchschnittsspielern bleibt er groß und lässt sich nur über die Spielmechanik begrenzen.
