@@ -16,4 +16,5 @@ export * from './professions.js';
 export * from './travel.js';
 export * from './calendar.js';
 export * from './networth.js';
+export * from './clans.js';
 export * from './parameters/index.js';

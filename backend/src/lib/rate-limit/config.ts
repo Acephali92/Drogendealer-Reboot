@@ -6,7 +6,16 @@
  * (ADR-026 point 7): production sets its own values via `RATE_LIMIT_<CLASS>_ACCOUNT` and
  * `RATE_LIMIT_<CLASS>_IP` (format `<count>/<window>`, e.g. `30/1m`, `120/90s`).
  */
-export const RATE_CLASSES = ['auth', 'account', 'trade', 'travel', 'finance', 'lists', 'read'] as const;
+export const RATE_CLASSES = [
+  'auth',
+  'account',
+  'trade',
+  'travel',
+  'finance',
+  'clan',
+  'lists',
+  'read',
+] as const;
 export type RateClass = (typeof RATE_CLASSES)[number];
 /** `none` exempts a route (health check). */
 export type RouteRateClass = RateClass | 'none';
@@ -48,6 +57,8 @@ const DEFAULT_ACCOUNT: Record<Exclude<RateClass, 'auth' | 'account'>, number> = 
   trade: 60,
   travel: 30,
   finance: 20,
+  /** Clan actions such as votes, no-confidence vote, resignation (T-309). */
+  clan: 20,
   lists: 60,
   read: 240,
 };

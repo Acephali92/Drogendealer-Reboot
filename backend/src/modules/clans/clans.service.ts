@@ -1,4 +1,5 @@
 import type { ClanRole, PrismaClient } from '@prisma/client';
+import { tickStartMs, type TickClock } from '../../domain/index.js';
 import { notFound } from '../../lib/errors.js';
 import type { Pagination } from '../../lib/pagination.js';
 import type { TickCache } from '../../lib/tick-cache.js';
@@ -40,7 +41,12 @@ export async function listClans(prisma: PrismaClient, cache: TickCache, page: Pa
 }
 
 /** Clan details. The treasury (cash/bank, ADR-018) is only visible to members; dissolved clans are gone. */
-export async function getClan(prisma: PrismaClient, clanId: string, viewerPlayerId: string) {
+export async function getClan(
+  prisma: PrismaClient,
+  clock: TickClock,
+  clanId: string,
+  viewerPlayerId: string,
+) {
   const clan = await prisma.clan.findUnique({
     where: { id: clanId },
     select: {
@@ -52,6 +58,8 @@ export async function getClan(prisma: PrismaClient, clanId: string, viewerPlayer
       treasuryBank: true,
       createdAt: true,
       dissolvedAt: true,
+      // An open ballot (election of the godfather or no-confidence vote, T-309); details: /clans/:id/ballot.
+      ballots: { where: { status: 'OPEN' }, select: { id: true, kind: true, closesTick: true }, take: 1 },
       members: {
         select: {
           role: true,
@@ -79,10 +87,18 @@ export async function getClan(prisma: PrismaClient, clanId: string, viewerPlayer
         a.joinedAt.getTime() - b.joinedAt.getTime(),
     );
 
-  const { treasuryCash, treasuryBank, dissolvedAt: _dissolved, ...rest } = clan;
+  const { treasuryCash, treasuryBank, dissolvedAt: _dissolved, ballots, ...rest } = clan;
+  const open = ballots[0];
   return serialize({
     clan: {
       ...rest,
+      ballot: open
+        ? {
+            id: open.id,
+            kind: open.kind,
+            closesAt: new Date(tickStartMs(clock, open.closesTick)).toISOString(),
+          }
+        : null,
       treasury: isMember ? { cash: treasuryCash, bank: treasuryBank } : null,
       memberCount: members.length,
       members,

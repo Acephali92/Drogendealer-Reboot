@@ -48,21 +48,21 @@
 
 ## 3. Abhängigkeiten je System
 
-| System                       | Braucht                                      | Wird gebraucht von                                       |
-| ---------------------------- | -------------------------------------------- | -------------------------------------------------------- |
-| Auth/Konten ✅               | –                                            | alles Authentifizierte                                   |
-| Domain-Basis ✅              | –                                            | alle Regeln, Simulation (A6)                             |
-| Parameter                    | A2-Datei, Domain-Basis                       | alle Regeln, Seed, Tick                                  |
-| Zeit/Tick                    | Parameter (Tick-Länge), `WorldTick`          | Markt, Reisen, Status, NPCs, Ereignisse, laufende Kosten |
-| Markt/Preise                 | Parameter, Formeln, Preisjournal ✅          | Handel, NPC-Händler, Ranglisten (Vermögen inkl. Waren)   |
-| Handel                       | Markt, Inventar, Geldjournal, Idempotenz     | Reisen (Kapazität), Kampf (Beute)                        |
-| Inventar                     | Waren, Kapazitätsregeln, Inventarjournal     | Handel, Reisen, Kampf                                    |
-| Reisen/Status                | Tick, Fahrzeuge, Städte                      | Kampf (Ort), Ereignisse, Polizeikontrollen               |
-| Kampf                        | Status, Ausrüstung, Geld/Inventar            | Ranglisten, Ticker                                       |
-| Clans                        | Spieler, Clan-Kasse + Journal (T-309)        | Ranglisten, Kampf (Gruppen)                              |
-| NPCs                         | Tick, Markt, Kampf, Aktivitätskennzahlen (k) | Balancing                                                |
-| Immobilien / laufende Kosten | Geldjournal, Tick                            | Geldsenken (T-505)                                       |
-| Kontolöschung (ADR-017)      | Restrict auf Journale, Pseudonymisierung     | Datenschutz-Release                                      |
+| System                       | Braucht                                                                    | Wird gebraucht von                                          |
+| ---------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Auth/Konten ✅               | –                                                                          | alles Authentifizierte                                      |
+| Domain-Basis ✅              | –                                                                          | alle Regeln, Simulation (A6)                                |
+| Parameter                    | A2-Datei, Domain-Basis                                                     | alle Regeln, Seed, Tick                                     |
+| Zeit/Tick                    | Parameter (Tick-Länge), `WorldTick`                                        | Markt, Reisen, Status, NPCs, Ereignisse, laufende Kosten    |
+| Markt/Preise                 | Parameter, Formeln, Preisjournal ✅                                        | Handel, NPC-Händler, Ranglisten (Vermögen inkl. Waren)      |
+| Handel                       | Markt, Inventar, Geldjournal, Idempotenz                                   | Reisen (Kapazität), Kampf (Beute)                           |
+| Inventar                     | Waren, Kapazitätsregeln, Inventarjournal                                   | Handel, Reisen, Kampf                                       |
+| Reisen/Status                | Tick, Fahrzeuge, Städte                                                    | Kampf (Ort), Ereignisse, Polizeikontrollen                  |
+| Kampf                        | Status, Ausrüstung, Geld/Inventar                                          | Ranglisten, Ticker                                          |
+| Clans                        | Spieler, Clan-Kasse + Journal, Tick und `lastSeenAt` für Wahlen (T-309) ✅ | Ranglisten, Kampf (Gruppen), Kontolöschung (Wahl des Paten) |
+| NPCs                         | Tick, Markt, Kampf, Aktivitätskennzahlen (k)                               | Balancing                                                   |
+| Immobilien / laufende Kosten | Geldjournal, Tick                                                          | Geldsenken (T-505)                                          |
+| Kontolöschung (ADR-017)      | Restrict auf Journale, Pseudonymisierung                                   | Datenschutz-Release                                         |
 
 ## 4. Risiken aus den Abhängigkeiten
 

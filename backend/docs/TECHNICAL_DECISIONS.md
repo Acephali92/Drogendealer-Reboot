@@ -598,3 +598,33 @@
 - **Konsequenzen:**
   - Ohne laufenden Job (z. B. mit `TICK_SCHEDULER=off`) laufen die Fristen über. Die Prüffunktion `network_retention_violations()` macht das sichtbar und kommt nach `invariants.sql`.
   - Ein Wechsel von `FINGERPRINT_SECRET` beendet die Mehrfachkonto-Erkennung für alle bisherigen Hashes.
+
+## TD-038 – Wahl des Paten, Misstrauensvotum, Sperren während der Wahl (T-309)
+
+- **Kontext:**
+  - Regeln: clans.md F-CLN-08/09, „Während der Wahl“; Inaktivität und Rückkehr des Paten seit #163 (Agent 2), Beispiele EX-CLN-05/06/08.
+  - Vorlage: Entwurf des DB-Reviewers `docs/database/proposals/T-309.md`, `t309.sql`, `t309-selftest.sql` (#68).
+  - Im Backend gibt es noch keine Clan-Aktionen (Beitritt, Austritt, Ausschluss, Ränge). Mitglieder gehen bisher nur durch Kontolöschung. Schnitt mit Agent 1: Auslöser heute sind Kontolöschung, Rücktritt, Misstrauensvotum und Inaktivität; Austritt und Ausschluss (T-402) rufen später dieselben Funktionen auf.
+- **Entscheidung:**
+  - **Migration `…_clan_elections`** nach der Vorlage:
+    - Tabellen `ClanBallot`, `ClanBallotCandidate`, `ClanBallotVoter`, `ClanBallotVote` (append-only, es zählt die letzte Stimme je Wähler) und das Journal `ClanMembershipEvent`;
+    - Kandidaten und Wahlberechtigte werden beim Öffnen festgeschrieben. Wer später beitritt, stimmt nicht mit; wer geht, dessen Stimme verfällt (View `ClanBallotValidVote`).
+    - Auszählung in der DB (`clan_election_standing`, `clan_no_confidence_result`), dieselbe Rangfolge wie `electionResult` in der Domain: Stimmen, Rangindex, Mitgliedsdauer, ID. Ein Trigger lässt beim Abschluss nur den Sieger auf Platz 1 zu.
+    - Sperren PAYOUT, UPGRADE, DISTRICT, WAR (Kassenabgänge), RANK, KICK als Trigger für Spieleraktionen (`actorType` PLAYER), solange eine Wahl offen ist. Automatische Abrechnungen (SYSTEM), Einzahlungen und der eigene Austritt laufen weiter.
+    - Abweichungen von der Vorlage, mit dem DB-Reviewer abgestimmt:
+      - Auslöser `GODFATHER_INACTIVE` und `ClanBallot.triggerDetail` (Nachweis, z. B. `{ godfatherId, lastSeenAt, thresholdTick }`);
+      - `ClanMember.joinedTick` für Bestandsmitglieder aus `joinedAt` über `WorldTick.startedAt` nachgetragen (sonst 0), mit UTC-Prüfung.
+    - Dazu, nach verify.py `no_confidence`: Ein Misstrauensvotum ohne Wahlberechtigte gilt nie als angenommen (sonst 0 ≥ 0).
+  - **Mitgliedsdauer in Ticks** (`tick − joinedTick`), nicht in Zeit: Lücken im Tick-Job zählen nicht.
+  - **Service** `src/modules/clans/election.service.ts`:
+    - `startElection`: ein einzelnes Mitglied wird sofort Pate; sonst öffnet eine Wahl über `election_duration_ticks`. Ein offenes Misstrauensvotum wird abgebrochen.
+    - Jeder Einstieg sperrt zuerst die Clan-Zeile (`FOR UPDATE`, DB-Review): gleichzeitige Starts, etwa Rücktritt und Kontolöschung des Paten, laufen nacheinander statt mit 23505 abzubrechen.
+    - `castVote`, `openNoConfidence` (Rang ≥ `no_confidence_min_rank`, Sperrfrist `no_confidence_cooldown_ticks` ab Beginn des letzten Votums), `resign` (Pate → CAPO, Wahl), `leaveOnDeletion` (Kontolöschung).
+    - Tick-Schritt `clanBallotStep` nach der Reise: fällige Abstimmungen beenden, dann inaktive Paten prüfen. Ein angenommenes Misstrauensvotum setzt den Paten auf CAPO und startet sofort eine Wahl ohne ihn als Kandidaten.
+  - **Inaktivität:** Der Pate ist inaktiv, wenn `lastSeenAt` (jede angemeldete Anfrage, auch Ansehen) vor dem Beginn von Tick (t − `inactive_pate_ticks`) liegt; nie gesehen: ab dem Zeitpunkt, zu dem er Pate wurde. Höchstens eine Wahl je Abwesenheit. Er behält GODFATHER bis zum Ergebnis, ist wählbar und gewinnt einen Gleichstand über den Rang; verliert er, wird er CAPO.
+  - **API:** `GET /clans/:id/ballot`, `POST /clans/:id/ballot/vote`, `/no-confidence`, `/resign`; `GET /clans/:id` mit `ballot`. Zwischenstände werden nicht gezeigt, erst nach dem Ende `votesCounted`. Schreibende Aufrufe in der eigenen Ratenklasse `clan` (Agent 1).
+  - **Benachrichtigungen** `CLAN_BALLOT` an alle Mitglieder bei Beginn und Ende.
+  - **Export** `formatVersion` 8: eigene Stimmen (`clanVotesCast`) und das eigene Mitgliedschaftsjournal (`clanMembershipEvents`).
+- **Konsequenzen:**
+  - Die Sperren greifen erst, wenn T-402 Auszahlung, Ausbau, Viertel, Krieg, Ränge und Ausschluss bringt. Bis dahin prüft sie nur der Selbsttest; die API meldet sie dann als `409 CLAN_LOCKED_BY_ELECTION`.
+  - Wer abstimmt, ist personenbezogen: nur der Wähler selbst sieht seine Stimme (Ansicht, Export).

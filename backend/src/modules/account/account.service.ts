@@ -1,5 +1,5 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
-import { sha256Hex } from '../../domain/index.js';
+import { sha256Hex, type GameParameters } from '../../domain/index.js';
 import { AppError, notFound } from '../../lib/errors.js';
 import { verifyPassword } from '../../lib/password.js';
 import { serialize } from '../../lib/serialize.js';
@@ -8,6 +8,7 @@ import { lockTickShared } from '../world/tick-lock.js';
 import { currentTick } from '../world/world-clock.js';
 import { forfeitOpenLoan } from '../laundering/loan-shark.service.js';
 import { bookMoney } from '../money/ledger.js';
+import { leaveOnDeletion } from '../clans/election.service.js';
 import { cancelTravelOnDeletion } from '../travel/travel.service.js';
 
 const slug = { select: { slug: true } } as const;
@@ -59,6 +60,9 @@ export async function exportAccountData(prisma: PrismaClient, userId: string) {
           clanInvites: { orderBy: { createdAt: 'asc' } },
           sentClanInvites: { orderBy: { createdAt: 'asc' } },
           clanTreasuryTxs: { orderBy: { seq: 'asc' } },
+          // T-309: own membership history and votes (who voted for whom is personal data of the voter).
+          clanMembershipEvents: { orderBy: { seq: 'asc' } },
+          clanVotesCast: { orderBy: { seq: 'asc' } },
           professions: { orderBy: { field: 'asc' } },
           launderingEntries: { orderBy: { seq: 'asc' } },
           loanSharkLoans: { orderBy: { createdAt: 'asc' } },
@@ -91,7 +95,8 @@ export async function exportAccountData(prisma: PrismaClient, userId: string) {
     // 5: travels with mode, ticks, cost, control plan and outcome (T-202).
     // 6: heat rows carry heatTick (stored heat is valid after this tick, T-133).
     // 7: sessions carry ipHash and userAgentHash (T-605).
-    formatVersion: 7,
+    // 8: clanMembershipEvents and clanVotesCast (T-309).
+    formatVersion: 8,
     account,
     sessions: refreshTokens,
     player: playerView,
@@ -117,7 +122,12 @@ export const DELETED_MESSAGE_TEXT = '[gelöscht]';
  * - a clan left without members is dissolved and its treasury forfeited (DISSOLUTION).
  * Requires the current password.
  */
-export async function deleteAccount(prisma: PrismaClient, userId: string, password: string) {
+export async function deleteAccount(
+  prisma: PrismaClient,
+  params: GameParameters,
+  userId: string,
+  password: string,
+) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { passwordHash: true, player: { select: { id: true } } },
@@ -133,17 +143,20 @@ export async function deleteAccount(prisma: PrismaClient, userId: string, passwo
     await lockTickShared(tx);
     if (user.player) {
       // One action, initiated by the player: all journal rows share one correlationId (TD-022).
-      await setJournalContext(tx, {
-        tick: await currentTick(tx),
-        actor: { type: 'PLAYER', playerId: user.player.id },
-      });
-      await forfeitPlayer(tx, user.player.id);
+      const tick = await currentTick(tx);
+      await setJournalContext(tx, { tick, actor: { type: 'PLAYER', playerId: user.player.id } });
+      await forfeitPlayer(tx, params, user.player.id, tick);
     }
     await tx.user.delete({ where: { id: userId } }); // sessions cascade; Player.userId is already null
   });
 }
 
-async function forfeitPlayer(tx: Prisma.TransactionClient, playerId: string) {
+async function forfeitPlayer(
+  tx: Prisma.TransactionClient,
+  params: GameParameters,
+  playerId: string,
+  tick: number,
+) {
   const player = await tx.player.findUniqueOrThrow({
     where: { id: playerId },
     select: {
@@ -190,13 +203,10 @@ async function forfeitPlayer(tx: Prisma.TransactionClient, playerId: string) {
   });
   await tx.clanInvite.deleteMany({ where: { playerId } });
 
-  // Clan: leave; an empty clan is dissolved and its treasury forfeited.
+  // Clan: leave (membership journal); an empty clan is dissolved and its treasury forfeited, a clan
+  // without its godfather elects a new one (F-CLN-08, T-309).
   const clanId = player.clanMembership?.clanId;
-  if (clanId) {
-    await tx.clanMember.delete({ where: { playerId } });
-    const remaining = await tx.clanMember.count({ where: { clanId } });
-    if (remaining === 0) await dissolveClan(tx, clanId);
-  }
+  if (clanId) await leaveOnDeletion(tx, params, clanId, playerId, tick, (id) => dissolveClan(tx, id));
 
   await tx.player.update({
     where: { id: playerId },
