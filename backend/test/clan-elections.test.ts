@@ -311,7 +311,12 @@ describe('no-confidence vote (F-CLN-09)', () => {
     await startTick(app, election!.closesTick);
     await inJournal(app, (tx) => clanBallotStep(tx, p, election!.closesTick), { tick: election!.closesTick });
     expect(await openBallot(clan.id, 'ELECTION')).toBeNull();
-    const cooled = await api('POST', `/clans/${clan.id}/no-confidence`, c2.token);
+    // A capo who is not the new godfather (the godfather may not move it at all).
+    const boss = await app.prisma.clanMember.findFirstOrThrow({
+      where: { clanId: clan.id, role: 'GODFATHER' },
+    });
+    const mover = [c1, c2].find((u) => u.playerId !== boss.playerId)!;
+    const cooled = await api('POST', `/clans/${clan.id}/no-confidence`, mover.token);
     expect(cooled.json().error).toMatchObject({
       code: 'NO_CONFIDENCE_COOLDOWN',
       details: { availableAtTick: cooldownEnd },
@@ -343,6 +348,75 @@ describe('no-confidence vote (F-CLN-09)', () => {
 });
 
 describe('resignation and inactivity (F-CLN-08)', () => {
+  it('grace period: inactivity counts from max(last request, start of office)', async () => {
+    const p = app.gameParams;
+    const n = p.clans.inactive_pate_ticks;
+    const { clan, g } = await demoClanTag('NEU');
+    await startTick(app, 5);
+    const thresholdStart = (await app.prisma.worldTick.findUniqueOrThrow({ where: { tick: 5 } })).startedAt;
+    // Last seen long before tick 5, but became godfather (start of office) just after tick 5 started.
+    await app.prisma.player.update({ where: { id: g.playerId }, data: { lastSeenAt: new Date(0) } });
+    await inJournal(
+      app,
+      (tx) =>
+        tx.clanMembershipEvent.create({
+          data: {
+            clanId: clan.id,
+            playerId: g.playerId,
+            change: 'ROLE_CHANGED',
+            roleBefore: 'CAPO',
+            roleAfter: 'GODFATHER',
+            createdAt: new Date(thresholdStart.getTime() + 1),
+          },
+        }),
+      { tick: 5 },
+    );
+    const step = async (tick: number) => {
+      await startTick(app, tick);
+      await inJournal(app, (tx) => clanBallotStep(tx, p, tick), { tick });
+    };
+    // Threshold tick 5: the start of office lies after its start → not inactive.
+    await step(5 + n);
+    expect(await app.prisma.clanBallot.count()).toBe(0);
+    // Threshold tick 6 starts after the start of office → inactive.
+    await app.prisma.worldTick.create({
+      data: {
+        tick: 6,
+        parameterSetHash: app.world.parameterSetHash,
+        startedAt: new Date(thresholdStart.getTime() + 2_000),
+      },
+    });
+    await step(6 + n);
+    expect(await openBallot(clan.id, 'ELECTION')).toMatchObject({ trigger: 'GODFATHER_INACTIVE' });
+  });
+
+  it('a no-confidence vote cancelled by an election does not start the cooldown', async () => {
+    const p = app.gameParams;
+    const { clan, g, c1, c2 } = await demoClan();
+    await startTick(app, 8);
+    expect((await api('POST', `/clans/${clan.id}/no-confidence`, c1.token)).statusCode).toBe(200);
+    // The godfather resigns: the election replaces the open vote (CANCELLED).
+    expect((await api('POST', `/clans/${clan.id}/resign`, g.token)).statusCode).toBe(200);
+    expect(await app.prisma.clanBallot.findFirst({ where: { kind: 'NO_CONFIDENCE' } })).toMatchObject({
+      status: 'CANCELLED',
+    });
+    const election = await openBallot(clan.id, 'ELECTION');
+    await startTick(app, election!.closesTick);
+    await inJournal(app, (tx) => clanBallotStep(tx, p, election!.closesTick), { tick: election!.closesTick });
+    // Well within no_confidence_cooldown_ticks of the cancelled vote, a new one is possible. The new godfather
+    // himself may not move it (403); any other capo may.
+    expect(election!.closesTick - 8).toBeLessThan(p.clans.no_confidence_cooldown_ticks);
+    const boss = await app.prisma.clanMember.findFirstOrThrow({
+      where: { clanId: clan.id, role: 'GODFATHER' },
+    });
+    const byId = new Map([g, c1, c2].map((u) => [u.playerId, u]));
+    expect(
+      (await api('POST', `/clans/${clan.id}/no-confidence`, byId.get(boss.playerId)!.token)).statusCode,
+    ).toBe(403);
+    const mover = [c1, c2].find((u) => u.playerId !== boss.playerId)!;
+    expect((await api('POST', `/clans/${clan.id}/no-confidence`, mover.token)).statusCode).toBe(200);
+  });
+
   it('concurrent election starts in one clan are serialised (no 23505): the second sees the first', async () => {
     const p = app.gameParams;
     const { clan } = await demoClan();
