@@ -353,6 +353,7 @@ Status-Werte: `Vorgeschlagen` · `Akzeptiert` · `Abgelehnt` · `Ersetzt durch A
   - Klischee-Routen sind allen bekannt; weil alle Spieler dieselben Märkte nutzen, werden sie voll und ihre Spanne sinkt. Agent 5 misst das mit vielen Spielern (T-802).
   - Neue Aufgaben T-809 (Backend: Erinnerung, Ortskenntnis, Clan-Notizbuch, Ruf/Tendenz) und T-135 (Crack). T-803 und T-807 liefern Ruf und Tendenz statt Preisbändern.
   - Für Erinnerung und Ortskenntnis werden Daten pro Spieler und Stadt gespeichert (Spielstand, kein Tracking); sie werden mit dem Konto gelöscht (ADR-017) und sind Teil des Datenexports.
+- **Nachtrag 2026-12-26 (PO):** **Niemand sieht die genauen aktuellen Preise einer anderen Stadt** – auch nicht Einsteiger und auch nicht verzögert. Damit entfallen das „Lehrjahr“ mit Nachbarpreisen (O1/O1s) und eine verzögerte Fernsicht für alle als Gegenmittel zur Schuldenfalle (T-802). Bestätigt bleiben: die eigene **Erinnerung** (genauer Preis beim letzten eigenen Besuch, mit Alter) und das **Clan-Notizbuch** (genaue Erinnerungen der Mitglieder, mit Alter und Name). Gegenmittel zur Schuldenfalle kommen damit nur aus Startwissen ohne Fernpreise, Struktur (z. B. Bahnpreis für Einsteiger) oder einem neu gefassten Ziel.
 
 ---
 
