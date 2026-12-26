@@ -151,6 +151,8 @@ n_{Capo} \le \lceil m / 8 \rceil, \qquad \text{Auszahlung}_{Capo,Tag} \le \lfloo
 | Regel | Festlegung | Schlüssel |
 |---|---|---|
 | Ein einziges Mitglied | wird sofort Pate, keine Wahl | – |
+| Inaktivität des Paten | inaktiv, wenn seine letzte **angemeldete Anfrage** (`lastSeenAt`, auch reines Anschauen) vor dem Beginn von Tick $t - 1\,008$ liegt; geprüft an der Tick-Grenze, höchstens eine Wahl je Abwesenheit | `clans.inactive_pate_ticks` |
+| Rückkehr während einer Inaktivitäts-Wahl | die Wahl läuft weiter; der Pate behält den Rang GODFATHER bis zum Ergebnis und ist **wählbar**; die Sperren unten gelten auch für ihn; verliert er, wird er Capo | – |
 | Wahlberechtigt | Rang ≥ SOLDIER (Mitläufer nicht) | `clans.election_voter_min_rank` |
 | Wählbar | Rang ≥ CAPO **und** ≥ 1 008 Ticks Mitgliedschaft; gibt es niemanden: jeder ab SOLDIER; sonst alle | `clans.election_candidate_min_rank`, `clans.election_candidate_min_tenure_ticks` |
 | Nicht wählbar | ein per Misstrauensvotum abgesetzter Pate (in genau dieser Wahl), außer er ist der Letzte | – |
@@ -205,6 +207,19 @@ $n$ und die Ja-Stimmen werden bei Abstimmungsende aus den dann noch vorhandenen 
   Wahl nicht wählbar.
 - Nach jedem Misstrauensvotum (angenommen oder nicht) ist für `clans.no_confidence_cooldown_ticks` = 1 008 Ticks
   kein weiteres möglich.
+
+**F-CLN-10 – Clan-Nettovermögen (Rangliste, T-304)**
+
+```math
+NW_{Clan} = \text{Clankasse}_{schwarz} + \text{Clankasse}_{weiß} + \sum_{i \in \text{Mitglieder}} NW_i\big|_{s = 0}
+```
+
+- $NW_i|_{s=0}$ ist das Nettovermögen nach F-GLB-03 **ohne** Pro-Kopf-Anteil der Clankasse. Kredithai-Schulden
+  der Mitglieder sind darin abgezogen; $NW_{Clan}$ kann daher negativ sein.
+- Es zählen die aktuellen Mitglieder; wer austritt, nimmt sein Vermögen mit. Verglichen wird der aktuelle Wert
+  (kein 7-Tage-Höchstwert, der gilt nur im Vermögensband F-CMB-06).
+- Mit $s = 1$ ist das bis auf die Rundung dasselbe wie $\sum_i NW_i$ **mit** Kassenanteil. Falsch wäre
+  Kasse **plus** $\sum_i NW_i$ mit Anteil – das zählt die Kasse doppelt (EX-CLN-07).
 
 ## 5. Abläufe
 
@@ -306,6 +321,29 @@ Kandidaten: **AB**.
 - Pate + 14 Soldaten: **14** Abstimmungsberechtigte, nötig $\lceil 28/3 \rceil =$ **10** Ja-Stimmen;
   9 Ja → **abgelehnt** (False), 10 Ja → **angenommen** (True).
 - Pate + 3 Wahlberechtigte (Capo, 2 Soldaten): nötig **2**; 2 Ja → **angenommen** (True).
+
+**EX-CLN-07 – Clan-Nettovermögen**
+
+Kasse 30 000 €, drei Mitglieder:
+
+| Mitglied | Schwarz | Weiß | Sachwerte | Ware | Kredithai | $NW_i\big\|_{s=0}$ |
+|---|---:|---:|---:|---|---:|---:|
+| 1 | 5 000 € | 10 000 € | 8 000 € | – | – | 2 300 000 ct |
+| 2 | 2 000 € | – | 33 000 € | 10 Kokain | – | 3 580 000 ct |
+| 3 | 50 € | – | – | – | 2 000 € | −195 000 ct |
+
+$NW_{Clan} = 3\,000\,000 + 5\,685\,000 =$ **8 685 000 ct**. Die Summe der $NW_i$ mit Kassenanteil ergibt ebenfalls
+**8 685 000 ct**. Kasse plus diese Summe wären **11 685 000 ct**, also doppelt gezählt.
+
+**EX-CLN-08 – Rückkehr des Paten während der Wahl**
+
+Tick $t = 5\,000$: Letzte Anfrage in Tick 3 991 → **inaktiv**, in Tick 3 992 → nicht inaktiv. Der Pate P
+(9 000 Ticks Mitglied) kommt während der Wahl zurück; weitere Mitglieder A (Consigliere), B (Capo), D (Soldat).
+Kandidaten: **PAB**.
+
+- Niemand stimmt ab: Pate bleibt **P** (höchster Rang).
+- A→A, P→P (Gleichstand): **P**.
+- A→A, B→A, D→P: Pate **A**; P wird Capo.
 
 ## 8. Balancing-Ziele & Exploit-Analyse
 
