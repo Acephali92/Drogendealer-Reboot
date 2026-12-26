@@ -206,7 +206,7 @@ $n$ und die Ja-Stimmen werden bei Abstimmungsende aus den dann noch vorhandenen 
 - Bei Annahme wird der Pate zum Capo herabgestuft und die Wahl (F-CLN-08) startet sofort; er ist in dieser
   Wahl nicht wählbar.
 - Nach jedem **beendeten** Misstrauensvotum (angenommen oder nicht) ist für `clans.no_confidence_cooldown_ticks` =
-  1 008 Ticks kein weiteres möglich. Ein Votum, das abgebrochen wird, weil währenddessen eine Wahl beginnt (z. B.
+  1 008 Ticks, gerechnet ab dem **Beginn** dieses Votums, kein weiteres möglich. Ein Votum, das abgebrochen wird, weil währenddessen eine Wahl beginnt (z. B.
   Kontolöschung des Paten), zählt nicht für die Sperrfrist.
 - Gibt es außer dem Paten keine Wahlberechtigten ($n = 0$), kann kein Misstrauensvotum beantragt werden; es gälte
   auch nie als angenommen.
