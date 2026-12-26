@@ -31,6 +31,7 @@ import { setJournalContext } from '../journal/context.js';
 import { exactFloat } from '../../lib/float.js';
 import { isDayStart, papersStep } from '../laundering/papers.service.js';
 import { travelStep } from '../travel/travel.service.js';
+import { clanBallotStep } from '../clans/election.service.js';
 import { setMarketChangeContext } from './market-journal.js';
 import { lockTickExclusive } from './tick-lock.js';
 
@@ -217,6 +218,9 @@ export async function processTick(
       await tickMarkets(tx, params, world, tick);
       // Step 3: travel – controls past their decision window and arrivals (F-TRV-04/06, T-202).
       await travelStep(tx, params, world, tick);
+      // Clans: end due ballots (election of the godfather, no-confidence vote) and start an election for an
+      // inactive godfather (F-CLN-08/09, T-309).
+      await clanBallotStep(tx, params, tick);
       // Step 5: laundering – "Papers" once per game day (F-ML-09, T-121).
       if (isDayStart(params, tick)) await papersStep(tx, params, world, tick);
 

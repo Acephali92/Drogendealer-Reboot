@@ -180,7 +180,7 @@ describe('account deletion and export (ADR-015, ADR-017)', () => {
     const res = await app.inject({ method: 'GET', url: '/api/v1/players/me/export', headers: auth(u.token) });
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(body.formatVersion).toBe(7);
+    expect(body.formatVersion).toBe(8);
     expect(body.sessions[0]).toMatchObject({
       ip: expect.any(String),
       ipHash: expect.stringMatching(/^[0-9a-f]{64}$/),
