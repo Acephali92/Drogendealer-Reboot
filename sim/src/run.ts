@@ -44,6 +44,10 @@ export interface HandoverDay {
 export interface PlayerResult {
   profile: ProfileId;
   nw: number[];
+  /** T-802 (b): Ranglistenplatz nach Vermögen unter allen Spielern an den Checkpoint-Tagen (1 = vorn) */
+  rankAt: Record<string, number>;
+  /** T-802 (b): Aktionsticks (nur mit activityLog) */
+  actions?: number[];
   ledger: Ledger;
   trips: number;
   busts: number;
@@ -117,6 +121,15 @@ export interface SeedResult {
   events: number;
   invariantViolations: string[];
   stateHash: string;
+  /** T-802: realisierter ÷ erwarteter Erlös je Handelsfahrt nach `<Quelle>/<Ortskenntnis-Stufe>` */
+  plan: Record<string, number[]>;
+  /** T-802 (nur mit fairInfo) */
+  fair?: {
+    fidelity: Record<string, { cls: string; hit: number; n: number }>;
+    dayTurnoverCt: number[];
+    /** je Spieler: Profil, höchste Ortskenntnis-Stufe, Städte ab Stufe 1 (Bekannt) */
+    knowledge: Array<{ profile: string; maxLevel: number; known: number }>;
+  };
 }
 
 export function runSeed(p: Params, pr: Proposals, sc: Scenario, seed: string): SeedResult {
@@ -129,6 +142,7 @@ export function runSeed(p: Params, pr: Proposals, sc: Scenario, seed: string): S
   bg.forEach((prof, i) => w.addPlayer(`bg${i}`, prof, false, startCity(i)));
   const tracked = sc.tracked.map((prof, i) => w.addPlayer(`tr${prof}${i}`, prof, true, startCity(1000 + i)));
   const nwSeries = tracked.map(() => [] as number[]);
+  const rankAt = tracked.map(() => ({}) as Record<string, number>);
   const dailyPriceRatio: number[] = [];
   const dailyScarce: number[] = [];
   const dailyVolumeCt: number[] = [];
@@ -181,6 +195,13 @@ export function runSeed(p: Params, pr: Proposals, sc: Scenario, seed: string): S
         nwPrevDay.set(pl.id, hist);
       }
       tracked.forEach((pl, i) => nwSeries[i]!.push(w.networth(pl)));
+      if (sc.checkpoints.includes(dayNo)) {
+        const all = w.players.map((q) => w.networth(q));
+        tracked.forEach((pl, i) => {
+          const v = w.networth(pl);
+          rankAt[i]![`Tag ${dayNo}`] = 1 + all.filter((x) => x > v).length;
+        });
+      }
       const day = w.takeDayMarketStats();
       dailyPriceRatio.push(mean(day.map((d) => d.priceRatio)));
       dailyScarce.push(mean(day.map((d) => d.scarceShare)));
@@ -200,6 +221,8 @@ export function runSeed(p: Params, pr: Proposals, sc: Scenario, seed: string): S
     tracked: tracked.map((pl, i) => ({
       profile: pl.profile.id,
       nw: nwSeries[i]!,
+      rankAt: rankAt[i]!,
+      actions: pl.actions,
       ledger: pl.ledger,
       trips: pl.trips,
       busts: pl.busts,
@@ -254,6 +277,22 @@ export function runSeed(p: Params, pr: Proposals, sc: Scenario, seed: string): S
     events: w.events,
     invariantViolations: w.invariantViolations,
     stateHash: simpleHash(hashInput),
+    plan: Object.fromEntries(w.planLog),
+    fair: w.fair ? fairResult(w) : undefined,
+  };
+}
+
+function fairResult(w: World): NonNullable<SeedResult['fair']> {
+  const f = w.fair!;
+  f.finish(w.players.flatMap((pl) => (pl.fair ? [pl.fair] : [])));
+  const day = Math.floor(w.t / w.tpd);
+  return {
+    fidelity: Object.fromEntries([...f.fidelity].map(([k, v]) => [k, { ...v }])),
+    dayTurnoverCt: f.dayTurnovers,
+    knowledge: w.players.map((pl) => {
+      const lv = w.cities.map((c) => f.level(pl.fair!, c, day));
+      return { profile: pl.profile.id, maxLevel: Math.max(...lv), known: lv.filter((x) => x >= 1).length };
+    }),
   };
 }
 

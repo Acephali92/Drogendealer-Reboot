@@ -240,6 +240,84 @@ export const EXPERIMENTS: Record<string, Experiment> = {
     scenario: { ...sc('t129-cal-365', 'T-129: wie t120-final-365, mit Kalender-Events ab 01.01.2027 (gepaart)', 365, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, calendarStart: '2027-01-01' }), seedPrefix: 't120-final-365' },
     hypothesis: 'Großevents heben Nachfrage und Polizei in der Event-Stadt zeitweise; die Fairness-Ziele (A/B ≤ 10 %, P/P* im Korridor) bleiben erhalten.',
   },
+  // ---------------------------------------------------------------- T-802 (a): Marktwissen ohne Fernsicht (ADR-026/027)
+  // Basis = t120-final (Stand des balance-checks), gepaart über die Seeds t120-final-1 … n; genau eine Änderung je Szenario.
+  't802-full': {
+    scenario: { ...sc('t802-full', 'T-802: wie t120-final mit 24 Seeds, Vollwissen (Vergleichsbasis, = balance-check)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1 }), seedPrefix: 't120-final' },
+    hypothesis: 'Vergleichsbasis für t802-fair (Bots sehen alle Preise wie vor ADR-026).',
+  },
+  't802-fair': {
+    scenario: { ...sc('t802-fair', 'T-802: wie t802-full, Fernpreise nur aus Ruf, Tendenz und Erinnerung (fairInfo, gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true }), seedPrefix: 't120-final' },
+    hypothesis: 'Ohne Fernsicht sinken Marge und Vermögen, vor allem früh; die Fairness-Ziele (A/B ≤ 10 % ohne Schuldenfalle, P/P* im Korridor) bleiben erhalten, weil Ruf und Erinnerung die Grundrouten tragen.',
+  },
+  't802-fair-365': {
+    scenario: { ...sc('t802-fair-365', 'T-802: wie t120-final-365 mit fairInfo (gepaart)', 365, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true }), seedPrefix: 't120-final-365' },
+    hypothesis: 'Langfristig holen die Bots über Erinnerung und Ortskenntnis auf; der Abstand zum Vollwissen schrumpft.',
+  },
+  't802-fair-t50': {
+    scenario: { ...sc('t802-fair-t50', 'T-802: wie t802-fair, knowledge.min_daily_turnover 100 € → 50 € (gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairMinTurnover: 5_000 }), seedPrefix: 't120-final' },
+    hypothesis: 'Die Schwelle trifft normale Handelstage kaum; halbiert ändert sie Ortskenntnis und Vermögen nur wenig.',
+  },
+  't802-fair-t1000': {
+    scenario: { ...sc('t802-fair-t1000', 'T-802: wie t802-fair, knowledge.min_daily_turnover 100 € → 1 000 € (gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairMinTurnover: 100_000 }), seedPrefix: 't120-final' },
+    hypothesis: 'Eine hohe Schwelle bremst vor allem Einsteiger (A, D) beim Aufbau von Ortskenntnis.',
+  },
+  't802-fair-cautious': {
+    scenario: { ...sc('t802-fair-cautious', 'T-802 Sensitivität: wie t802-fair, Prognosefaktor startet bei 0,8 statt 1 (Misstrauen gegenüber Gerüchten; gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairForecastStart: 0.8 }), seedPrefix: 't120-final' },
+    hypothesis: 'Die frühen Fehlkäufe aus Ruf-Schätzungen (realisiert ≈ 0,66 × erwartet) treiben die A-Abstürze; mit Abschlag sinkt der Anteil deutlich.',
+  },
+  't802-fair-cliche': {
+    scenario: { ...sc('t802-fair-cliche', 'T-802 Sensitivität: wie t802-fair, ohne Erinnerung nur Klischee-Routen (gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairCliche: true }), seedPrefix: 't120-final' },
+    hypothesis: 'Wer sich an den Ruf hält (billig → teuer), handelt planbarer; A stürzt seltener ab als bei freier Wahl über grobe Schätzungen.',
+  },
+  // ---------------------------------------------------------------- T-802 Hebel gegen die A-Abstürze (je eine Änderung gegenüber t802-bots, gepaart; misst zugleich den Bot-Vorsprung)
+  't802-lever-a': {
+    scenario: { ...sc('t802-lever-a', 'T-802 Hebel (a): wie t802-bots, Startwissen (Bekannt in der Startstadt, Erinnerung an Startstadt + 3 nächste Städte)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairStartKnowledge: true }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    hypothesis: 'Startwissen gibt Einsteigern eine planbare erste Route; die Schuldenfalle von A sinkt deutlich.',
+  },
+  't802-lever-b': {
+    scenario: { ...sc('t802-lever-b', 'T-802 Hebel (b): wie t802-bots, Tendenz ab Tick 0', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairTrendFromZero: true }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    hypothesis: 'Tendenz ab Tick 0 wirkt nur in den ersten 6–12 h und ändert wenig.',
+  },
+  't802-lever-ab': {
+    scenario: { ...sc('t802-lever-ab', 'T-802 Hebel (a)+(b): wie t802-bots, Startwissen und Tendenz ab Tick 0', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairStartKnowledge: true, fairTrendFromZero: true }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    hypothesis: 'Kombination aus (a) und (b).',
+  },
+  't802-lever-c': {
+    scenario: { ...sc('t802-lever-c', 'T-802 Hebel (c): wie t802-bots, Einsteiger-Hinweis (Ware und Zielstadt der besten Route ab der Startstadt, ohne Zahlen)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairHint: true }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    hypothesis: 'Ein Routen-Hinweis hilft Einsteigern, die Spanne zu finden.',
+  },
+  't802-lever-d': {
+    scenario: { ...sc('t802-lever-d', 'T-802 Hebel (d): wie t802-bots, Bahnpreis −50 % bis Schmuggel-Level 3', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, trainBeginnerFactor: 0.5 }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    hypothesis: 'Wenn das Problem strukturell ist (Spanne gegen Bahnpreis), senkt ein Einsteigertarif die Abstürze stärker als mehr Information.',
+  },
+  't802-lever-abd': {
+    scenario: { ...sc('t802-lever-abd', 'T-802 Hebel (a)+(b)+(d): wie t802-bots, Startwissen, Tendenz ab Tick 0 und Bahn −50 % bis Schmuggel-Level 3', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairStartKnowledge: true, fairTrendFromZero: true, trainBeginnerFactor: 0.5 }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    hypothesis: 'Information und Einsteigertarif zusammen bringen A unter 10 %.',
+  },
+  't802-lever-abe1': {
+    scenario: { ...sc('t802-lever-abe1', 'T-802 Hebel (a)+(b)+(e1): wie t802-bots, Startwissen, Tendenz ab Tick 0 und city.koeln.demand.gras 1,3 → 1,5', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairStartKnowledge: true, fairTrendFromZero: true }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    overrides: { 'city.koeln.demand.gras': 1.5 },
+    hypothesis: 'Information und eine breitere Einsteiger-Spanne (Amsterdam → Köln) bringen A unter 10 %.',
+  },
+  't135-heat20-365': {
+    scenario: { ...sc('t135-heat20-365', 'T-135: wie t120-final-365, goods.crack.heat 2,5 → 2,0 (gepaart)', 365, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1 }), seedPrefix: 't120-final-365' },
+    overrides: { 'goods.crack.heat': 2.0 },
+    hypothesis: 'Weniger Heat für Crack senkt die frühen Kontroll-Abstürze von C (Schuldenfalle 9,7 % → ≈ 5 %), A und B bleiben unverändert.',
+  },
+  // ---------------------------------------------------------------- T-802 (b): Bot-Vorsprung und Verhaltenssignale
+  't802-bots': {
+    scenario: { ...sc('t802-bots', 'T-802 (b): wie t802-fair, zusätzlich beobachtet Bot X (24/7), Bot Y (≈ 18 h), Dauerspieler H und Schichtarbeiter S, alle mit E-Strategie (gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, activityLog: true }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    hypothesis: 'Die Online-Zeit allein bringt einen großen Ranglisten-Vorsprung; Aktivitätsstunden pro Tag trennen Bots von menschlichen Dauerspielern, ein Bot mit Schlafpause bleibt darunter und behält einen Restvorsprung.',
+  },
+  't802-bots-full': {
+    scenario: { ...sc('t802-bots-full', 'T-802 (b): wie t802-bots, Vollwissen (Vergleich zur Vorab-Schätzung; gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, activityLog: true }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    hypothesis: 'Wie t802-bots ohne ADR-026: Vergleich, ob die Informationsregeln den Bot-Vorsprung verändern.',
+  },
+  't802-fair-vet': {
+    scenario: { ...sc('t802-fair-vet', 'T-802: wie t802-fair, beobachtete Bots A–E starten als Veteranen (Einheimisch überall, Erinnerung an alle Märkte; gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairVeteranTracked: true }), seedPrefix: 't120-final' },
+    hypothesis: 'Erfahrung lohnt sich messbar: Veteranen erreichen bei gleichem Profil ein höheres Vermögen als Neulinge (t802-fair), bleiben aber unter dem Vollwissen (t802-full).',
+  },
   // ---------------------------------------------------------------- B-2: Kokain-Dominanz
   // Basis = b11-theta45 (ADR-023-Empfehlung + NPC-Händler k = 1, θ₀ = 0,45); je eine Änderung.
   'b2-coke-cons': {

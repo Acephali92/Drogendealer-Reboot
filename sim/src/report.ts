@@ -95,10 +95,64 @@ export interface Summary {
   >;
   market: { priceRatioMean: number; priceRatioMin: number; priceRatioMax: number; scarceShareMean: number; volumePerDayEur: number; topMarkets: Array<{ key: string; volumeEur: number; priceRatio: number; scarce: number }>; goodShare: Record<string, number> };
   handover?: HandoverSummary;
+  /** T-802: Planbarkeit (realisierter ÷ erwarteter Erlös je Handelsfahrt) nach `<Quelle>/<Ortskenntnis-Stufe>` */
+  plan: Record<string, { n: number; p10: number; median: number; p90: number; meanAbsDev: number }>;
+  /** T-802 (a), nur mit fairInfo */
+  fair?: FairSummary;
   money: { supplyEndMedianEur: number; supplyGrowthLast30Pct: number; sinkFaucetRatio: number; ledgerEur: Record<string, number>; events: number };
 }
 
+export interface FairSummary {
+  /** Klischee-Treue im laufenden Markt: Anteil der Stichproben (alle 6 Ticks) mit Rang ≤ 6 bzw. ≥ n − 5 */
+  fidelity: Array<{ key: string; cls: string; share: number }>;
+  fidelityMean: number;
+  /** Tagesumsätze je Spieler/Stadt/Tag mit Handel: Quantile (€) und Anteil unter Schwellen */
+  dayTurnover: { n: number; p10: number; p25: number; median: number; belowEur: Record<string, number> };
+  /** Ortskenntnis am Laufende je Profil: Anteil Spieler mit höchster Stufe ≥ 1/2/3, Ø Städte ab Bekannt */
+  knowledge: Record<string, { n: number; atLeast: [number, number, number]; knownCitiesMean: number }>;
+}
+
 const eur = (ct: number) => Math.round(ct / 100);
+const r3 = (x: number) => Math.round(x * 1000) / 1000;
+
+function planStats(results: SeedResult[]): Summary['plan'] {
+  const by: Record<string, number[]> = {};
+  for (const r of results) for (const [k, v] of Object.entries(r.plan ?? {})) (by[k] ??= []).push(...v);
+  const out: Summary['plan'] = {};
+  for (const [k, xs] of Object.entries(by).sort()) {
+    out[k] = { n: xs.length, p10: r3(quantile(xs, 0.1)), median: r3(quantile(xs, 0.5)), p90: r3(quantile(xs, 0.9)), meanAbsDev: r3(mean(xs.map((x) => Math.abs(x - 1)))) };
+  }
+  return out;
+}
+
+function fairStats(results: SeedResult[]): FairSummary | undefined {
+  const rs = results.filter((r) => r.fair);
+  if (!rs.length) return undefined;
+  const fid = new Map<string, { cls: string; hit: number; n: number }>();
+  for (const r of rs) for (const [k, f] of Object.entries(r.fair!.fidelity)) {
+    const a = fid.get(k) ?? { cls: f.cls, hit: 0, n: 0 };
+    a.hit += f.hit;
+    a.n += f.n;
+    fid.set(k, a);
+  }
+  const fidelity = [...fid].map(([key, f]) => ({ key, cls: f.cls, share: r3(f.n ? f.hit / f.n : 0) })).sort((a, b) => a.share - b.share || a.key.localeCompare(b.key));
+  const tv = rs.flatMap((r) => r.fair!.dayTurnoverCt);
+  const belowEur: Record<string, number> = {};
+  for (const e of [50, 100, 200, 500, 1000]) belowEur[e] = r3(tv.filter((x) => x < e * 100).length / Math.max(1, tv.length));
+  const knowledge: FairSummary['knowledge'] = {};
+  const byProf: Record<string, Array<{ maxLevel: number; known: number }>> = {};
+  for (const r of rs) for (const k of r.fair!.knowledge) (byProf[k.profile] ??= []).push(k);
+  for (const [id, xs] of Object.entries(byProf).sort()) {
+    const share = (l: number) => r3(xs.filter((x) => x.maxLevel >= l).length / xs.length);
+    knowledge[id] = { n: xs.length, atLeast: [share(1), share(2), share(3)], knownCitiesMean: Math.round(mean(xs.map((x) => x.known)) * 10) / 10 };
+  }
+  return {
+    fidelity,
+    fidelityMean: r3(mean(fidelity.map((f) => f.share))),
+    dayTurnover: { n: tv.length, p10: eur(quantile(tv, 0.1)), p25: eur(quantile(tv, 0.25)), median: eur(quantile(tv, 0.5)), belowEur },
+    knowledge,
+  };
+}
 
 const MILESTONES: Array<[string, (r: SeedResult['tracked'][number]) => number | null]> = [
   ['Kleinwagen', (r) => r.milestones['vehicle:kleinwagen'] ?? null],
@@ -216,6 +270,8 @@ export function summarize(
     population: { giniMedian: Math.round(quantile(ginis, 0.5) * 1000) / 1000, topToMedianMedian: Math.round(quantile(topMed, 0.5) * 10) / 10 },
     allPlayers: allPlayerStats(results),
     crashes: crashStats(results),
+    plan: planStats(results),
+    fair: fairStats(results),
     market: {
       priceRatioMean: Math.round(mean(priceRatios) * 1000) / 1000,
       priceRatioMin: Math.round(Math.min(...priceRatios) * 1000) / 1000,
@@ -396,6 +452,21 @@ export function toMarkdown(s: Summary): string {
     L.push('');
     L.push(`Erster Rückgang von k je Seed: ${s.handover.firstDrop.map((f) => (f.day ? `Tag ${f.day} bei ${f.players} Spielern` : 'kein Rückgang')).join('; ')}. k am Ende: ${s.handover.firstDrop.map((f) => f.kEnd).join(', ')}.`);
     L.push('');
+  }
+  if (Object.keys(s.plan).length) {
+    L.push('');
+    L.push('**Planbarkeit (T-802) [gemessen]:** realisierter ÷ erwarteter Erlös je Handelsfahrt nach Schätzquelle/Ortskenntnis-Stufe (local = Vollwissen bzw. Ziel = Standort)');
+    L.push('');
+    L.push('| Quelle/Stufe | Fahrten | P10 | Median | P90 | Ø \\|Abweichung\\| |');
+    L.push('|---|---:|---:|---:|---:|---:|');
+    for (const [k, v] of Object.entries(s.plan)) L.push(`| ${k} | ${v.n} | ${v.p10} | ${v.median} | ${v.p90} | ${v.meanAbsDev} |`);
+  }
+  if (s.fair) {
+    const f = s.fair;
+    L.push('');
+    L.push(`**Marktwissen (T-802, fairInfo) [gemessen]:** Klischee-Treue im laufenden Markt Ø ${f.fidelityMean} über ${f.fidelity.length} Klischees; schwächste: ${f.fidelity.slice(0, 6).map((x) => `\`${x.key}\` (${x.cls}) ${x.share}`).join(', ')}.`);
+    L.push(`- Tagesumsatz je Spieler, Stadt und Handelstag: Median ${fmt(f.dayTurnover.median)} €, P25 ${fmt(f.dayTurnover.p25)} €, P10 ${fmt(f.dayTurnover.p10)} €; unter 50/100/200/500/1 000 €: ${Object.values(f.dayTurnover.belowEur).map((x) => `${Math.round(x * 1000) / 10} %`).join(' / ')} (n = ${f.dayTurnover.n}).`);
+    L.push(`- Ortskenntnis am Ende (Anteil Spieler mit höchster Stufe ≥ Bekannt / Stammkunde / Einheimisch; Ø Städte ab Bekannt): ${Object.entries(f.knowledge).map(([id, k]) => `${id} ${k.atLeast.map((x) => `${Math.round(x * 100)} %`).join('/')}, ${k.knownCitiesMean}`).join('; ')}.`);
   }
   L.push(`- Umsatzanteil je Ware: ${Object.entries(s.market.goodShare).map(([g, v]) => `${g} ${(v * 100).toFixed(0)} %`).join(', ')}.`);
   L.push(`- Umsatzstärkste Märkte: ${s.market.topMarkets.slice(0, 5).map((m) => `\`${m.key}\` ${fmt(m.volumeEur)} €/Tag (P/P* ${m.priceRatio}, knapp ${(m.scarce * 100).toFixed(0)} %)`).join('; ')}.`);

@@ -8,9 +8,10 @@
  *
  * Ergebnisse: sim/out/<szenario>/summary.json und summary.md
  */
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { loadParams, loadProposals, SIM_ROOT, withOverride } from './params.js';
 import { registryMarkdown } from './registry.js';
@@ -32,20 +33,52 @@ function args(name: string): string[] {
   return out;
 }
 
-async function runParallel(params: unknown, proposals: unknown, scenario: Scenario): Promise<SeedResult[]> {
+/** Hash aller Quelltexte, die das Ergebnis bestimmen (sim/src, backend/src/domain), für den Seed-Cache. */
+function sourceHash(): string {
+  const h = createHash('sha256');
+  const walk = (dir: string) => {
+    for (const f of readdirSync(dir).sort()) {
+      const p = join(dir, f);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (f.endsWith('.ts')) h.update(p.slice(p.indexOf('src'))).update(readFileSync(p));
+    }
+  };
+  walk(resolve(SIM_ROOT, 'src'));
+  walk(resolve(SIM_ROOT, '../backend/src/domain'));
+  return h.digest('hex');
+}
+
+/**
+ * Seeds parallel ausführen. Mit `cacheDir` (Option --resume) wird jedes Seed-Ergebnis sofort gespeichert und bei
+ * einem Neustart wiederverwendet; der Schlüssel umfasst Szenario, Parameter, Vorschläge, Seed und Quelltexte.
+ */
+async function runParallel(params: unknown, proposals: unknown, scenario: Scenario, cacheDir?: string): Promise<SeedResult[]> {
   const seeds = Array.from({ length: scenario.seeds }, (_, i) => `${scenario.seedPrefix ?? scenario.id}-${i + 1}`);
   const results: SeedResult[] = new Array(seeds.length);
   const threads = Math.max(1, Math.min(cpus().length, seeds.length));
   let next = 0;
   const workerUrl = new URL('./worker.ts', import.meta.url);
+  const base = cacheDir ? createHash('sha256').update(JSON.stringify({ scenario, params, proposals, src: sourceHash() })).digest('hex').slice(0, 16) : '';
+  if (cacheDir) mkdirSync(cacheDir, { recursive: true });
+  const cacheFile = (seed: string) => join(cacheDir!, `${seed}.${base}.json`);
   async function lane() {
     while (next < seeds.length) {
       const i = next++;
+      const f = cacheDir ? cacheFile(seeds[i]!) : '';
+      if (cacheDir && existsSync(f)) {
+        results[i] = JSON.parse(readFileSync(f, 'utf8')) as SeedResult;
+        process.stderr.write('+');
+        continue;
+      }
       results[i] = await new Promise<SeedResult>((res, rej) => {
         const w = new Worker(workerUrl, { workerData: { params, proposals, scenario, seed: seeds[i] }, execArgv: ['--import', 'tsx'] });
         w.once('message', res);
         w.once('error', rej);
       });
+      if (cacheDir) {
+        writeFileSync(`${f}.tmp`, JSON.stringify(results[i]));
+        renameSync(`${f}.tmp`, f);
+      }
       process.stderr.write('.');
     }
   }
@@ -71,7 +104,8 @@ async function main() {
     const scenario: Scenario = { ...structuredClone(exp.scenario), seeds: Number(arg('seeds') ?? CHECK_SEEDS) };
     const t0 = Date.now();
     process.stderr.write(`balance-check (${scenario.id}): ${scenario.days} Tage × ${scenario.seeds} Seeds `);
-    const results = await runParallel(loaded.data, proposals.data, scenario);
+    const outDir = resolve(arg('out') ?? resolve(SIM_ROOT, 'out'));
+    const results = await runParallel(loaded.data, proposals.data, scenario, process.argv.includes('--resume') ? resolve(outDir, 'balance-check-seeds') : undefined);
     const summary = summarize(scenario, results, {
       hypothesis: exp.hypothesis,
       overrides: {},
@@ -112,7 +146,7 @@ async function main() {
     for (const [k, v] of Object.entries(overrides)) params = withOverride(params, k, v);
     const t0 = Date.now();
     process.stderr.write(`${id}: ${scenario.days} Tage × ${scenario.seeds} Seeds `);
-    const results = await runParallel(params, proposals.data, scenario);
+    const results = await runParallel(params, proposals.data, scenario, process.argv.includes('--resume') ? resolve(arg('out') ?? resolve(SIM_ROOT, 'out'), id, 'seeds') : undefined);
     const summary = summarize(scenario, results, {
       hypothesis: exp.hypothesis,
       overrides,
