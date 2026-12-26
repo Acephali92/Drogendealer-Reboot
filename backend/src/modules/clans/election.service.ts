@@ -387,7 +387,9 @@ async function closeElection(tx: Tx, params: GameParameters, ballotId: string, c
     winnerId = members[0]!.playerId;
     resolution = 'single_member';
   } else if (standing.length === 0) {
-    // Every candidate left: the remaining members by rank, tenure and id (no votes).
+    // Every candidate left: candidates are determined anew from the remaining members with the same fallback
+    // chain, valid votes count (Agent 2, clans.md §6). Votes can only name candidates fixed at the start
+    // (ClanBallotVote_check), and all of them are gone, so no valid vote remains: rank, tenure and id decide.
     winnerId = electionResult(
       params,
       members.map((m) => info(m, tick)),
