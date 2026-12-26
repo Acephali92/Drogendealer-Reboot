@@ -1477,20 +1477,22 @@ Mit Vollwissen lag X ÷ E bei 1,5 (Vorab-Schätzung vom 15.12.). ADR-026 verklei
 
 ### 11.2 Signale [gemessen, Sim-Takt 10 min]
 
-- **Aktive Stunden je Tag trennen schlecht.** X hat im Median 3 h (P90 6 h), weil er die meiste Zeit reist und dabei keine Züge macht. H und S liegen bei 1–3 h.
-- **Längste Pause unter 6 h an 3 Tagen in Folge:**
-  - markiert 0 % von A–E, H und S;
-  - erkennt X zu 50 % (Median Tag 5), Y zu 0 %.
+Die konkreten Schwellen und Erkennungsquoten sind Betriebs-Konfiguration und stehen nicht hier (ADR-026 Punkt 7). Agent 1 und Agent 3 haben sie per Nachricht.
+
+- **Aktive Stunden je Tag trennen schlecht.** Ein Bot reist die meiste Zeit und macht dabei keine Züge, deshalb liegen seine aktiven Stunden je Tag im Bereich menschlicher Spieler.
+- **Längste Pause an mehreren Tagen in Folge:**
+  - kein Fehlalarm bei A–E, H und S;
+  - erkennt einen Teil der Bots, die rund um die Uhr laufen;
+  - einen Bot mit Schlafpause erkennt das Signal nicht.
 - **Verschiedene Uhrzeit-Stunden mit Zügen in 7 Tagen:**
-  - H und S erreichen höchstens 13.
-  - Ab 16: X 92 %, Y 96 % (jeweils Tag 7).
-  - **Einschränkung [Annahme]:** A–E verteilen ihre Sitzungen in der Sim gleichmäßig über 24 h, ohne Tagesrhythmus. Sie würden fälschlich markiert (E 100 %) und taugen hier nicht als Vergleich. Die Schwelle ist mit der anonymen Tagesstatistik `ActivityHistogramDaily` (#156/#157) an echten Spielern zu kalibrieren.
+  - trennt beide Bots klar von Dauerspieler und Schichtarbeiter.
+  - **Einschränkung [Annahme]:** A–E verteilen ihre Sitzungen in der Sim gleichmäßig über 24 h, ohne Tagesrhythmus. Sie taugen hier nicht als Vergleich. Die Schwelle ist mit der anonymen Tagesstatistik `ActivityHistogramDaily` (#156/#157) an echten Spielern zu kalibrieren.
 - [Annahme] Reaktionszeiten unter einer Sekunde bildet die Sim nicht ab. Die Schwellen der ms-Histogramme (T-805) kommen aus T-808 und Testspielen.
 
 ### 11.3 Empfehlungen (Schwellenwerte nur an Agent 1 und Agent 3, ADR-026 Punkt 7)
 
 - **T-804:** Ratengrenzen schützen Server und API. Für die Rangliste sind sie praktisch wirkungslos, denn ein Bot braucht nur etwa 4–5 Fahrten und 10–20 Züge pro Tag.
 - **T-805:**
-  - Hauptsignal: „Uhrzeit-Abdeckung in 7 Tagen“.
-  - Zweitsignal: „längste Pause an mehreren Tagen in Folge“, jeweils über die Tageswerte (`longestIdleRunHours` mit Übertrag).
+  - Hauptsignal: Uhrzeit-Abdeckung über 7 Tage.
+  - Zweitsignal: längste Pause an mehreren Tagen in Folge, jeweils über die Tageswerte (`longestIdleRunHours` mit Übertrag).
   - Ein Bot mit festem Schlaffenster entgeht beiden Signalen. Sein Restvorsprung gegenüber einem starken menschlichen Optimierer ist klein (Y ÷ E ≈ 0,9). Gegenüber Durchschnittsspielern bleibt er groß und lässt sich nur über die Spielmechanik begrenzen.
