@@ -53,6 +53,8 @@
     },
     "EX-CLN-08": {
       "candidates": "PAB",
+      "grace_5000": false,
+      "grace_first_inactive": 5509,
       "inactive_3991": true,
       "inactive_3992": false,
       "majority": "A",
@@ -65488,6 +65490,6 @@
   ],
   "sources": {
     "parameters.toml": "25700a54b85f05c9424d3ef93e8832e55d743dca5b400f64ba8c85d23a35c45b",
-    "verify.py": "38d6cc5682e470a89bd8ae6db5c03694ccbaa05356e3e9b4b1313c6147699d86"
+    "verify.py": "c600e34a6a435257b3458e0488972cb49d1f04c8067e64f9bd726ccffb3a4444"
   }
 }

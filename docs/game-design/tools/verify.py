@@ -629,9 +629,10 @@ def clan_networth(treasury: int, members: list[dict]) -> int:
                           for m in members)
 
 
-def pate_inactive(last_seen_tick: int, tick: int) -> bool:
-    """F-CLN-08: Pate inaktiv, wenn seine letzte angemeldete Anfrage vor Beginn von Tick (tick − inactive_pate_ticks) lag."""
-    return last_seen_tick < tick - CLN["inactive_pate_ticks"]
+def pate_inactive(last_seen_tick: int, tick: int, office_start_tick: int = 0) -> bool:
+    """F-CLN-08: Pate inaktiv, wenn max(letzte angemeldete Anfrage, Amtsbeginn) vor Beginn von Tick
+    (tick − inactive_pate_ticks) lag (Schonfrist für frisch Gewählte)."""
+    return max(last_seen_tick, office_start_tick) < tick - CLN["inactive_pate_ticks"]
 
 
 def election_candidates(members: list[dict]) -> list[dict]:
@@ -1380,7 +1381,9 @@ def ex_cln_08():
     return {"inactive_3991": pate_inactive(3_991, t), "inactive_3992": pate_inactive(3_992, t),
             "candidates": "".join(m["id"] for m in election_candidates(clan)),
             "no_votes": election_result(clan, {}), "tie": election_result(clan, {"A": "A", "P": "P"}),
-            "majority": election_result(clan, {"A": "A", "B": "A", "D": "P"})}
+            "majority": election_result(clan, {"A": "A", "B": "A", "D": "P"}),
+            "grace_5000": pate_inactive(1_000, t, 4_500),
+            "grace_first_inactive": next(k for k in range(t, t + 2_000) if pate_inactive(1_000, k, 4_500))}
 
 
 def ex_cln_06():
@@ -1635,7 +1638,7 @@ EXPECTED: dict[str, dict] = {
     'EX-CLN-04': {'tax': 80000, 'tax_capped': 100000, 'capos': 3, 'payout': 5000000},
     'EX-CLN-07': {'NW_clan': 8685000, 'sum_with_share': 8685000, 'double_counted': 11685000},
     'EX-CLN-08': {'inactive_3991': True, 'inactive_3992': False, 'candidates': 'PAB', 'no_votes': 'P', 'tie': 'P',
-                  'majority': 'A'},
+                  'majority': 'A', 'grace_5000': False, 'grace_first_inactive': 5509},
     'EX-CLN-05': {'candidates': 'AB', 'majority': 'B', 'tie': 'A', 'no_votes': 'A', 'single': 'D'},
     'EX-CLN-06': {'eligible_14': 14, 'needed_14': 10, 'nine_yes': False, 'ten_yes': True, 'needed_3': 2, 'small_passed': True},
     'EX-ML-01': {'R': 6000, 'x_max': 18000, 'fee': 0.09, 'credit': 5460, 'p_tick': 0.00108, 'p_day': 0.1441},
