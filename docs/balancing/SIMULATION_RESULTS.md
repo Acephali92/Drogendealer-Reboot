@@ -1579,6 +1579,12 @@ Werte: Klischee-Treue im laufenden Markt; unter Startkapital ohne Schuldenfalle 
 - [Hypothese] **Empfehlung:**
   - Kopenhagen `supply.haschisch` = 1,8 übernehmen.
   - Köln: 1,4 oder 1,5 nach Agent 2s Wahl. Die Verschlechterung bei C sollte vorher ein zweiter Lauf mit anderem Seed-Präfix bestätigen oder widerlegen.
+- **Bestätigungslauf Köln `demand.gras` 1,5** (Auftrag Agent 2; neue Seeds `koeln-check`, 48 Seeds gepaart, sonst wie oben; 0 Invariantenverletzungen):
+  - **Statisch:** verify.py bestanden, INV-03/04/05/20 ok (Referenzroute Amsterdam → Köln Gras +910 €); B-2 unverändert (1.470 €/h, Dominanz-Index 39,7, Kokain 90 %).
+  - **Treue:** Köln-Gras steigt von 0,731 auf 0,872, der Durchschnitt über 32 Klischees von 0,928 auf 0,932.
+  - **Schuldenfalle**, gepaart je Seed mit Bootstrap-95-%-Intervall: A 30,6 → 26,9 % (Δ −3,7 [−7,9; +0,8]); B 18,3 → 14,1 % (Δ −4,2 [−8,6; +0,2]); **C 18,4 → 17,4 % (Δ −1,0 [−7,3; +4,9])**; E 5,6 → 3,5 % (Δ −2,1 [−5,6; +0,7]).
+  - Mit derselben Methode war der Anstieg bei C mit Köln 1,4 nicht signifikant (Δ +5,6 [−2,8; +13,9], 24 Seeds).
+  - **Ergebnis:** Agent 2s Kriterium ist erfüllt, die Schuldenfalle bei C ist nicht signifikant schlechter. Köln 1,5 ist unbedenklich.
 
 ## 11. Bot-Vorsprung und Verhaltenssignale (T-802 b, ADR-026)
 
