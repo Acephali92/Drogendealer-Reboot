@@ -1506,7 +1506,8 @@ Population wie T-802 (b): A–E sowie X, Y, H und S mit E-Strategie, gepaart geg
 - **Bei 300 Spielern brechen die Vermögen von B und C ein**, auch mit Vollwissen. Die Margen fallen auf etwa 0,24. Nur E bleibt deutlich im Plus.
 - **Der Vorteil von Vollwissen schrumpft mit der Spielerzahl**, bei E von ×4 (30 Spieler) auf ×1,05 (300 Spieler). Wenn viele Spieler da sind, kostet die fehlende Fernsicht also wenig.
 - [Annahme] **Die NPC-Händler bleiben in allen Varianten gleich stark** (`npcIntensity` 1). Nach der PO-Entscheidung werden NPCs bei vielen Spielern reduziert. Die Varianten mit 300 Spielern sind damit eine Obergrenze des Gedränges.
-- [Hypothese] **Offene Fragen bei 300 Spielern:** Wie stark NPCs zurückgefahren werden müssen, damit B und C auch dann tragen, sollte ein eigener Lauf klären (300 Spieler × `npcIntensity` 0,5 / 0). Ebenso offen ist, wie viele Spieler gleichzeitig in einer Welt vorgesehen sind (Server-Kapazität, Agent 1/3).
+- **Einordnung (Agent 2, PO-Entscheidung „wenige Spieler, keine Resets“):** 30–100 Spieler je Welt sind der realistische Bereich, 300 ist ein Stresstest.
+- [Hypothese] **Offene Frage bei 300 Spielern:** Ob der NPC-Rückbau nach F-NPC (`npc.handover_*`, EX-NPC-04) den Einbruch von B und C abfängt, soll ein eigener Lauf über 90 Tage klären (300 Spieler mit und ohne Rückbau, gepaart). Niedrige Priorität.
 
 ## 11. Bot-Vorsprung und Verhaltenssignale (T-802 b, ADR-026)
 
