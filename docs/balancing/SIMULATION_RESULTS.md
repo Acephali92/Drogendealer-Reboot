@@ -1539,6 +1539,18 @@ Werte: unter Startkapital ohne Schuldenfalle / Schuldenfalle (alle Spieler des P
 - **Prüfpflicht Schuldenfalle:** Ohne Hebel liegt die Schuldenfalle über 365 Tage deutlich über der Vollwissen-Basis: A 44 statt 5 %, B 18 statt 7 %, C 25 statt 10 %. Das entspricht dem 90-Tage-Befund aus §10.1 und §10.8. Ob L2 das auch über 365 Tage abfängt, ist der vereinbarte Prüflauf nach der PO-Entscheidung.
 - Mit Vollwissen ändert der Wiederanlauf wenig. Die Schuldenfalle von C steigt von 7 auf 10 %. [Hypothese] Die Ursache ist eher Streuung, denn jeder Neuanfang ist wieder dem Risiko ausgesetzt.
 - [Annahme] **Die Wiederanlauf-Regeln sind eine Heuristik für einen rationalen Spieler.** Ein Mensch würde es nach einer Durststrecke wieder versuchen und ein unbezahlbares Fahrzeug verkaufen. Die Geschwindigkeit der Erholung (2 % je Entscheidung) ist nicht kalibriert.
+- **Stichprobe 90 Tage mit Wiederanlauf** (`--opt botRestart=true`, sonst wie §10.8). Werte: unter Startkapital ohne Schuldenfalle / Schuldenfalle.
+
+| Lauf | A | B | C | X ÷ E | Y ÷ E |
+|---|---|---|---|---|---|
+| `t802-bots` | 41 / 45 % | 1 / 17 % | 0 / 23 % | 0,96 (0,74–1,25) | 1,00 (0,74–1,09) |
+| `t802-bots` + Wiederanlauf | 34 / 38 % | 1 / 16 % | 1 / 21 % | 1,35 (0,98–1,77) | 0,84 (0,75–1,47) |
+| L2 `t802-lever-o2` | 9 / 3 % | 1 / 4 % | 2 / 13 % | 0,98 (0,79–1,26) | 1,02 (0,77–1,20) |
+| L2 + Wiederanlauf | 7 / 3 % | 0 / 5 % | 0 / 13 % | 1,24 (1,00–1,66) | 0,72 (0,49–0,94) |
+
+  - **Die Aussagen aus §10.8 bleiben gültig.** Ohne Hebel wird das Ziel klar verfehlt, mit L2 wird es erreicht. Der Wiederanlauf verbessert A über 90 Tage um einige Prozentpunkte.
+  - Der 24/7-Bot X profitiert mit Wiederanlauf etwas mehr als E. [Hypothese] Seine vielen Entscheidungen lassen den Prognosefaktor schneller wieder steigen.
+  - **Festlegung:** `botRestart` wird für alle künftigen Läufe mit fairInfo verwendet, auch für den L2-Prüflauf über 365 Tage. Die Option bleibt ein Schalter und wird nicht Standard, damit die bisherigen Ergebnisse reproduzierbar bleiben.
 
 ## 11. Bot-Vorsprung und Verhaltenssignale (T-802 b, ADR-026)
 
