@@ -1552,6 +1552,34 @@ Werte: unter Startkapital ohne Schuldenfalle / Schuldenfalle (alle Spieler des P
   - Der 24/7-Bot X profitiert mit Wiederanlauf etwas mehr als E. [Hypothese] Seine vielen Entscheidungen lassen den Prognosefaktor schneller wieder steigen.
   - **Festlegung:** `botRestart` wird für alle künftigen Läufe mit fairInfo verwendet, auch für den L2-Prüflauf über 365 Tage. Die Option bleibt ein Schalter und wird nicht Standard, damit die bisherigen Ergebnisse reproduzierbar bleiben.
 
+### 10.11 Klischee-Kandidaten Köln-Gras und Kopenhagen-Haschisch (Folgeauftrag T-135) [gemessen]
+
+- **Setup:**
+  - `t802-fair` mit Wiederanlauf (`--opt botRestart=true`), Parameter von main (nach #160)
+  - 90 Tage × 24 Seeds, gepaart, 0 Invariantenverletzungen
+  - je Kandidat genau eine Änderung als Override
+- **Statisch:**
+  - verify.py: alle Prüfungen bestanden, INV-03/04/05/20 ok
+  - B-2 unverändert: Top-Route 1.470 €/h, Dominanz-Index 39,7 bzw. 39,8, Kokain-Anteil an den Top-10-Routen 90 %
+  - Mit Kopenhagen 1,8 kommt eine profitable Haschisch-Route hinzu (169 statt 168).
+
+Werte: Klischee-Treue im laufenden Markt; unter Startkapital ohne Schuldenfalle / Schuldenfalle.
+
+| Lauf | Treue Köln-Gras | Treue Kopenhagen-Haschisch | Ø Treue (32) | A | B | C | E |
+|---|---|---|---|---|---|---|---|
+| Basis | 0,734 | 0,737 | 0,928 | 32 / 30 % | 0 / 13 % | 0 / 17 % | 0 / 1 % |
+| Köln `demand.gras` 1,3 → 1,4 | **0,822** | 0,737 | 0,930 | 30 / 26 % | 1 / 15 % | 0 / 23 % | 0 / 4 % |
+| Kopenhagen `supply.haschisch` 1,5 → 1,8 | 0,736 | **0,927** | 0,933 | 36 / 31 % | 1 / 12 % | 1 / 17 % | 0 / 3 % |
+
+- **Beide Kandidaten wirken nur auf ihr eigenes Klischee.** Kopenhagen 1,8 macht „Haschisch billig“ praktisch so treu wie den Durchschnitt. Köln 1,4 hebt Köln-Gras auf 0,82; mit 1,5 (e3, §10.8) waren es 0,87.
+- **Umsatz und Preise:** Der Umsatzanteil je Ware bleibt gleich (Kokain 47–48 %), P/P* liegt bei 0,99–1,03.
+- **Prüfpflicht Schuldenfalle:**
+  - Mit Köln 1,4 steigt sie bei C von 17 auf 23 % und bei E von 1 auf 4 %. Bei C sind das knapp 2 Standardfehler: rund 3 Prozentpunkte bei 144 Spielern ([Annahme], binomial). Das ist nicht sicher von Streuung zu unterscheiden, aber gemeldet.
+  - Mit Kopenhagen 1,8 gibt es keine auffällige Änderung.
+- [Hypothese] **Empfehlung:**
+  - Kopenhagen `supply.haschisch` = 1,8 übernehmen.
+  - Köln: 1,4 oder 1,5 nach Agent 2s Wahl. Die Verschlechterung bei C sollte vorher ein zweiter Lauf mit anderem Seed-Präfix bestätigen oder widerlegen.
+
 ## 11. Bot-Vorsprung und Verhaltenssignale (T-802 b, ADR-026)
 
 > `t802-bots`: 90 Tage × 24 Seeds, fairInfo, Parameter vor #137. Beobachtet werden A–E sowie mit E-Strategie (Fehlerquote 0, Rundkurs, Amortisation):
