@@ -2,7 +2,7 @@
  * Kommandozeile der Balancing-Simulation.
  *
  *   npm run sim -- list
- *   npm run sim -- run base ext --params ../docs/game-design/parameters.toml [--seeds 4] [--days 30] [--set economy.elasticity=0.4]
+ *   npm run sim -- run base ext --params ../docs/game-design/parameters.toml [--seeds 4] [--days 30] [--set economy.elasticity=0.4] [--opt botRestart=true]
  *   npm run sim -- registry            # Tabelle für docs/balancing/BALANCING_PARAMETERS.md
  *   npm run sim -- check [--seeds 24]  # nächtlicher balance-check (ADR-012, T-503), Exit 1 bei Zielverletzung
  *
@@ -136,6 +136,11 @@ async function main() {
       scenario.days = Number(arg('days'));
       scenario.checkpoints = scenario.checkpoints.filter((d) => d <= scenario.days);
       if (!scenario.checkpoints.includes(scenario.days)) scenario.checkpoints.push(scenario.days);
+    }
+    // Sim-Optionen überschreiben: --opt name=wert (true/false oder Zahl), z. B. --opt botRestart=true
+    for (const kv of args('opt')) {
+      const [k, v] = kv.split('=');
+      (scenario.options as Record<string, unknown>)[k!] = v === 'true' ? true : v === 'false' ? false : Number(v);
     }
     const overrides: Record<string, number> = { ...(exp.overrides ?? {}) };
     for (const kv of args('set')) {

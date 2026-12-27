@@ -1509,6 +1509,37 @@ Population wie T-802 (b): A–E sowie X, Y, H und S mit E-Strategie, gepaart geg
 - **Einordnung (Agent 2, PO-Entscheidung „wenige Spieler, keine Resets“):** 30–100 Spieler je Welt sind der realistische Bereich, 300 ist ein Stresstest.
 - [Hypothese] **Offene Frage bei 300 Spielern:** Ob der NPC-Rückbau nach F-NPC (`npc.handover_*`, EX-NPC-04) den Einbruch von B und C abfängt, soll ein eigener Lauf über 90 Tage klären (300 Spieler mit und ohne Rückbau, gepaart). Niedrige Priorität.
 
+### 10.10 365 Tage ohne Fernsicht (`t802-fair-365`) und Bot-Wiederanlauf [gemessen]
+
+365 Tage × 24 Seeds, Parameter von main (nach #160), gepaart (`t120-final-365`), 0 Invariantenverletzungen.
+
+- **Befund im ersten Lauf: ein Bot-Artefakt.**
+  - In 13 von 24 Seeds hatte sich das Vermögen beobachteter Bots in den letzten 30 Tagen nicht mehr verändert. Mit Vollwissen kam das nur in einem Seed vor (`t135-heat20-365`).
+  - Die Bots steckten in zwei Fallen, die nichts mit der Spielmechanik zu tun haben:
+    1. **Prognosefaktor:** Der Bot lernt seinen Prognosefaktor nur beim Handeln. Ohne Fernsicht sinkt der Faktor nach Überschätzungen. Bei etwa 0,6 lohnt keine Fahrt mehr, und der Bot handelt nie wieder. Diagnose: Seed 19, Tag 230, E mit 163.000 €, LKW, Faktor 0,59, keine Ladung.
+    2. **Fahrzeug ohne Kapital:** Ein Bot mit LKW und wenigen hundert Euro gilt nicht als „pleite“ (Grenze: ein Zehntel des Startkapitals). Er verkauft den LKW nicht und kann keine Ladung mehr bezahlen.
+- **Abhilfe:** neue Sim-Option `botRestart`.
+  - Im Leerlauf erholt sich der Prognosefaktor um 2 % der Lücke zu 1 je Entscheidung.
+  - Ein Fahrzeug wird verkauft, wenn das Geld unter 5 % seines Wiederverkaufswerts fällt.
+  - Ohne die Option bleiben alle bisherigen Läufe bitgleich.
+  - Mit Wiederanlauf bleiben nur noch A- und D-Bots stehen, mit einigen hundert Euro ohne Fahrzeug. E und C frieren nicht mehr ein.
+
+Werte: unter Startkapital ohne Schuldenfalle / Schuldenfalle (alle Spieler des Profils); Median-Vermögen an Tag 90 / 365.
+
+| Lauf | A | B | C | E | Vermögen B | Vermögen E |
+|---|---|---|---|---|---|---|
+| Vollwissen (`t135-heat20-365`) | 2 / 7 % | 1 / 6 % | 0 / 7 % | 0 / 1 % | 120 / 503 Tsd. € | 394 / 1.617 Tsd. € |
+| Vollwissen + Wiederanlauf (`t802-full-365-r`) | 2 / 5 % | 1 / 7 % | 0 / 10 % | 0 / 1 % | 129 / 470 Tsd. € | 386 / 1.530 Tsd. € |
+| fair, ohne Wiederanlauf (`t802-fair-365`), **Artefakt** | 23 / 58 % | 1 / 19 % | 0 / 18 % | 0 / 1 % | 60 / 190 Tsd. € | 179 / 367 Tsd. € |
+| fair + Wiederanlauf (`t802-fair-365-r`) | 14 / 44 % | 0 / 18 % | 0 / 25 % | 0 / 3 % | 71 / 183 Tsd. € | 222 / 840 Tsd. € |
+
+- **Langfristig holen die Spieler ohne Fernsicht nicht auf.** Die Hypothese des Szenarios ist widerlegt. Vergleich jeweils mit Wiederanlauf:
+  - E erreicht über das ganze Jahr etwa 55–60 % des Vollwissen-Vermögens (Tag 90: 0,57; Tag 180: 0,60; Tag 365: 0,55).
+  - Bei B und C wächst der Abstand: B fällt von 0,55 auf 0,39, C von 0,63 auf 0,32.
+- **Prüfpflicht Schuldenfalle:** Ohne Hebel liegt die Schuldenfalle über 365 Tage deutlich über der Vollwissen-Basis: A 44 statt 5 %, B 18 statt 7 %, C 25 statt 10 %. Das entspricht dem 90-Tage-Befund aus §10.1 und §10.8. Ob L2 das auch über 365 Tage abfängt, ist der vereinbarte Prüflauf nach der PO-Entscheidung.
+- Mit Vollwissen ändert der Wiederanlauf wenig. Die Schuldenfalle von C steigt von 7 auf 10 %. [Hypothese] Die Ursache ist eher Streuung, denn jeder Neuanfang ist wieder dem Risiko ausgesetzt.
+- [Annahme] **Die Wiederanlauf-Regeln sind eine Heuristik für einen rationalen Spieler.** Ein Mensch würde es nach einer Durststrecke wieder versuchen und ein unbezahlbares Fahrzeug verkaufen. Die Geschwindigkeit der Erholung (2 % je Entscheidung) ist nicht kalibriert.
+
 ## 11. Bot-Vorsprung und Verhaltenssignale (T-802 b, ADR-026)
 
 > `t802-bots`: 90 Tage × 24 Seeds, fairInfo, Parameter vor #137. Beobachtet werden A–E sowie mit E-Strategie (Fehlerquote 0, Rundkurs, Amortisation):
