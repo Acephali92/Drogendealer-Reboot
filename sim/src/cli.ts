@@ -2,7 +2,7 @@
  * Kommandozeile der Balancing-Simulation.
  *
  *   npm run sim -- list
- *   npm run sim -- run base ext --params ../docs/game-design/parameters.toml [--seeds 4] [--days 30] [--set economy.elasticity=0.4] [--opt botRestart=true]
+ *   npm run sim -- run base ext --params ../docs/game-design/parameters.toml [--seeds 4] [--days 30] [--set economy.elasticity=0.4] [--opt botRestart=true] [--seed-prefix k15]
  *   npm run sim -- registry            # Tabelle für docs/balancing/BALANCING_PARAMETERS.md
  *   npm run sim -- check [--seeds 24]  # nächtlicher balance-check (ADR-012, T-503), Exit 1 bei Zielverletzung
  *
@@ -132,6 +132,8 @@ async function main() {
     if (!exp) throw new Error(`Unbekanntes Szenario: ${id}`);
     const scenario: Scenario = structuredClone(exp.scenario);
     if (arg('seeds')) scenario.seeds = Number(arg('seeds'));
+    // Bestätigungslauf mit anderen Seeds: --seed-prefix name
+    if (arg('seed-prefix')) scenario.seedPrefix = arg('seed-prefix');
     if (arg('days')) {
       scenario.days = Number(arg('days'));
       scenario.checkpoints = scenario.checkpoints.filter((d) => d <= scenario.days);
