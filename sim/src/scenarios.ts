@@ -254,6 +254,14 @@ export const EXPERIMENTS: Record<string, Experiment> = {
     scenario: { ...sc('t802-fair-365', 'T-802: wie t120-final-365 mit fairInfo (gepaart)', 365, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true }), seedPrefix: 't120-final-365' },
     hypothesis: 'Langfristig holen die Bots über Erinnerung und Ortskenntnis auf; der Abstand zum Vollwissen schrumpft.',
   },
+  't802-fair-365-r': {
+    scenario: { ...sc('t802-fair-365-r', 'T-802: wie t802-fair-365, mit Bot-Wiederanlauf (gepaart)', 365, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, botRestart: true }), seedPrefix: 't120-final-365' },
+    hypothesis: 'Ohne die Leerlauf-Fallen der Bots (Prognosefaktor, Fahrzeug ohne Kapital) schrumpft der Abstand zum Vollwissen über 365 Tage.',
+  },
+  't802-full-365-r': {
+    scenario: { ...sc('t802-full-365-r', 'T-802: wie t120-final-365 (Vollwissen), mit Bot-Wiederanlauf (gepaart)', 365, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, botRestart: true }), seedPrefix: 't120-final-365' },
+    hypothesis: 'Vergleichsbasis zu t802-fair-365-r; der Wiederanlauf ändert das Vollwissen kaum.',
+  },
   't802-fair-t50': {
     scenario: { ...sc('t802-fair-t50', 'T-802: wie t802-fair, knowledge.min_daily_turnover 100 € → 50 € (gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairMinTurnover: 5_000 }), seedPrefix: 't120-final' },
     hypothesis: 'Die Schwelle trifft normale Handelstage kaum; halbiert ändert sie Ortskenntnis und Vermögen nur wenig.',

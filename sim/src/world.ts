@@ -110,6 +110,12 @@ export interface SimOptions {
   fairStartKnown?: boolean;
   /** T-802 (b): Aktionszeitpunkte (Kauf, Verkauf, Abfahrt) der beobachteten Spieler protokollieren */
   activityLog?: boolean;
+  /**
+   * Bot-Wiederanlauf (T-802-Diagnose 365 Tage): ohne profitable Option (1) Prognosefaktor je Leerlauf-Entscheidung
+   * um 2 % der Lücke Richtung 1 (sonst lernt der Bot nie wieder, weil er nur beim Handeln lernt) und
+   * (2) Fahrzeug verkaufen, wenn das Geld unter 5 % seines Wiederverkaufswerts liegt (Ladung leer).
+   */
+  botRestart?: boolean;
   /** T-802: beobachtete Spieler starten als Veteranen (Ortskenntnis „Einheimisch“ überall, Erinnerung an alle Märkte) */
   fairVeteranTracked?: boolean;
 }
