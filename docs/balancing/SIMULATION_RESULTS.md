@@ -1482,6 +1482,32 @@ Population wie T-802 (b): A–E sowie X, Y, H und S mit E-Strategie, gepaart geg
   - ein gepaarter Lauf über 365 Tage (Prüfpflicht Schuldenfalle);
   - eine statische Exploit-Prüfung, zum Beispiel ob Farm-Routen mit dem Tarif günstiger werden.
 
+### 10.9 Sättigung: Klischee-Routen bei 30/100/300 Spielern (Messauftrag Agent 2) [gemessen]
+
+- **Setup:**
+  - wie `t120-final` mit 30, 100 oder 300 Hintergrundspielern, je mit Vollwissen und mit fairInfo
+  - 30 Tage, 12 Seeds je Variante, gepaart, Parameter von main (nach #160)
+  - 0 Invariantenverletzungen
+  - Skript `sat.mts` (Scratchpad, nicht im Repo)
+- **Spanne:** dynamische Spanne P_Ziel/P_Quelle ÷ statische Spanne, gemittelt über den Lauf, für alle 44 Klischee-Routen („billig/spottbillig“ → „teuer/sündhaft“ derselben Ware). Dazu getrennt die 10 Routen mit der größten statischen Spanne.
+- **Vermögen:** Median an Tag 30 der beobachteten Bots (je ein Bot pro Profil und Seed, n = 12, entsprechend stark gestreut).
+
+| Spieler | Wissen | Spanne alle Routen, Median (p10–p90) | Spanne Top 10 | Vermögen Tag 30 B / C / E |
+|---|---|---|---|---|
+| 30 | voll | 0,89 (0,77–0,96) | 0,77 (0,68–0,89) | 33.560 / 26.871 / 106.525 € |
+| 30 | fair | 0,91 (0,80–0,97) | 0,80 (0,72–0,89) | 11.603 / 20.709 / 26.465 € |
+| 100 | voll | 0,86 (0,72–0,96) | 0,74 (0,64–0,87) | 16.725 / 26.695 / 59.326 € |
+| 100 | fair | 0,88 (0,78–0,95) | 0,79 (0,70–0,88) | 16.176 / 20.531 / 34.796 € |
+| 300 | voll | 0,83 (0,68–0,95) | 0,71 (0,60–0,85) | 718 / 149 / 29.773 € |
+| 300 | fair | 0,86 (0,74–0,95) | 0,77 (0,68–0,87) | −68 / −115 / 28.415 € |
+
+- **Die Klischee-Routen werden mit mehr Spielern enger, aber nur mäßig.** Bei den Top-10-Routen schrumpft die Spanne mit Vollwissen von 0,77 auf 0,71, mit fairInfo nur von 0,80 auf 0,77.
+- **Ohne Fernsicht bleibt mehr Spanne übrig.** [Hypothese] Ohne Fernsicht verteilen sich die Spieler auf mehr Routen, statt alle denselben besten Preis anzusteuern.
+- **Bei 300 Spielern brechen die Vermögen von B und C ein**, auch mit Vollwissen. Die Margen fallen auf etwa 0,24. Nur E bleibt deutlich im Plus.
+- **Der Vorteil von Vollwissen schrumpft mit der Spielerzahl**, bei E von ×4 (30 Spieler) auf ×1,05 (300 Spieler). Wenn viele Spieler da sind, kostet die fehlende Fernsicht also wenig.
+- [Annahme] **Die NPC-Händler bleiben in allen Varianten gleich stark** (`npcIntensity` 1). Nach der PO-Entscheidung werden NPCs bei vielen Spielern reduziert. Die Varianten mit 300 Spielern sind damit eine Obergrenze des Gedränges.
+- [Hypothese] **Offene Fragen bei 300 Spielern:** Wie stark NPCs zurückgefahren werden müssen, damit B und C auch dann tragen, sollte ein eigener Lauf klären (300 Spieler × `npcIntensity` 0,5 / 0). Ebenso offen ist, wie viele Spieler gleichzeitig in einer Welt vorgesehen sind (Server-Kapazität, Agent 1/3).
+
 ## 11. Bot-Vorsprung und Verhaltenssignale (T-802 b, ADR-026)
 
 > `t802-bots`: 90 Tage × 24 Seeds, fairInfo, Parameter vor #137. Beobachtet werden A–E sowie mit E-Strategie (Fehlerquote 0, Rundkurs, Amortisation):
