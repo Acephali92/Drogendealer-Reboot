@@ -26,7 +26,7 @@ Stadtattribute selbst sind **statisch** (nur durch Content-Updates änderbar).
 | Berlin | 3 700 | 1,0 | 0,55 | 185 | – | Speed 1,5 · Ecstasy 1,5 | Speed 1,4 · Ecstasy 1,6 |
 | Hamburg | 1 850 | 1,2 | 0,65 | 185 | – | Kokain 2,0 · Heroin 1,5 | – |
 | München | 1 500 | 1,6 | 0,80 | 190 | – | Kokain 0,5 · Cannabis 0,6 · Haschisch 0,7 | Kokain 1,4 |
-| Köln | 1 080 | 1,1 | 0,60 | 185 | – | – | Cannabis 1,3 |
+| Köln | 1 080 | 1,1 | 0,60 | 185 | – | – | Cannabis 1,5 |
 | Frankfurt | 770 | 1,5 | 0,70 | 185 | **ja** | Heroin 2,0 · Crack 2,5 · Weltraumwaren 0,2 | Kokain 1,5 · Weltraumwaren 1,0 |
 | Leipzig | 620 | 0,8 | 0,50 | 180 | – | Speed 2,5 | – |
 | Amsterdam | 900 | 1,3 | 0,30 | 200 | – | Cannabis · Haschisch · Psilocybin-Pilze 3,0 · Ecstasy 2,0 | – |
@@ -42,8 +42,9 @@ Stadtattribute selbst sind **statisch** (nur durch Content-Updates änderbar).
 
 Die acht Städte ab Mailand kamen mit T-127 hinzu (vom PO bestätigt 2026-12-11; Angebot/Nachfrage: Agent 5).
 Mit T-135 (ADR-027) kamen Crack (Frankfurt, Paris) hinzu, Frankfurt-Heroin 1,3 → 2,0 und Wien 1,2 → 1,3,
-damit der Ruf der Stadt (F-FAIR-01) verlässlich ist. Kopenhagen-Haschisch 1,5 → 1,8 aus demselben Grund
-(Klischee-Treue im Markt 0,74 → 0,93, Agent 5, `docs/balancing/SIMULATION_RESULTS.md` §10.11).
+damit der Ruf der Stadt (F-FAIR-01) verlässlich ist. Kopenhagen-Haschisch 1,5 → 1,8 und Köln-Cannabis
+(Nachfrage) 1,3 → 1,5 aus demselben Grund (Klischee-Treue im Markt 0,74 → 0,93 bzw. 0,73 → 0,87, Agent 5,
+`docs/balancing/SIMULATION_RESULTS.md` §10.11).
 
 Beispiel-Schlüssel: `city.muenchen.police`, `city.amsterdam.supply.gras`, `city.frankfurt.spaceport`.
 
@@ -175,7 +176,7 @@ Erzeugt mit `python3 docs/game-design/tools/verify.py --price-table`.
 
 | Ware | Berlin | Hamburg | München | Köln | Frankfurt | Leipzig | Amsterdam | Rotterdam |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Cannabis | 10,00 | 10,56 | 14,86 | 11,73 | 11,29 | 9,35 | 6,25 | 10,00 |
+| Cannabis | 10,00 | 10,56 | 14,86 | 12,60 | 11,29 | 9,35 | 6,25 | 10,00 |
 | Haschisch | 12,00 | 12,67 | 16,51 | 12,35 | 13,55 | 11,22 | 7,50 | 12,00 |
 | Psilocybin-Pilze | 15,00 | 15,84 | 17,27 | 15,44 | 16,94 | 14,03 | 9,37 | 15,00 |
 | Speed | 19,32 | 21,12 | 23,03 | 20,58 | 22,59 | 11,83 | 21,64 | 20,00 |

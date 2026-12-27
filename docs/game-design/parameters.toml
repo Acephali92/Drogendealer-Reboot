@@ -429,7 +429,7 @@ police = 0.6
 fuel_price = 185
 spaceport = false
 supply = {}
-demand = { gras = 1.3 }
+demand = { gras = 1.5 }
 reputation = "Hier kifft man gesellig – und zu Karneval sowieso."   # Stadtsatz für den Ruf (F-FAIR-01), ohne Preisaussage
 
 [city.frankfurt]
