@@ -38,11 +38,12 @@ Stadtattribute selbst sind **statisch** (nur durch Content-Updates änderbar).
 | Antwerpen | 540 | 1,1 | 0,50 | 180 | – | Kokain 2,0 | – |
 | Prag | 1 350 | 0,9 | 0,45 | 160 | – | Speed 2,0 · Psilocybin-Pilze 1,3 | – |
 | Lissabon | 550 | 0,9 | 0,30 | 175 | – | Kokain 1,8 · Haschisch 1,5 | – |
-| Kopenhagen | 650 | 1,5 | 0,55 | 195 | – | Haschisch 1,5 | Kokain 1,3 · Cannabis 1,2 |
+| Kopenhagen | 650 | 1,5 | 0,55 | 195 | – | Haschisch 1,8 | Kokain 1,3 · Cannabis 1,2 |
 
 Die acht Städte ab Mailand kamen mit T-127 hinzu (vom PO bestätigt 2026-12-11; Angebot/Nachfrage: Agent 5).
 Mit T-135 (ADR-027) kamen Crack (Frankfurt, Paris) hinzu, Frankfurt-Heroin 1,3 → 2,0 und Wien 1,2 → 1,3,
-damit der Ruf der Stadt (F-FAIR-01) verlässlich ist.
+damit der Ruf der Stadt (F-FAIR-01) verlässlich ist. Kopenhagen-Haschisch 1,5 → 1,8 aus demselben Grund
+(Klischee-Treue im Markt 0,74 → 0,93, Agent 5, `docs/balancing/SIMULATION_RESULTS.md` §10.11).
 
 Beispiel-Schlüssel: `city.muenchen.police`, `city.amsterdam.supply.gras`, `city.frankfurt.spaceport`.
 
@@ -187,7 +188,7 @@ Erzeugt mit `python3 docs/game-design/tools/verify.py --price-table`.
 | Ware | Mailand | Paris | Wien | Barcelona | Antwerpen | Prag | Lissabon | Kopenhagen |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Cannabis | 11,29 | 11,51 | 10,82 | 10,29 | 10,29 | 9,69 | 9,69 | 12,37 |
-| Haschisch | 14,85 | 15,75 | 12,98 | 7,81 | 12,35 | 11,63 | 9,49 | 11,07 |
+| Haschisch | 14,85 | 15,75 | 12,98 | 7,81 | 12,35 | 11,63 | 9,49 | 10,10 |
 | Psilocybin-Pilze | 16,94 | 17,27 | 16,23 | 15,44 | 15,44 | 12,75 | 14,53 | 16,94 |
 | Speed | 22,59 | 23,03 | 24,67 | 20,58 | 20,58 | 13,70 | 19,38 | 22,59 |
 | Ecstasy | 11,29 | 12,61 | 10,82 | 11,73 | 10,29 | 9,69 | 9,69 | 11,29 |

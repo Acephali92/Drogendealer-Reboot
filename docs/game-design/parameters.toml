@@ -560,7 +560,7 @@ wealth = 1.5
 police = 0.55
 fuel_price = 195
 spaceport = false
-supply = { haschisch = 1.5 }
+supply = { haschisch = 1.8 }
 demand = { kokain = 1.3, gras = 1.2 }
 reputation = "Hyggelig – und in der Freistadt nimmt man es nicht so genau."   # Stadtsatz für den Ruf (F-FAIR-01), ohne Preisaussage
 
