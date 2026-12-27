@@ -259,6 +259,10 @@ export async function openNoConfidence(
       `A no-confidence vote needs rank ${c.no_confidence_min_rank} or higher`,
     );
   }
+  // The vote is against the godfather, who has no say in it (n excludes him): he cannot move it himself.
+  if (me.role === 'GODFATHER') {
+    throw new AppError(403, 'FORBIDDEN', 'The godfather cannot move a no-confidence vote');
+  }
   if (await tx.clanBallot.findFirst({ where: { clanId, kind: 'ELECTION', status: 'OPEN' } })) {
     throw new AppError(409, 'CLAN_ELECTION_RUNNING', 'The clan is electing a godfather');
   }
@@ -266,7 +270,8 @@ export async function openNoConfidence(
     throw new AppError(409, 'BALLOT_ALREADY_OPEN', 'A no-confidence vote is already running');
   }
   const last = await tx.clanBallot.findFirst({
-    where: { clanId, kind: 'NO_CONFIDENCE' },
+    // Only decided votes count; one cancelled by an election does not (clans.md F-CLN-09, #166).
+    where: { clanId, kind: 'NO_CONFIDENCE', status: 'CLOSED' },
     orderBy: { opensTick: 'desc' },
     select: { opensTick: true },
   });
@@ -479,10 +484,11 @@ async function closeNoConfidence(
 }
 
 /**
- * F-CLN-08: a godfather whose last authenticated request (`lastSeenAt`, viewing counts) lies before the start of
- * tick t − inactive_pate_ticks (never seen: since becoming godfather) triggers an election – `pateInactive` of
- * the domain, measured via WorldTick.startedAt so that gaps in the tick job do not count (DB review T-309).
- * At most one election per absence: none if an inactivity election for him started after he was last seen.
+ * F-CLN-08: a godfather for whom max(last authenticated request, start of office) lies before the start of tick
+ * t − inactive_pate_ticks triggers an election (`lastSeenAt`, viewing counts; the start of office gives a freshly
+ * elected godfather a grace period, #166) – `pateInactive` of the domain, measured via WorldTick.startedAt so
+ * that gaps in the tick job do not count (DB review T-309).
+ * At most one election per absence: none if an inactivity election for him started after that point.
  * He keeps the rank GODFATHER until the result and is eligible; if he loses he becomes CAPO (closeElection).
  */
 async function checkInactiveGodfathers(tx: Tx, params: GameParameters, tick: number) {
@@ -497,11 +503,14 @@ async function checkInactiveGodfathers(tx: Tx, params: GameParameters, tick: num
     JOIN "Player" p ON p."id" = m."playerId"
     JOIN "Clan" c ON c."id" = m."clanId" AND c."dissolvedAt" IS NULL
     CROSS JOIN t
-    CROSS JOIN LATERAL (SELECT COALESCE(
+    -- max(last request, start of office): grace period for a freshly elected godfather (#166).
+    -- GREATEST ignores NULL: never seen → start of office.
+    CROSS JOIN LATERAL (SELECT GREATEST(
             p."lastSeenAt",
-            (SELECT max(e."createdAt") FROM "ClanMembershipEvent" e
-             WHERE e."clanId" = m."clanId" AND e."playerId" = m."playerId" AND e."roleAfter" = 'GODFATHER'),
-            m."joinedAt") AS at) seen
+            COALESCE(
+              (SELECT max(e."createdAt") FROM "ClanMembershipEvent" e
+               WHERE e."clanId" = m."clanId" AND e."playerId" = m."playerId" AND e."roleAfter" = 'GODFATHER'),
+              m."joinedAt")) AS at) seen
     WHERE m."role" = 'GODFATHER' AND t.at IS NOT NULL
       AND (SELECT count(*) FROM "ClanMember" o WHERE o."clanId" = m."clanId") > 1
       AND NOT EXISTS (SELECT 1 FROM "ClanBallot" b WHERE b."clanId" = m."clanId" AND b."kind" = 'ELECTION' AND b."status" = 'OPEN')

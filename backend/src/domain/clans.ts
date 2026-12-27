@@ -28,12 +28,18 @@ export function rankAtLeast(p: GameParameters, rank: ClanRank, min: ClanRank): b
 }
 
 /**
- * F-CLN-08: the godfather is inactive if his last authenticated request lay before the start of tick
- * (tick − inactive_pate_ticks). `lastSeenTick` = the tick that was running then. The tick job checks the same
- * condition via WorldTick.startedAt (election.service).
+ * F-CLN-08: the godfather is inactive if max(last authenticated request, start of office) lay before the start
+ * of tick (tick − inactive_pate_ticks); the start of office is a grace period for a freshly elected godfather.
+ * Ticks are those that were running then. The tick job checks the same condition via WorldTick.startedAt
+ * (election.service).
  */
-export function pateInactive(p: GameParameters, lastSeenTick: number, tick: number): boolean {
-  return lastSeenTick < tick - p.clans.inactive_pate_ticks;
+export function pateInactive(
+  p: GameParameters,
+  lastSeenTick: number,
+  tick: number,
+  officeStartTick = 0,
+): boolean {
+  return Math.max(lastSeenTick, officeStartTick) < tick - p.clans.inactive_pate_ticks;
 }
 
 /**
