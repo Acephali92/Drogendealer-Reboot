@@ -36,7 +36,9 @@ export function PrivacyPage() {
               </li>
               <li>
                 <strong className="text-ink">Spieldaten:</strong> Spielstand, Geld- und Handelsbuchungen,
-                Inventar, Fahrzeuge, Reisen, Clan-Mitgliedschaft, Nachrichten und Benachrichtigungen.
+                Inventar, Fahrzeuge, Reisen, Clan-Mitgliedschaft, Nachrichten und Benachrichtigungen. Bei
+                Clan-Abstimmungen (Wahl des Paten, Misstrauensvotum) wird deine Stimme gespeichert; sehen
+                kannst sie nur du, die anderen Mitglieder sehen nach dem Ende nur die Stimmenzahlen.
               </li>
               <li>
                 <strong className="text-ink">Sitzungsdaten:</strong> Anmelde-Sitzungen mit Zeitpunkt,

@@ -129,6 +129,23 @@ Bei `429 RATE_LIMITED` liest der Client die Wartezeit aus `details.retryAfterSec
 - **Mock:** localStorage `dd-mock-checkpoint=1` → der nächste Spielzug verlangt eine Kontrolle. Die Karten zeigen
   vorerst die Platzhalterbilder der Kategorien.
 
+### Clan-Wahl und Misstrauensvotum (T-309, Vertrag siehe `docs/api/API-CONTRACT.md`)
+
+- **Banner:** Ist auf der Clan-Seite `ballot` gesetzt, sehen Mitglieder oben „Wahl des Paten läuft“ bzw.
+  „Misstrauensvotum läuft“ mit dem Ende.
+- **Panel „Abstimmung“** (nur Mitglieder, `GET /clans/:id/ballot`):
+  - Anlass (`trigger`), Ende, Kandidaten mit Rang und Zugehörigkeit (`tenureTicks` × Taktlänge aus
+    `/world/clock`).
+  - Stimmberechtigte wählen per Radio-Liste und können ihre Stimme ändern. Beim Misstrauensvotum gibt es Ja/Nein.
+  - Zwischenstände zeigt das UI nicht. Die letzte Abstimmung erscheint mit Sieger, Entscheidungsart und
+    Stimmenzahlen bzw. Ja/nötig.
+- **Aktionen:** Capo und Consigliere können ein Misstrauensvotum beantragen, der Pate kann zurücktreten. Beides
+  geht nur mit Bestätigung und nur ohne laufende Abstimmung.
+- `/clan` (Link aus `CLAN_BALLOT`) leitet zum eigenen Clan weiter. Ohne T-309 im Backend (404 auf `/ballot`)
+  bleibt das Panel leer.
+- **Mock:** localStorage `dd-mock-ballot=election|no-confidence` startet im eigenen Clan eine Abstimmung.
+  `dd-mock-ballot-ms` verkürzt ihre Dauer.
+
 ### Fehlercodes, die das UI gezielt übersetzt
 
 `INSUFFICIENT_FUNDS`, `INSUFFICIENT_STOCK`, `INSUFFICIENT_CAPACITY`, `NOT_IN_CITY`, `PLAYER_BUSY`,

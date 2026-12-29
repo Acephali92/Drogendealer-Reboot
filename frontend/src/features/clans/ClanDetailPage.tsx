@@ -16,6 +16,7 @@ import { formatDateTime } from '@/lib/time';
 import { showError } from '@/lib/errors';
 import { toast } from '@/stores/toast';
 import { canInvite as roleCanInvite, ROLE_ICON, ROLE_ORDER, ROLE_TONE } from './roles';
+import { BallotBanner, BallotPanel } from './BallotPanel';
 
 export function ClanDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -53,6 +54,8 @@ export function ClanDetailPage() {
         <ArrowLeft className="h-4 w-4" />
         {t('clans.all')}
       </Link>
+
+      {me && c.ballot && <BallotBanner ballot={c.ballot} />}
 
       <section className="panel noise relative overflow-hidden p-6 sm:p-8">
         <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-brass/10 blur-3xl" />
@@ -113,22 +116,25 @@ export function ClanDetailPage() {
           </ul>
         </Panel>
 
-        {canInvite && (
-          <Panel title={t('clans.invite')} icon={<UserPlus className="h-4 w-4" />}>
-            <form onSubmit={submit} className="flex gap-2">
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={t('clans.invitePlaceholder')}
-                aria-label={t('clans.invitePlaceholder')}
-                className="h-10 min-w-0 flex-1 rounded-lg bg-bg px-3 text-sm text-ink ring-1 ring-line/20 focus:outline-none focus:ring-brass/60"
-              />
-              <Button type="submit" variant="primary" disabled={!name.trim()} loading={invite.isPending}>
-                {t('clans.invite')}
-              </Button>
-            </form>
-          </Panel>
-        )}
+        <div className="space-y-6">
+          {me && <BallotPanel clanId={c.id} myRole={me.role} />}
+          {canInvite && (
+            <Panel title={t('clans.invite')} icon={<UserPlus className="h-4 w-4" />}>
+              <form onSubmit={submit} className="flex gap-2">
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder={t('clans.invitePlaceholder')}
+                  aria-label={t('clans.invitePlaceholder')}
+                  className="h-10 min-w-0 flex-1 rounded-lg bg-bg px-3 text-sm text-ink ring-1 ring-line/20 focus:outline-none focus:ring-brass/60"
+                />
+                <Button type="submit" variant="primary" disabled={!name.trim()} loading={invite.isPending}>
+                  {t('clans.invite')}
+                </Button>
+              </form>
+            </Panel>
+          )}
+        </div>
       </div>
 
       <Modal

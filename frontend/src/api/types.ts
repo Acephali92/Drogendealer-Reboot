@@ -244,6 +244,8 @@ export interface ClanDetail extends ClanSummary {
   /** Clan-Kasse (ADR-018), nur für Mitglieder sichtbar, sonst null */
   treasury: { cash: Money; bank: Money } | null;
   members: ClanMember[];
+  /** Laufende Abstimmung (T-309) */
+  ballot: { id: string; kind: BallotKind; closesAt: ISODate } | null;
 }
 
 export interface ClanInvite {
@@ -407,3 +409,12 @@ export interface Checkpoint {
   expiresAt: ISODate;
 }
 export type CheckpointAnswer = { ok: true } | { ok: false; retryAt: ISODate };
+
+/* Clan-Wahl (T-309) – UI nutzt die Vertragsformen direkt */
+export type BallotKind = import('./contract').BallotKindDto;
+export type OpenBallot = import('./contract').OpenBallotDto;
+export type LastBallot = import('./contract').LastBallotDto;
+export interface ClanBallot {
+  ballot: OpenBallot | null;
+  last: LastBallot | null;
+}

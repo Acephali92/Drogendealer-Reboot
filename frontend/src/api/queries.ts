@@ -41,6 +41,7 @@ export const qk = {
   travel: ['travel'] as const,
   clans: ['clans'] as const,
   clan: (id: string) => ['clans', id] as const,
+  ballot: (id: string) => ['clans', id, 'ballot'] as const,
   invites: ['clan-invites'] as const,
   rankings: (t: RankingType) => ['rankings', t] as const,
   notifications: ['notifications'] as const,
@@ -434,5 +435,23 @@ export function useAnswerCheckpoint() {
     mutationFn: (v: { id: string; answer: { cardIds: string[] } | { optionIds: string[] } }) =>
       checkpointApi.answer(v.id, v.answer),
     onSettled: () => void qc.invalidateQueries({ queryKey: qk.me }),
+  });
+}
+
+/* --------------------------------------------- Clan-Wahl (T-309, F-CLN-08/09) */
+
+export const useClanBallot = (id: string | undefined, enabled: boolean) =>
+  useQuery({ queryKey: qk.ballot(id ?? ''), queryFn: () => clanApi.ballot(id!), enabled: !!id && enabled });
+
+/** Abstimmen, Misstrauensvotum beantragen, zurücktreten: danach Clan, Abstimmung, Meldungen und Spieler neu laden. */
+export function useBallotAction<V>(id: string, fn: (v: V) => Promise<unknown>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.clan(id) });
+      void qc.invalidateQueries({ queryKey: qk.notifications });
+      void qc.invalidateQueries({ queryKey: qk.me });
+    },
   });
 }
