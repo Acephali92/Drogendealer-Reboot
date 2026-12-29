@@ -104,8 +104,18 @@ export interface SimOptions {
   fairHint?: boolean;
   /** T-802 Hebel (d): Faktor auf den Bahnpreis bis Schmuggel-Level 3 (Einsteigertarif), z. B. 0,5 */
   trainBeginnerFactor?: number;
+  /** T-802 Hebel (d): Schmuggel-Level, bis zu dem der Einsteigertarif gilt (Standard 3; O2 = 5) */
+  trainBeginnerLevel?: number;
+  /** T-802 Hebel (a'), PO 2026-12-26: nur Ortskenntnis „Bekannt“ in der Startstadt, ohne Erinnerung an andere Städte */
+  fairStartKnown?: boolean;
   /** T-802 (b): Aktionszeitpunkte (Kauf, Verkauf, Abfahrt) der beobachteten Spieler protokollieren */
   activityLog?: boolean;
+  /**
+   * Bot-Wiederanlauf (T-802-Diagnose 365 Tage): ohne profitable Option (1) Prognosefaktor je Leerlauf-Entscheidung
+   * um 2 % der Lücke Richtung 1 (sonst lernt der Bot nie wieder, weil er nur beim Handeln lernt) und
+   * (2) Fahrzeug verkaufen, wenn das Geld unter 5 % seines Wiederverkaufswerts liegt (Ladung leer).
+   */
+  botRestart?: boolean;
   /** T-802: beobachtete Spieler starten als Veteranen (Ortskenntnis „Einheimisch“ überall, Erinnerung an alle Märkte) */
   fairVeteranTracked?: boolean;
 }
@@ -359,6 +369,7 @@ export class World {
     if (tracked && this.o.activityLog) pl.actions = [];
     if (this.fair) {
       pl.fair = this.fair.newPlayer();
+      if (this.o.fairStartKnown) this.fair.startKnowledge(pl.fair, startCity, [], Math.floor(this.t / this.tpd), this.t, () => []);
       if (this.o.fairStartKnowledge) this.fair.startKnowledge(pl.fair, startCity, this.nearest(startCity, 3), Math.floor(this.t / this.tpd), this.t, (c) => [...this.byCity.get(c)!.keys()].map((g) => `${c}/${g}`));
       if (this.o.fairHint) this.fair.hint(pl.fair, startCity, this.cities, this.p.player.backpack_capacity, (a, b) => trainCost(this.p, distance(this.p, a, b)));
       if (tracked && this.o.fairVeteranTracked) this.fair.makeVeteran(pl.fair, this.cities, Math.floor(this.t / this.tpd), this.t, [...this.markets.keys()]);
@@ -1068,7 +1079,7 @@ export class World {
   trainFare(pl: Player, d: number): number {
     const c = trainCost(this.p, d);
     const f = this.o.trainBeginnerFactor;
-    return f === undefined || this.levelSchmuggel(pl) >= 3 ? c : Math.ceil(c * f);
+    return f === undefined || this.levelSchmuggel(pl) >= (this.o.trainBeginnerLevel ?? 3) ? c : Math.ceil(c * f);
   }
 
   /** Die n nächsten Erdstädte nach Distanz. */

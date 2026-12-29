@@ -58,4 +58,26 @@ describe('Marktwissen (T-802)', () => {
     const q = plain.addPlayer('y', 'A', false, 'berlin');
     expect(w.travelCost(pl, 'berlin', 'hamburg').cost).toBe(Math.ceil(plain.travelCost(q, 'berlin', 'hamburg').cost * 0.5));
   });
+  it.skipIf(!paramsAvailable())('Bot-Wiederanlauf: LKW ohne Kapital wird verkauft, Prognosefaktor erholt sich im Leerlauf', async () => {
+    const { decide } = await import('../src/bots/decide.js');
+    const mk = (botRestart: boolean) => {
+      const w = new World(loadParams().data, loadProposals().data, { ...base, seed: 'restart', days: 2, fairInfo: true, botRestart });
+      const pl = w.addPlayer('x', 'E', false, 'berlin');
+      w.players.length = 0;
+      pl.vehicles.push('lkw'); pl.active = 'lkw'; pl.cash = 30_000; pl.bank = 0;
+      decide(w, pl);
+      return pl;
+    };
+    expect(mk(false).active).toBe('lkw');
+    const r = mk(true);
+    expect(r.active).toBeNull();
+    expect(r.cash).toBeGreaterThan(30_000);
+    // Leerlauf mit viel Geld, aber Prognosefaktor so tief, dass nichts lohnt
+    const w = new World(loadParams().data, loadProposals().data, { ...base, seed: 'restart', days: 2, fairInfo: true, botRestart: true });
+    const pl = w.addPlayer('y', 'E', false, 'berlin');
+    w.players.length = 0;
+    pl.forecastBias = 0.01;
+    decide(w, pl);
+    expect(pl.forecastBias).toBeCloseTo(0.01 + 0.99 * 0.02, 6);
+  });
 });

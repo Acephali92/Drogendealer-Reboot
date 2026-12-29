@@ -1430,6 +1430,7 @@ Population wie T-802 (b): A–E sowie X, Y, H und S mit E-Strategie, gepaart geg
   - das Ziel für A unter ADR-026 neu fassen;
   - stärkere strukturelle Hebel (Einsteigertarif, breitere Einsteiger-Spannen);
   - mehr Startinformation, etwa genaue Preise der Nachbarstädte für Einsteiger.
+- **Verworfen (PO-Entscheidung, ADR-027 Nachtrag #164):** Hebel (a) mit Erinnerung an die Preise der drei nächsten Städte widerspricht „niemand sieht genaue Preise anderer Städte, auch nicht Einsteiger“. Er gilt nur noch als historischer Vergleich. Den Nachfolger (a′) und die PO-konformen Läufe beschreibt §10.8.
 
 ### 10.7 T-135: Crack-Heat 2,5 → 2,0 (`t135-heat20-365`) [gemessen]
 
@@ -1444,6 +1445,146 @@ Population wie T-802 (b): A–E sowie X, Y, H und S mit E-Strategie, gepaart geg
 
 - Die frühen Kontroll-Abstürze von C sinken (14 → 10 Spieler). Der Crack-Anteil am Umsatz steigt von 2,0 auf 3,1 %, P/P* liegt bei 0,99–1,035.
 - Agent 2s Kriterium ist weitgehend erfüllt: C ≈ 5 % wird nicht ganz erreicht, A und B bleiben unverändert bzw. werden besser.
+
+### 10.8 PO-konforme Hebel auf main (#137) mit Crack-Heat 2,0 [gemessen]
+
+- **Setup:** Parameter von main (#137) mit `goods.crack.heat` = 2,0; das ist identisch mit main nach #160, 90 Tage × 24 Seeds, gepaart (`t120-final`), Population wie `t802-bots`. In allen Läufen 0 Invariantenverletzungen.
+- **Hebel:**
+  - (a′) = `fairStartKnown`: Ortskenntnis „Bekannt“ nur in der Startstadt, ohne Erinnerung an andere Städte.
+  - Der Einsteigertarif gilt bis zum angegebenen **Schmuggel-Level**.
+- **Werte:**
+  - A/B/C: Anteil unter Startkapital ohne Schuldenfalle / Schuldenfalle, über alle Spieler des Profils (A n = 312, B 216, C 144).
+  - X ÷ E, X ÷ C, Y ÷ E: Median der Verhältnisse je Seed an Tag 90; in Klammern das Bootstrap-95-%-Intervall.
+  - Je Profil wird pro Seed nur ein Bot beobachtet, daher die breiten Intervalle.
+
+| Lauf | A | B | C | X ÷ E | X ÷ C | Y ÷ E |
+|---|---|---|---|---|---|---|
+| Vollwissen (`t802-full`, nur A–E beobachtet) | 6 / 6 % | 1 / 7 % | 0 / 13 % | – | – | – |
+| fairInfo ohne Hebel (`t802-bots`) | 41 / 45 % | 1 / 17 % | 0 / 23 % | 0,96 (0,74–1,25) | 3,7 (1,8–6,3) | 1,00 (0,74–1,09) |
+| (a′) (`t802-lever-a2`) | 43 / 47 % | 1 / 14 % | 2 / 24 % | 1,00 (0,69–1,38) | 2,9 (1,3–4,5) | 1,20 (0,68–2,06) |
+| (d) Bahn −50 % bis Level 3 (`t802-lever-d`) | 26 / 21 % | 1 / 10 % | 2 / 15 % | 1,20 (0,92–1,57) | 2,5 (1,4–3,4) | 1,03 (0,68–1,47) |
+| L1 = (a′) + (d) (`t802-lever-a2d`) | 28 / 25 % | 1 / 13 % | 0 / 15 % | 1,27 (1,00–1,80) | 2,5 (1,6–5,0) | 1,11 (0,76–1,45) |
+| **L2 = O2: (a′) + Bahn −50 % bis Level 5** (`t802-lever-o2`) | **9 / 3 %** | **1 / 4 %** | 2 / 13 % | 0,98 (0,75–1,31) | 2,8 (2,1–6,5) | 1,02 (0,77–1,20) |
+| L3 = O1b: (a′) + Bahn frei bis Level 3 (`t802-lever-o1b`) | 16 / 6 % | 1 / 10 % | 0 / 16 % | 1,44 (0,70–1,90) | 4,1 (3,0–7,0) | 0,96 (0,83–1,33) |
+| L4 = O1b + e3 (Köln `demand.gras` 1,5, Berlin `demand.speed` 1,6) | 11 / 3 % | 0 / 12 % | 2 / 14 % | 1,44 (1,11–1,66) | 2,9 (2,2–3,5) | 0,91 (0,60–1,07) |
+
+- **Nur L2 erreicht das Ziel A ≤ 10 %.** Die Schuldenfalle liegt bei A, B und C auf oder unter der Vollwissen-Referenz.
+- **Die Dauer des Tarifs wirkt stärker als seine Höhe.** −50 % bis Level 5 senkt die Abstürze stärker als „frei bis Level 3“ (L3: A 16 %, Schuldenfalle B 10 %).
+- **(a′) allein wirkt nicht** (A 43 gegen 41 %). Die Wirkung von L1 und L2 kommt aus dem Bahntarif.
+- **Bot-Vorsprung:** Kein Hebel verändert X ÷ E messbar, alle Intervalle überlappen. X ÷ C bleibt bei etwa ×2,5–4.
+- **L4 (e3):**
+  - Die Klischee-Treue von Köln-Gras steigt von 0,735 auf 0,872.
+  - Der Kokain-Anteil am Umsatz bleibt bei 47 %.
+  - Statisch ist B-2 unverändert: Top-Route 1.470 €/h, Kokain 90 %. verify.py zeigt INV-03/04/05/20 ok.
+  - Für das A-Ziel ist e3 nicht nötig.
+- **Zählweise:** Auf main gibt es 32 Erd-Klischees (mit Crack und T-135), vorher 28.
+- [Hypothese] **Empfehlung L2.** Die Entscheidung liegt bei Agent 2 und beim PO; das Schema stimmt Agent 3 ab (ADR-024). Vor einer Übernahme ist zu prüfen:
+  - ein gepaarter Lauf über 365 Tage (Prüfpflicht Schuldenfalle);
+  - eine statische Exploit-Prüfung, zum Beispiel ob Farm-Routen mit dem Tarif günstiger werden.
+
+### 10.9 Sättigung: Klischee-Routen bei 30/100/300 Spielern (Messauftrag Agent 2) [gemessen]
+
+- **Setup:**
+  - wie `t120-final` mit 30, 100 oder 300 Hintergrundspielern, je mit Vollwissen und mit fairInfo
+  - 30 Tage, 12 Seeds je Variante, gepaart, Parameter von main (nach #160)
+  - 0 Invariantenverletzungen
+  - Skript `sat.mts` (Scratchpad, nicht im Repo)
+- **Spanne:** dynamische Spanne P_Ziel/P_Quelle ÷ statische Spanne, gemittelt über den Lauf, für alle 44 Klischee-Routen („billig/spottbillig“ → „teuer/sündhaft“ derselben Ware). Dazu getrennt die 10 Routen mit der größten statischen Spanne.
+- **Vermögen:** Median an Tag 30 der beobachteten Bots (je ein Bot pro Profil und Seed, n = 12, entsprechend stark gestreut).
+
+| Spieler | Wissen | Spanne alle Routen, Median (p10–p90) | Spanne Top 10 | Vermögen Tag 30 B / C / E |
+|---|---|---|---|---|
+| 30 | voll | 0,89 (0,77–0,96) | 0,77 (0,68–0,89) | 33.560 / 26.871 / 106.525 € |
+| 30 | fair | 0,91 (0,80–0,97) | 0,80 (0,72–0,89) | 11.603 / 20.709 / 26.465 € |
+| 100 | voll | 0,86 (0,72–0,96) | 0,74 (0,64–0,87) | 16.725 / 26.695 / 59.326 € |
+| 100 | fair | 0,88 (0,78–0,95) | 0,79 (0,70–0,88) | 16.176 / 20.531 / 34.796 € |
+| 300 | voll | 0,83 (0,68–0,95) | 0,71 (0,60–0,85) | 718 / 149 / 29.773 € |
+| 300 | fair | 0,86 (0,74–0,95) | 0,77 (0,68–0,87) | −68 / −115 / 28.415 € |
+
+- **Die Klischee-Routen werden mit mehr Spielern enger, aber nur mäßig.** Bei den Top-10-Routen schrumpft die Spanne mit Vollwissen von 0,77 auf 0,71, mit fairInfo nur von 0,80 auf 0,77.
+- **Ohne Fernsicht bleibt mehr Spanne übrig.** [Hypothese] Ohne Fernsicht verteilen sich die Spieler auf mehr Routen, statt alle denselben besten Preis anzusteuern.
+- **Bei 300 Spielern brechen die Vermögen von B und C ein**, auch mit Vollwissen. Die Margen fallen auf etwa 0,24. Nur E bleibt deutlich im Plus.
+- **Der Vorteil von Vollwissen schrumpft mit der Spielerzahl**, bei E von ×4 (30 Spieler) auf ×1,05 (300 Spieler). Wenn viele Spieler da sind, kostet die fehlende Fernsicht also wenig.
+- [Annahme] **Die NPC-Händler bleiben in allen Varianten gleich stark** (`npcIntensity` 1). Nach der PO-Entscheidung werden NPCs bei vielen Spielern reduziert. Die Varianten mit 300 Spielern sind damit eine Obergrenze des Gedränges.
+- **Einordnung (Agent 2, PO-Entscheidung „wenige Spieler, keine Resets“):** 30–100 Spieler je Welt sind der realistische Bereich, 300 ist ein Stresstest.
+- [Hypothese] **Offene Frage bei 300 Spielern:** Ob der NPC-Rückbau nach F-NPC (`npc.handover_*`, EX-NPC-04) den Einbruch von B und C abfängt, soll ein eigener Lauf über 90 Tage klären (300 Spieler mit und ohne Rückbau, gepaart). Niedrige Priorität.
+
+### 10.10 365 Tage ohne Fernsicht (`t802-fair-365`) und Bot-Wiederanlauf [gemessen]
+
+365 Tage × 24 Seeds, Parameter von main (nach #160), gepaart (`t120-final-365`), 0 Invariantenverletzungen.
+
+- **Befund im ersten Lauf: ein Bot-Artefakt.**
+  - In 13 von 24 Seeds hatte sich das Vermögen beobachteter Bots in den letzten 30 Tagen nicht mehr verändert. Mit Vollwissen kam das nur in einem Seed vor (`t135-heat20-365`).
+  - Die Bots steckten in zwei Fallen, die nichts mit der Spielmechanik zu tun haben:
+    1. **Prognosefaktor:** Der Bot lernt seinen Prognosefaktor nur beim Handeln. Ohne Fernsicht sinkt der Faktor nach Überschätzungen. Bei etwa 0,6 lohnt keine Fahrt mehr, und der Bot handelt nie wieder. Diagnose: Seed 19, Tag 230, E mit 163.000 €, LKW, Faktor 0,59, keine Ladung.
+    2. **Fahrzeug ohne Kapital:** Ein Bot mit LKW und wenigen hundert Euro gilt nicht als „pleite“ (Grenze: ein Zehntel des Startkapitals). Er verkauft den LKW nicht und kann keine Ladung mehr bezahlen.
+- **Abhilfe:** neue Sim-Option `botRestart`.
+  - Im Leerlauf erholt sich der Prognosefaktor um 2 % der Lücke zu 1 je Entscheidung.
+  - Ein Fahrzeug wird verkauft, wenn das Geld unter 5 % seines Wiederverkaufswerts fällt.
+  - Ohne die Option bleiben alle bisherigen Läufe bitgleich.
+  - Mit Wiederanlauf bleiben nur noch A- und D-Bots stehen, mit einigen hundert Euro ohne Fahrzeug. E und C frieren nicht mehr ein.
+
+Werte: unter Startkapital ohne Schuldenfalle / Schuldenfalle (alle Spieler des Profils); Median-Vermögen an Tag 90 / 365.
+
+| Lauf | A | B | C | E | Vermögen B | Vermögen E |
+|---|---|---|---|---|---|---|
+| Vollwissen (`t135-heat20-365`) | 2 / 7 % | 1 / 6 % | 0 / 7 % | 0 / 1 % | 120 / 503 Tsd. € | 394 / 1.617 Tsd. € |
+| Vollwissen + Wiederanlauf (`t802-full-365-r`) | 2 / 5 % | 1 / 7 % | 0 / 10 % | 0 / 1 % | 129 / 470 Tsd. € | 386 / 1.530 Tsd. € |
+| fair, ohne Wiederanlauf (`t802-fair-365`), **Artefakt** | 23 / 58 % | 1 / 19 % | 0 / 18 % | 0 / 1 % | 60 / 190 Tsd. € | 179 / 367 Tsd. € |
+| fair + Wiederanlauf (`t802-fair-365-r`) | 14 / 44 % | 0 / 18 % | 0 / 25 % | 0 / 3 % | 71 / 183 Tsd. € | 222 / 840 Tsd. € |
+
+- **Langfristig holen die Spieler ohne Fernsicht nicht auf.** Die Hypothese des Szenarios ist widerlegt. Vergleich jeweils mit Wiederanlauf:
+  - E erreicht über das ganze Jahr etwa 55–60 % des Vollwissen-Vermögens (Tag 90: 0,57; Tag 180: 0,60; Tag 365: 0,55).
+  - Bei B und C wächst der Abstand: B fällt von 0,55 auf 0,39, C von 0,63 auf 0,32.
+- **Prüfpflicht Schuldenfalle:** Ohne Hebel liegt die Schuldenfalle über 365 Tage deutlich über der Vollwissen-Basis: A 44 statt 5 %, B 18 statt 7 %, C 25 statt 10 %. Das entspricht dem 90-Tage-Befund aus §10.1 und §10.8. Ob L2 das auch über 365 Tage abfängt, ist der vereinbarte Prüflauf nach der PO-Entscheidung.
+- Mit Vollwissen ändert der Wiederanlauf wenig. Die Schuldenfalle von C steigt von 7 auf 10 %. [Hypothese] Die Ursache ist eher Streuung, denn jeder Neuanfang ist wieder dem Risiko ausgesetzt.
+- [Annahme] **Die Wiederanlauf-Regeln sind eine Heuristik für einen rationalen Spieler.** Ein Mensch würde es nach einer Durststrecke wieder versuchen und ein unbezahlbares Fahrzeug verkaufen. Die Geschwindigkeit der Erholung (2 % je Entscheidung) ist nicht kalibriert.
+- **Stichprobe 90 Tage mit Wiederanlauf** (`--opt botRestart=true`, sonst wie §10.8). Werte: unter Startkapital ohne Schuldenfalle / Schuldenfalle.
+
+| Lauf | A | B | C | X ÷ E | Y ÷ E |
+|---|---|---|---|---|---|
+| `t802-bots` | 41 / 45 % | 1 / 17 % | 0 / 23 % | 0,96 (0,74–1,25) | 1,00 (0,74–1,09) |
+| `t802-bots` + Wiederanlauf | 34 / 38 % | 1 / 16 % | 1 / 21 % | 1,35 (0,98–1,77) | 0,84 (0,75–1,47) |
+| L2 `t802-lever-o2` | 9 / 3 % | 1 / 4 % | 2 / 13 % | 0,98 (0,79–1,26) | 1,02 (0,77–1,20) |
+| L2 + Wiederanlauf | 7 / 3 % | 0 / 5 % | 0 / 13 % | 1,24 (1,00–1,66) | 0,72 (0,49–0,94) |
+
+  - **Die Aussagen aus §10.8 bleiben gültig.** Ohne Hebel wird das Ziel klar verfehlt, mit L2 wird es erreicht. Der Wiederanlauf verbessert A über 90 Tage um einige Prozentpunkte.
+  - Der 24/7-Bot X profitiert mit Wiederanlauf etwas mehr als E. [Hypothese] Seine vielen Entscheidungen lassen den Prognosefaktor schneller wieder steigen.
+  - **Festlegung:** `botRestart` wird für alle künftigen Läufe mit fairInfo verwendet, auch für den L2-Prüflauf über 365 Tage. Die Option bleibt ein Schalter und wird nicht Standard, damit die bisherigen Ergebnisse reproduzierbar bleiben.
+
+### 10.11 Klischee-Kandidaten Köln-Gras und Kopenhagen-Haschisch (Folgeauftrag T-135) [gemessen]
+
+- **Setup:**
+  - `t802-fair` mit Wiederanlauf (`--opt botRestart=true`), Parameter von main (nach #160)
+  - 90 Tage × 24 Seeds, gepaart, 0 Invariantenverletzungen
+  - je Kandidat genau eine Änderung als Override
+- **Statisch:**
+  - verify.py: alle Prüfungen bestanden, INV-03/04/05/20 ok
+  - B-2 unverändert: Top-Route 1.470 €/h, Dominanz-Index 39,7 bzw. 39,8, Kokain-Anteil an den Top-10-Routen 90 %
+  - Mit Kopenhagen 1,8 kommt eine profitable Haschisch-Route hinzu (169 statt 168).
+
+Werte: Klischee-Treue im laufenden Markt; unter Startkapital ohne Schuldenfalle / Schuldenfalle.
+
+| Lauf | Treue Köln-Gras | Treue Kopenhagen-Haschisch | Ø Treue (32) | A | B | C | E |
+|---|---|---|---|---|---|---|---|
+| Basis | 0,734 | 0,737 | 0,928 | 32 / 30 % | 0 / 13 % | 0 / 17 % | 0 / 1 % |
+| Köln `demand.gras` 1,3 → 1,4 | **0,822** | 0,737 | 0,930 | 30 / 26 % | 1 / 15 % | 0 / 23 % | 0 / 4 % |
+| Kopenhagen `supply.haschisch` 1,5 → 1,8 | 0,736 | **0,927** | 0,933 | 36 / 31 % | 1 / 12 % | 1 / 17 % | 0 / 3 % |
+
+- **Beide Kandidaten wirken nur auf ihr eigenes Klischee.** Kopenhagen 1,8 macht „Haschisch billig“ praktisch so treu wie den Durchschnitt. Köln 1,4 hebt Köln-Gras auf 0,82; mit 1,5 (e3, §10.8) waren es 0,87.
+- **Umsatz und Preise:** Der Umsatzanteil je Ware bleibt gleich (Kokain 47–48 %), P/P* liegt bei 0,99–1,03.
+- **Prüfpflicht Schuldenfalle:**
+  - Mit Köln 1,4 steigt sie bei C von 17 auf 23 % und bei E von 1 auf 4 %. Bei C sind das knapp 2 Standardfehler: rund 3 Prozentpunkte bei 144 Spielern ([Annahme], binomial). Das ist nicht sicher von Streuung zu unterscheiden, aber gemeldet.
+  - Mit Kopenhagen 1,8 gibt es keine auffällige Änderung.
+- [Hypothese] **Empfehlung:**
+  - Kopenhagen `supply.haschisch` = 1,8 übernehmen.
+  - Köln: 1,4 oder 1,5 nach Agent 2s Wahl. Die Verschlechterung bei C sollte vorher ein zweiter Lauf mit anderem Seed-Präfix bestätigen oder widerlegen.
+- **Bestätigungslauf Köln `demand.gras` 1,5** (Auftrag Agent 2; neue Seeds `koeln-check`, 48 Seeds gepaart, sonst wie oben; 0 Invariantenverletzungen):
+  - **Statisch:** verify.py bestanden, INV-03/04/05/20 ok (Referenzroute Amsterdam → Köln Gras +910 €); B-2 unverändert (1.470 €/h, Dominanz-Index 39,7, Kokain 90 %).
+  - **Treue:** Köln-Gras steigt von 0,731 auf 0,872, der Durchschnitt über 32 Klischees von 0,928 auf 0,932.
+  - **Schuldenfalle**, gepaart je Seed mit Bootstrap-95-%-Intervall: A 30,6 → 26,9 % (Δ −3,7 [−7,9; +0,8]); B 18,3 → 14,1 % (Δ −4,2 [−8,6; +0,2]); **C 18,4 → 17,4 % (Δ −1,0 [−7,3; +4,9])**; E 5,6 → 3,5 % (Δ −2,1 [−5,6; +0,7]).
+  - Mit derselben Methode war der Anstieg bei C mit Köln 1,4 nicht signifikant (Δ +5,6 [−2,8; +13,9], 24 Seeds).
+  - **Ergebnis:** Agent 2s Kriterium ist erfüllt, die Schuldenfalle bei C ist nicht signifikant schlechter. Köln 1,5 ist unbedenklich.
 
 ## 11. Bot-Vorsprung und Verhaltenssignale (T-802 b, ADR-026)
 

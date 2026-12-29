@@ -254,6 +254,14 @@ export const EXPERIMENTS: Record<string, Experiment> = {
     scenario: { ...sc('t802-fair-365', 'T-802: wie t120-final-365 mit fairInfo (gepaart)', 365, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true }), seedPrefix: 't120-final-365' },
     hypothesis: 'Langfristig holen die Bots über Erinnerung und Ortskenntnis auf; der Abstand zum Vollwissen schrumpft.',
   },
+  't802-fair-365-r': {
+    scenario: { ...sc('t802-fair-365-r', 'T-802: wie t802-fair-365, mit Bot-Wiederanlauf (gepaart)', 365, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, botRestart: true }), seedPrefix: 't120-final-365' },
+    hypothesis: 'Ohne die Leerlauf-Fallen der Bots (Prognosefaktor, Fahrzeug ohne Kapital) schrumpft der Abstand zum Vollwissen über 365 Tage.',
+  },
+  't802-full-365-r': {
+    scenario: { ...sc('t802-full-365-r', 'T-802: wie t120-final-365 (Vollwissen), mit Bot-Wiederanlauf (gepaart)', 365, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, botRestart: true }), seedPrefix: 't120-final-365' },
+    hypothesis: 'Vergleichsbasis zu t802-fair-365-r; der Wiederanlauf ändert das Vollwissen kaum.',
+  },
   't802-fair-t50': {
     scenario: { ...sc('t802-fair-t50', 'T-802: wie t802-fair, knowledge.min_daily_turnover 100 € → 50 € (gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairMinTurnover: 5_000 }), seedPrefix: 't120-final' },
     hypothesis: 'Die Schwelle trifft normale Handelstage kaum; halbiert ändert sie Ortskenntnis und Vermögen nur wenig.',
@@ -304,6 +312,26 @@ export const EXPERIMENTS: Record<string, Experiment> = {
     scenario: { ...sc('t135-heat20-365', 'T-135: wie t120-final-365, goods.crack.heat 2,5 → 2,0 (gepaart)', 365, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1 }), seedPrefix: 't120-final-365' },
     overrides: { 'goods.crack.heat': 2.0 },
     hypothesis: 'Weniger Heat für Crack senkt die frühen Kontroll-Abstürze von C (Schuldenfalle 9,7 % → ≈ 5 %), A und B bleiben unverändert.',
+  },
+
+
+  // PO-Entscheidung 2026-12-26: niemand sieht genaue aktuelle Preise anderer Städte, auch nicht Einsteiger.
+  // (a′) = nur „Bekannt“ in der Startstadt, ohne Erinnerung an Nachbarstädte.
+  't802-lever-a2': {
+    scenario: { ...sc('t802-lever-a2', 'T-802 Hebel (a′): wie t802-bots, nur Ortskenntnis „Bekannt“ in der Startstadt', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairStartKnown: true }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    hypothesis: 'Ortskenntnis in der Startstadt allein (feinere Tendenz) ändert wenig.',
+  },
+  't802-lever-a2d': {
+    scenario: { ...sc('t802-lever-a2d', 'T-802 Hebel (a′)+(d): wie t802-bots, „Bekannt“ in der Startstadt und Bahn −50 % bis Schmuggel-Level 3', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairStartKnown: true, trainBeginnerFactor: 0.5 }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    hypothesis: 'Wirkt etwa wie (d) allein.',
+  },
+  't802-lever-o1b': {
+    scenario: { ...sc('t802-lever-o1b', 'T-802 O1b: wie t802-bots, (a′) + Bahn kostenlos bis Schmuggel-Level 3', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairStartKnown: true, trainBeginnerFactor: 0 }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    hypothesis: 'Ohne Bahnkosten trägt auch eine schmale Spanne; A stürzt deutlich seltener ab.',
+  },
+  't802-lever-o2': {
+    scenario: { ...sc('t802-lever-o2', 'T-802 O2: wie t802-bots, (a′) + Bahn −50 % bis Schmuggel-Level 5', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairStartKnown: true, trainBeginnerFactor: 0.5, trainBeginnerLevel: 5 }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    hypothesis: 'Ein längerer Einsteigertarif senkt die A-Abstürze stärker als (d) bis Level 3.',
   },
   // ---------------------------------------------------------------- T-802 (b): Bot-Vorsprung und Verhaltenssignale
   't802-bots': {

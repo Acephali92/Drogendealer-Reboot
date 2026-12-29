@@ -229,6 +229,16 @@ export function decide(w: World, pl: Player): void {
       w.sellVehicle(pl);
       return;
     }
+    if (w.o.botRestart && pl.profile.id !== 'D') {
+      // Wiederanlauf: Fahrzeug, das sich mangels Kapital nicht mehr füllen lässt, verkaufen
+      const resale = pl.active ? Math.floor(w.p.vehicles[pl.active]!.price * (w.p.travel.vehicle_resale_rate ?? 0.6)) : 0;
+      if (pl.active && pl.lots.size === 0 && w.liquid(pl) < 0.05 * resale) {
+        w.sellVehicle(pl);
+        return;
+      }
+      // Prognosefaktor erholt sich im Leerlauf (Spieler versucht es wieder)
+      pl.forecastBias += (1 - pl.forecastBias) * 0.02;
+    }
     // Nichts Profitables: bleiben (Wartezeit). Sackgassen-Zähler (Tage) für Metriken.
     if (broke) pl.stuckDays += 1 / (pl.profile.sessionsPerDay * pl.profile.sessionTicks);
     return;
