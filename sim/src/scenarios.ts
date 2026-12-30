@@ -333,6 +333,23 @@ export const EXPERIMENTS: Record<string, Experiment> = {
     scenario: { ...sc('t802-lever-o2', 'T-802 O2: wie t802-bots, (a′) + Bahn −50 % bis Schmuggel-Level 5', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, fairStartKnown: true, trainBeginnerFactor: 0.5, trainBeginnerLevel: 5 }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
     hypothesis: 'Ein längerer Einsteigertarif senkt die A-Abstürze stärker als (d) bis Level 3.',
   },
+  // T-802, PO 2026-12-30: Schwarzfahren für Einsteiger (F-TRV-07 Entwurf), Population wie t802-bots, mit Bot-Wiederanlauf
+  't802-fare-f1': {
+    scenario: { ...sc('t802-fare-f1', 'T-802 F-TRV-07 F1: wie t802-bots mit Wiederanlauf, Schwarzfahren bis Schmuggel-Level 5 (q = 0,05, D = 18 Ticks)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, botRestart: true, fareDodgeQ: 0.05, fareDodgeDelay: 18 }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    hypothesis: 'Schwarzfahren nimmt Einsteigern die Bahnkosten wie L2; das Risiko (Verspätung) bremst nur wenig.',
+  },
+  't802-fare-f2': {
+    scenario: { ...sc('t802-fare-f2', 'T-802 F-TRV-07 F2: wie t802-bots mit Wiederanlauf, Schwarzfahren bis Schmuggel-Level 5 (q = 0,1, D = 18 Ticks)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, botRestart: true, fareDodgeQ: 0.1, fareDodgeDelay: 18 }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    hypothesis: 'Schwarzfahren nimmt Einsteigern die Bahnkosten wie L2; das Risiko (Verspätung) bremst nur wenig.',
+  },
+  't802-fare-f3': {
+    scenario: { ...sc('t802-fare-f3', 'T-802 F-TRV-07 F3: wie t802-bots mit Wiederanlauf, Schwarzfahren bis Schmuggel-Level 5 (q = 0,05, D = 36 Ticks)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, botRestart: true, fareDodgeQ: 0.05, fareDodgeDelay: 36 }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    hypothesis: 'Schwarzfahren nimmt Einsteigern die Bahnkosten wie L2; das Risiko (Verspätung) bremst nur wenig.',
+  },
+  't802-fare-f4': {
+    scenario: { ...sc('t802-fare-f4', 'T-802 F-TRV-07 F4: wie t802-bots mit Wiederanlauf, Schwarzfahren bis Schmuggel-Level 5 (q = 0,1, D = 36 Ticks)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, botRestart: true, fareDodgeQ: 0.1, fareDodgeDelay: 36 }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
+    hypothesis: 'Schwarzfahren nimmt Einsteigern die Bahnkosten wie L2; das Risiko (Verspätung) bremst nur wenig.',
+  },
   // ---------------------------------------------------------------- T-802 (b): Bot-Vorsprung und Verhaltenssignale
   't802-bots': {
     scenario: { ...sc('t802-bots', 'T-802 (b): wie t802-fair, zusätzlich beobachtet Bot X (24/7), Bot Y (≈ 18 h), Dauerspieler H und Schichtarbeiter S, alle mit E-Strategie (gepaart)', 90, 24, 30, { ...BASE_OPTIONS, adr023: true, laundering: true, loanShark: true, npc: true, npcIntensity: 1, fairInfo: true, activityLog: true }), tracked: ['A', 'B', 'C', 'D', 'E', 'X', 'Y', 'H', 'S'], seedPrefix: 't120-final' },
