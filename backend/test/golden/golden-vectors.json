@@ -518,6 +518,28 @@
       "T": 58,
       "fuel": 16400,
       "profit_no_bust": 1600069
+    },
+    "EX-TRV-05": {
+      "T": 10,
+      "allowed_L4": true,
+      "allowed_L5": false,
+      "allowed_car": false,
+      "caught": {
+        "arrival": 28,
+        "caught_segment": 2,
+        "t": 0,
+        "t_caught": 10
+      },
+      "d": 190,
+      "free": {
+        "arrival": 11,
+        "caught_segment": null,
+        "t": 1,
+        "t_caught": null
+      },
+      "n": 2,
+      "p_trip": 0.0975,
+      "ticket_saved": 2850
     }
   },
   "formulas": {
@@ -63491,6 +63513,14 @@
       "travel.control_base": [
         0.0,
         0.1
+      ],
+      "travel.fare_dodge_catch": [
+        0.0,
+        0.5
+      ],
+      "travel.fare_dodge_delay_ticks": [
+        0,
+        144
       ]
     },
     "businesses": {
@@ -64771,6 +64801,9 @@
       "control_decision_timeout_ticks": 3,
       "control_segment_max": 0.5,
       "debt_repayment_rate": 0.5,
+      "fare_dodge_catch": 0.05,
+      "fare_dodge_delay_ticks": 18,
+      "fare_dodge_max_level": 5,
       "heat_on_bust": 30.0,
       "segment_km": 100,
       "train_price_per_km": 15,
@@ -65489,7 +65522,7 @@
     }
   ],
   "sources": {
-    "parameters.toml": "ed60f9bfddc0a2e99062921424447afa90c1020ad18cacf156e3ee439b891d6a",
-    "verify.py": "c600e34a6a435257b3458e0488972cb49d1f04c8067e64f9bd726ccffb3a4444"
+    "parameters.toml": "8ec76e2225aea0cca6138b78023b7dcaeedd8eb7c48235f3b0bb6748f6b7204e",
+    "verify.py": "ee76b5121eb20535e0d690379bed06f7e8ca59a9d4f07541b4d9197f28fb3293"
   }
 }
