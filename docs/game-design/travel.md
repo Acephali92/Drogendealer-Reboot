@@ -95,7 +95,8 @@ p_{erwischt} = 1 - (1 - q)^n, \qquad t_{Ankunft} = t_{Abfahrt} + T + \begin{case
 
 - **Folge:** Mit falschen Personalien gibt es **keine Strafe, kein Heat, keine Beschlagnahme**. Man wird „in der
   Pampa ausgesetzt“, und die Fahrt dauert $D$ = `travel.fare_dodge_delay_ticks` = 18 Ticks (3 h) länger. Alle
-  späteren Ereignisse der Fahrt verschieben sich um $D$, auch eine Polizeikontrolle (F-TRV-04) mit $t_K \ge t_S$.
+  späteren Ereignisse der Fahrt verschieben sich um $D$, auch eine Polizeikontrolle (F-TRV-04) in einem **späteren**
+  Segment. Fällt die Polizeikontrolle ins selbe Segment, findet sie zuerst statt und verschiebt sich nicht.
 - Die Polizeikontrolle bleibt davon unabhängig, mit eigenem Kontrollplan und eigenen Folgen (F-TRV-06).
 - XP für Schmuggel (F-PRF-02) wird wie bei einer normalen Fahrt vergeben.
 - $q$ und $D$ sind vorläufig, bis Agent 5 sie gemessen hat (Ziel: A ≤ 10 %, Schuldenfalle B ≤ 10 %).
