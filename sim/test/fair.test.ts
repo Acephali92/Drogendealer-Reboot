@@ -80,4 +80,37 @@ describe('Marktwissen (T-802)', () => {
     decide(w, pl);
     expect(pl.forecastBias).toBeCloseTo(0.01 + 0.99 * 0.02, 6);
   });
+  it.skipIf(!paramsAvailable())('F-TRV-07 Schwarzfahren: kein Ticket, Erwischen verschiebt nur die Ankunft', () => {
+    const P = loadParams().data;
+    const mk = (o: Record<string, number>) => {
+      const w = new World(P, loadProposals().data, { ...base, seed: 'fare', days: 2, ...o });
+      const pl = w.addPlayer('x', 'B', false, 'berlin');
+      w.players.length = 0;
+      return { w, pl };
+    };
+    const ref = mk({});
+    const cash0 = ref.pl.cash + ref.pl.bank;
+    expect(ref.w.depart(ref.pl, 'hamburg', null)).toBe(true);
+    const T = ref.pl.trip!.arriveTick - ref.pl.trip!.departTick;
+    expect(ref.pl.cash + ref.pl.bank).toBeLessThan(cash0);
+    // q = 0: schwarz, nie erwischt, keine Kosten
+    const a = mk({ fareDodgeQ: 0, fareDodgeDelay: 18 });
+    const c0 = a.pl.cash + a.pl.bank;
+    expect(a.w.travelCost(a.pl, 'berlin', 'hamburg').cost).toBe(0);
+    expect(a.w.depart(a.pl, 'hamburg', null)).toBe(true);
+    expect(a.pl.cash + a.pl.bank).toBe(c0);
+    expect(a.pl.trip!.arriveTick - a.pl.trip!.departTick).toBe(T);
+    expect(a.w.fareCaught).toBe(0);
+    // q = 1: im ersten Segment erwischt, Ankunft + D, sonst nichts
+    const b = mk({ fareDodgeQ: 1, fareDodgeDelay: 18 });
+    const c1 = b.pl.cash + b.pl.bank;
+    expect(b.w.depart(b.pl, 'hamburg', null)).toBe(true);
+    expect(b.pl.trip!.fareCaughtSegment).toBe(1);
+    expect(b.pl.trip!.arriveTick - b.pl.trip!.departTick).toBe(T + 18);
+    expect(b.pl.cash + b.pl.bank).toBe(c1);
+    expect(b.w.fareCaught).toBe(1);
+    // ab Schmuggel-Level fareDodgeLevel: voller Preis (Level 0 ≥ 0)
+    const c = mk({ fareDodgeQ: 1, fareDodgeDelay: 18, fareDodgeLevel: 0 });
+    expect(c.w.travelCost(c.pl, 'berlin', 'hamburg').cost).toBeGreaterThan(0);
+  });
 });

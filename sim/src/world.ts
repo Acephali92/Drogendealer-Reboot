@@ -111,6 +111,14 @@ export interface SimOptions {
   /** T-802 (b): Aktionszeitpunkte (Kauf, Verkauf, Abfahrt) der beobachteten Spieler protokollieren */
   activityLog?: boolean;
   /**
+   * F-TRV-07 (Entwurf, PO 2026-12-30): Schwarzfahren für Einsteiger. Bahn ohne Ticket bis Schmuggel-Level
+   * < fareDodgeLevel (Standard 5); je Segment Wurf U(seed, t, "fare/<reise>", j) < q, höchstens ein Erwischen;
+   * erwischt: Ankunft und spätere Kontrolle + fareDodgeDelay Ticks. Bots fahren immer schwarz, solange erlaubt.
+   */
+  fareDodgeQ?: number;
+  fareDodgeDelay?: number;
+  fareDodgeLevel?: number;
+  /**
    * Bot-Wiederanlauf (T-802-Diagnose 365 Tage): ohne profitable Option (1) Prognosefaktor je Leerlauf-Entscheidung
    * um 2 % der Lücke Richtung 1 (sonst lernt der Bot nie wieder, weil er nur beim Handeln lernt) und
    * (2) Fahrzeug verkaufen, wenn das Geld unter 5 % seines Wiederverkaufswerts liegt (Ladung leer).
@@ -176,6 +184,8 @@ export interface Trip {
   departTick: number;
   arriveTick: number;
   controlTick: number | null;
+  /** F-TRV-07: Segment, in dem der Schwarzfahrer erwischt wurde (null = nicht erwischt bzw. Ticket) */
+  fareCaughtSegment?: number | null;
   vehicle: string | null;
   km: number;
   hv: number;
@@ -397,6 +407,9 @@ export class World {
   private calDemand: ReadonlyMap<string, number> = new Map<string, number>();
   private calPolice: ReadonlyMap<string, number> = new Map<string, number>();
   /** Aktive Kalender-Events je Spieltag (für Auswertungen) */
+  /** F-TRV-07: Anzahl Schwarzfahrten und Erwischte (Diagnose) */
+  fareDodges = 0;
+  fareCaught = 0;
   readonly calendarLog: Array<{ day: number; active: readonly string[] }> = [];
 
   private updateCalendar(): void {
@@ -743,14 +756,34 @@ export class World {
     const c = controlProbability(p, pl.city, to, cargo, this.heatOf(pl, pl.city), hide, this.levelSchmuggel(pl), this.policeOf());
     const id = `${pl.id}/${pl.trips}`;
     let controlTick: number | null = null;
+    let controlSeg: number | null = null;
     if (Object.keys(cargo).length > 0) {
       // F-TRV-04 (Domain): Segmente j = 1…n bei Abfahrt würfeln, höchstens eine Kontrolle je Reise
       const hit = firstControlSegment(this.o.seed, this.t, id, c.n, c.pSeg);
       if (hit) controlTick = controlTickAt(this.t, T, hit.segment, c.n);
+      controlSeg = hit?.segment ?? null;
+    }
+    // F-TRV-07: Schwarzfahren (auch ohne Ware gewürfelt; der Schaffner prüft Tickets)
+    let arriveTick = this.t + T;
+    let fareCaughtSegment: number | null = null;
+    if (!vehicle && this.dodging(pl)) {
+      const n = Math.ceil(d / p.travel.segment_km - 1e-9);
+      const q = this.o.fareDodgeQ!;
+      for (let j = 1; j <= n; j++) {
+        if (uniform(this.o.seed, this.t, `fare/${id}`, j) < q) { fareCaughtSegment = j; break; }
+      }
+      if (fareCaughtSegment !== null) {
+        const D = this.o.fareDodgeDelay ?? 0;
+        arriveTick += D;
+        // [Annahme] Kontrolle im selben Segment findet vor dem Erwischen statt; nur spätere Segmente verschieben sich
+        if (controlTick !== null && controlSeg !== null && controlSeg > fareCaughtSegment) controlTick += D;
+        this.fareCaught += 1;
+      }
+      this.fareDodges += 1;
     }
     if (pl.fair) this.fair!.onDepart(pl.fair, pl.city, this.t, [...this.byCity.get(pl.city)!.values()].map((m) => m.key));
     pl.actions?.push(this.t);
-    pl.trip = { id, from: pl.city, to, departTick: this.t, arriveTick: this.t + T, controlTick, vehicle, km: d, hv: c.hv, plan };
+    pl.trip = { id, from: pl.city, to, departTick: this.t, arriveTick, controlTick, fareCaughtSegment, vehicle, km: d, hv: c.hv, plan };
     pl.trips += 1;
     return true;
   }
@@ -1072,11 +1105,23 @@ export class World {
   travelCost(pl: Player, from: string, to: string): { cost: number; ticks: number } {
     const d = distance(this.p, from, to);
     if (pl.active) return { cost: fuelCost(this.p, d, pl.active, from), ticks: travelTicks(this.p, d, this.p.vehicles[pl.active]!.speed) };
-    return { cost: this.trainFare(pl, d), ticks: travelTicks(this.p, d, this.p.travel.train_speed) };
+    const T = travelTicks(this.p, d, this.p.travel.train_speed);
+    if (this.dodging(pl)) {
+      // Bots rechnen mit der erwarteten Verspätung: D · P(mindestens ein Segment erwischt)
+      const n = Math.ceil(d / this.p.travel.segment_km - 1e-9);
+      return { cost: 0, ticks: T + (this.o.fareDodgeDelay ?? 0) * (1 - (1 - this.o.fareDodgeQ!) ** n) };
+    }
+    return { cost: this.trainFare(pl, d), ticks: T };
   }
 
-  /** Bahnpreis; T-802 Hebel (d): Einsteigertarif bis Schmuggel-Level 3. */
+  /** F-TRV-07: fährt der Spieler (Bahn) schwarz? Bots tun es immer, solange sie dürfen. */
+  dodging(pl: Player): boolean {
+    return this.o.fareDodgeQ !== undefined && this.levelSchmuggel(pl) < (this.o.fareDodgeLevel ?? 5);
+  }
+
+  /** Bahnpreis; T-802 Hebel (d): Einsteigertarif bis Schmuggel-Level 3; F-TRV-07: Schwarzfahrer zahlen nichts. */
   trainFare(pl: Player, d: number): number {
+    if (this.dodging(pl)) return 0;
     const c = trainCost(this.p, d);
     const f = this.o.trainBeginnerFactor;
     return f === undefined || this.levelSchmuggel(pl) >= (this.o.trainBeginnerLevel ?? 3) ? c : Math.ceil(c * f);

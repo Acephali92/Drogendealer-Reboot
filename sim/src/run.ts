@@ -130,6 +130,8 @@ export interface SeedResult {
     /** je Spieler: Profil, höchste Ortskenntnis-Stufe, Städte ab Stufe 1 (Bekannt) */
     knowledge: Array<{ profile: string; maxLevel: number; known: number }>;
   };
+  /** F-TRV-07 (nur mit fareDodgeQ): Schwarzfahrten und davon erwischt */
+  fareDodge?: { trips: number; caught: number };
 }
 
 export function runSeed(p: Params, pr: Proposals, sc: Scenario, seed: string): SeedResult {
@@ -279,6 +281,7 @@ export function runSeed(p: Params, pr: Proposals, sc: Scenario, seed: string): S
     stateHash: simpleHash(hashInput),
     plan: Object.fromEntries(w.planLog),
     fair: w.fair ? fairResult(w) : undefined,
+    fareDodge: w.o.fareDodgeQ !== undefined ? { trips: w.fareDodges, caught: w.fareCaught } : undefined,
   };
 }
 
