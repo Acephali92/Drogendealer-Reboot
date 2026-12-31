@@ -102,6 +102,8 @@ p_{erwischt} = 1 - (1 - q)^n, \qquad t_{Ankunft} = t_{Abfahrt} + T + \begin{case
 - Werte nach Simulation (Agent 5, `docs/balancing/SIMULATION_RESULTS.md` §10.12): $q$ = 0,10, $D$ = 36 ist die härteste
   gemessene Variante, die das Ziel erreicht (90 Tage: A 0/0 %, Schuldenfalle B 3 %, C 13 %, gegenüber A 29/41 %,
   B 16 %, C 24 % ohne Hilfe; Bot-Vorsprung unverändert). Auf 400 km wird man in gut einem Drittel der Fahrten erwischt.
+  Über 365 Tage gibt es keine Klippe beim Übergang auf Level 5: Schuldenfalle A 47 → 1 %, B 17 → 4 %, C 20 → 13 %;
+  A erreicht im Median Level 10.
 
 **F-TRV-05 – Ladungsheat**
 
