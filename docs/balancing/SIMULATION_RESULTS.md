@@ -1634,10 +1634,31 @@ Schuldenfalle gepaart gegen die Basis, Δ in Prozentpunkten mit Bootstrap-95-%-I
   - **A übertrifft mit Schwarzfahren sogar das Vollwissen.** Median-Vermögen 9,4–9,8 Tsd. € gegen 409 € in der Basis; mit Vollwissen ohne Schwarzfahren waren es auf main 6 / 6 % (§10.8).
   - **Schwarzfahren ist für A wichtiger als jede Information.** A erreicht im Median erst um Tag 90 Schmuggel-Level 5. Bei F4 liegen am Tag 90 noch 15 von 24 A-Spielern darunter (Basis 10 von 24), weil Verspätungen die XP bremsen. A fährt also fast die ganze Zeit umsonst.
   - **D** (ineffizient) hat bei F2/F4 8–12 % „unter Startkapital ohne Schuldenfalle“ statt 0 %. Die Falle sinkt dafür von 97 auf 82–87 %, es ist also eine Verschiebung, keine Verschlechterung.
-- [Hypothese] **Offene Frage: Gibt es eine Klippe beim Level-5-Übergang?**
-  - Ab Level 5 zahlt A wieder den vollen Bahnpreis. Dann fehlt genau die Marge, an der A in der Basis gescheitert ist (§10.1).
+- **Frage: Gibt es eine Klippe beim Level-5-Übergang?**
+  - [Hypothese] Ab Level 5 zahlt A wieder den vollen Bahnpreis. Dann fehlt genau die Marge, an der A in der Basis gescheitert ist (§10.1).
   - Der 90-Tage-Lauf zeigt das nicht, weil A erst um Tag 90 an diese Schwelle kommt.
-  - Prüfen lässt sich das nur mit einem Lauf über 365 Tage.
+- **Prüflauf über 365 Tage** [gemessen]:
+  - Setup: `t802-fair-365-r` gegen dasselbe Szenario mit `--opt fareDodgeQ=0.1 --opt fareDodgeDelay=36` (F4); main bc94c61; 24 Seeds, gepaart; 0 Invariantenverletzungen.
+  - „Dauerhaft abgestürzt“ heißt: bis zum Laufende nicht mehr über Startkapital. Gezählt wird nach dem Tag des Absturzes, über alle Spieler des Profils.
+
+| Profil | Lauf | dauerhaft abgestürzt Tag 0–90 | Tag 90–180 | Tag 180–365 | unter Startkapital ohne Schuldenfalle / Schuldenfalle | Median-Vermögen |
+|---|---|---|---|---|---|---|
+| A | Basis | 43,9 % | 8,7 % | 2,6 % | 16 / 47 % | 223 € |
+| A | F4 | 0 % | 0 % | 1,0 % | 0 / 1 % | 14.081 € |
+| B | Basis | 17,6 % | 0 % | 0 % | 1 / 17 % | 182.431 € |
+| B | F4 | 4,1 % | 0 % | 0 % | 0 / 4 % | 181.928 € |
+| C | Basis | 18,8 % | 2,1 % | 0 % | 1 / 20 % | 187.906 € |
+| C | F4 | 12,5 % | 0 % | 0 % | 0 / 13 % | 179.975 € |
+| E | Basis | – | – | – | 0 / 4 % | 831.106 € |
+| E | F4 | – | – | – | 0 / 4 % | 751.664 € |
+
+  - **Schuldenfalle gepaart, F4 gegen die Basis:** A −45,5 pp [−51,0; −40,4], B −12,5 [−18,1; −7,4], C −7,6 [−13,2; −1,4], E ±0 [−6,9; +6,9].
+  - **Keine Klippe.** Mit F4 stürzt nach Tag 90 nur 1 % der A-Spieler noch dauerhaft ab, in der Basis sind es 11 %. Von den beobachteten A-Spielern liegt an keinem Stichtag (Tag 60, 90, 120, 180, 270, 364) einer unter dem Startkapital; in der Basis sind es 10–13 von 24.
+  - A erreicht bis Tag 365 im Median Schmuggel-Level 10. Das Polster aus der Zeit des Schwarzfahrens trägt danach den vollen Bahnpreis.
+  - Gegen Vollwissen über 365 Tage (§10.10: A 2 / 5 %) steht A mit F4 sogar etwas besser da.
+  - **Kosten für die Starken:** Das Median-Vermögen von E sinkt um 10 %, von C um 4 %. [Hypothese] Es gibt mehr erfolgreiche Konkurrenz auf denselben Routen.
+  - **Markt:** P/P* 0,99–1,03; der Gini sinkt von 0,72 auf 0,66.
+  - **Ergebnis:** F4 hält auch über 365 Tage. Die Gegenmittel K1 (Bahn −50 % für Level 5–6) und K2 (Schwarzfahren bis unter Level 6) sind nicht nötig.
 
 ## 11. Bot-Vorsprung und Verhaltenssignale (T-802 b, ADR-026)
 
