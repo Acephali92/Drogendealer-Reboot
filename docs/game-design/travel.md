@@ -94,12 +94,14 @@ p_{erwischt} = 1 - (1 - q)^n, \qquad t_{Ankunft} = t_{Abfahrt} + T + \begin{case
 ```
 
 - **Folge:** Mit falschen Personalien gibt es **keine Strafe, kein Heat, keine Beschlagnahme**. Man wird „in der
-  Pampa ausgesetzt“, und die Fahrt dauert $D$ = `travel.fare_dodge_delay_ticks` = 18 Ticks (3 h) länger. Alle
+  Pampa ausgesetzt“, und die Fahrt dauert $D$ = `travel.fare_dodge_delay_ticks` = 36 Ticks (6 h) länger. Alle
   späteren Ereignisse der Fahrt verschieben sich um $D$, auch eine Polizeikontrolle (F-TRV-04) in einem **späteren**
   Segment. Fällt die Polizeikontrolle ins selbe Segment, findet sie zuerst statt und verschiebt sich nicht.
 - Die Polizeikontrolle bleibt davon unabhängig, mit eigenem Kontrollplan und eigenen Folgen (F-TRV-06).
 - XP für Schmuggel (F-PRF-02) wird wie bei einer normalen Fahrt vergeben.
-- $q$ und $D$ sind vorläufig, bis Agent 5 sie gemessen hat (Ziel: A ≤ 10 %, Schuldenfalle B ≤ 10 %).
+- Werte nach Simulation (Agent 5, `docs/balancing/SIMULATION_RESULTS.md` §10.12): $q$ = 0,10, $D$ = 36 ist die härteste
+  gemessene Variante, die das Ziel erreicht (90 Tage: A 0/0 %, Schuldenfalle B 3 %, C 13 %, gegenüber A 29/41 %,
+  B 16 %, C 24 % ohne Hilfe; Bot-Vorsprung unverändert). Auf 400 km wird man in gut einem Drittel der Fahrten erwischt.
 
 **F-TRV-05 – Ladungsheat**
 
@@ -240,11 +242,11 @@ Polizei attraktiv. Wer mit viel Bargeld reist, riskiert es komplett; deshalb loh
 **EX-TRV-05 – Schwarzfahren Leipzig → Berlin**
 
 $d = 190$ km, $n = 2$ Segmente, $T = \lceil 190/120 \cdot 6 \rceil =$ **10 Ticks**. Gespartes Ticket **2 850 ct**.
-$p_{erwischt} = 1 - 0{,}95^2 =$ **0,0975**. Erlaubt bei Schmuggel-Level 4 (**True**), nicht bei Level 5 (**False**)
+$p_{erwischt} = 1 - 0{,}9^2 =$ **0,19**. Erlaubt bei Schmuggel-Level 4 (**True**), nicht bei Level 5 (**False**)
 und nicht mit dem Fahrzeug (**False**).
 
 Mit Seed „EX“ und Reise `trip1`: Abfahrt in Tick **1**, nicht erwischt, Ankunft Tick **11**. Abfahrt in Tick **0**,
-erwischt in Segment **2** (Tick **10**), Ankunft $0 + 10 + 18 =$ Tick **28**.
+erwischt in Segment **2** (Tick **10**), Ankunft $0 + 10 + 36 =$ Tick **46**.
 
 ## 8. Balancing-Ziele & Exploit-Analyse
 

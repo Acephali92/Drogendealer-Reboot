@@ -525,7 +525,7 @@
       "allowed_L5": false,
       "allowed_car": false,
       "caught": {
-        "arrival": 28,
+        "arrival": 46,
         "caught_segment": 2,
         "t": 0,
         "t_caught": 10
@@ -538,7 +538,7 @@
         "t_caught": null
       },
       "n": 2,
-      "p_trip": 0.0975,
+      "p_trip": 0.19,
       "ticket_saved": 2850
     }
   },
@@ -64801,8 +64801,8 @@
       "control_decision_timeout_ticks": 3,
       "control_segment_max": 0.5,
       "debt_repayment_rate": 0.5,
-      "fare_dodge_catch": 0.05,
-      "fare_dodge_delay_ticks": 18,
+      "fare_dodge_catch": 0.1,
+      "fare_dodge_delay_ticks": 36,
       "fare_dodge_max_level": 5,
       "heat_on_bust": 30.0,
       "segment_km": 100,
@@ -65522,7 +65522,7 @@
     }
   ],
   "sources": {
-    "parameters.toml": "8ec76e2225aea0cca6138b78023b7dcaeedd8eb7c48235f3b0bb6748f6b7204e",
-    "verify.py": "ee76b5121eb20535e0d690379bed06f7e8ca59a9d4f07541b4d9197f28fb3293"
+    "parameters.toml": "174470ff87e789e59f0400fa8ed64b169923e9568f24bcf0c72b9ef39190e946",
+    "verify.py": "234a7ec121d0cba07964f06dd6c5a5f413c390f0c93059c8e8dd345155dd4580"
   }
 }
