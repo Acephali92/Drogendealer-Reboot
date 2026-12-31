@@ -203,6 +203,12 @@ const travel = z
     control_decision_timeout_ticks: nonNegInt,
     debt_repayment_rate: unit,
     vehicle_resale_rate: unit,
+    /** F-TRV-07 (PO 2026-12-30): fare dodging by train for beginners below this Schmuggel level. */
+    fare_dodge_max_level: posInt,
+    /** F-TRV-07: probability per segment of being caught without a ticket. */
+    fare_dodge_catch: unit,
+    /** F-TRV-07: delay in ticks when caught ("dropped off in the middle of nowhere"). */
+    fare_dodge_delay_ticks: nonNegInt,
   })
   .strict();
 

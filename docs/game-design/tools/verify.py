@@ -414,6 +414,22 @@ def train_cost(d: float) -> int:
     return ceil_ct(d * TRV["train_price_per_km"])
 
 
+def fare_dodge_allowed(L_schmuggel: int, by_train: bool) -> bool:
+    """F-TRV-07: Schwarzfahren nur mit der Bahn und nur bis Schmuggel-Level < fare_dodge_max_level."""
+    return by_train and L_schmuggel < TRV["fare_dodge_max_level"]
+
+
+def fare_dodge_plan(seed: str, t_dep: int, trip: str, d: float) -> dict:
+    """F-TRV-07: erstes Segment j mit U(seed, t_Abfahrt, fare/<reise>, j) < q (höchstens einmal), Ankunft + Verzug."""
+    n = math.ceil(d / TRV["segment_km"] - EPS)
+    T = travel_ticks(d, TRV["train_speed"])
+    j = next((k for k in range(1, n + 1) if rng_uniform(seed, t_dep, f"fare/{trip}", k) < TRV["fare_dodge_catch"]), None)
+    delay = TRV["fare_dodge_delay_ticks"] if j else 0
+    return {"n": n, "T": T, "caught_segment": j,
+            "t_caught": t_dep + math.ceil(T * j / n - EPS) if j else None,
+            "arrival": t_dep + T + delay, "p_trip": 1 - (1 - TRV["fare_dodge_catch"]) ** n}
+
+
 def cargo_heat(cargo: dict[str, int]) -> tuple[float, float]:
     """F-TRV-05: hv = Σ q · P_base · h / 100 000;  g = 1 + hv / (hv + hv_½)."""
     hv = sum(q * GOODS[g]["base_price"] * GOODS[g]["heat"] for g, q in cargo.items()) / 100_000
@@ -1254,6 +1270,22 @@ def ex_trv_04():
             "profit_no_bust": rev - cost - fuel, "EV": round_half_up(ev)}
 
 
+def ex_trv_05():
+    d = distance("leipzig", "berlin")
+    found = {}
+    for t in range(0, 5_000):                         # erster Abfahrts-Tick mit bzw. ohne Erwischen (Seed „EX“)
+        plan = fare_dodge_plan("EX", t, "trip1", d)
+        key = "caught" if plan["caught_segment"] else "free"
+        if key not in found:
+            found[key] = {"t": t, **{k: plan[k] for k in ("caught_segment", "t_caught", "arrival")}}
+        if len(found) == 2:
+            break
+    p = fare_dodge_plan("EX", 0, "trip1", d)
+    return {"d": d, "n": p["n"], "T": p["T"], "ticket_saved": train_cost(d), "p_trip": r(p["p_trip"]),
+            "allowed_L4": fare_dodge_allowed(4, True), "allowed_L5": fare_dodge_allowed(5, True),
+            "allowed_car": fare_dodge_allowed(0, False), "free": found["free"], "caught": found["caught"]}
+
+
 def ex_prf_01():
     return {"L_2500": level(2500), "L_9999": level(9999), "XP_L10": xp_for_level(10), "XP_L20": xp_for_level(20)}
 
@@ -1570,7 +1602,7 @@ EXAMPLES = {
     "EX-CTY-01": ex_cty_01, "EX-CTY-02": ex_cty_02, "EX-CTY-03": ex_cty_03,
     "EX-CTY-04": ex_cty_04, "EX-CTY-05": ex_cty_05, "EX-CTY-06": ex_cty_06,
     "EX-FAIR-01": ex_fair_01, "EX-FAIR-02": ex_fair_02, "EX-FAIR-03": ex_fair_03, "EX-CTY-07": ex_cty_07,
-    "EX-TRV-01": ex_trv_01, "EX-TRV-02": ex_trv_02, "EX-TRV-03": ex_trv_03, "EX-TRV-04": ex_trv_04,
+    "EX-TRV-01": ex_trv_01, "EX-TRV-02": ex_trv_02, "EX-TRV-03": ex_trv_03, "EX-TRV-04": ex_trv_04, "EX-TRV-05": ex_trv_05,
     "EX-PRF-01": ex_prf_01, "EX-PRF-02": ex_prf_02, "EX-PRF-03": ex_prf_03,
     "EX-CMB-01": ex_cmb_01, "EX-CMB-02": ex_cmb_02, "EX-CMB-03": ex_cmb_03,
     "EX-CLN-01": ex_cln_01, "EX-CLN-02": ex_cln_02, "EX-CLN-03": ex_cln_03, "EX-CLN-04": ex_cln_04,
@@ -1622,6 +1654,10 @@ EXPECTED: dict[str, dict] = {
     'EX-FAIR-03': {'log': [[11, 2], [11, 2], [11, 2], [10, 2], [5, 1], [6, 1]]},
     'EX-CTY-07': {'segments': [['2027-12-29', 6], ['2027-12-30', 12]], 'pi_eff': [0.55, 0.77], 'H_piecewise': 44.4487,
                   'H_read_day': 44.7451, 'H_plain': 43.862, 'ticks_2028_03_26': 138, 'ticks_2028_10_29': 150},
+    'EX-TRV-05': {'d': 190, 'n': 2, 'T': 10, 'ticket_saved': 2850, 'p_trip': 0.19, 'allowed_L4': True,
+                  'allowed_L5': False, 'allowed_car': False,
+                  'free': {'t': 1, 'caught_segment': None, 't_caught': None, 'arrival': 11},
+                  'caught': {'t': 0, 'caught_segment': 2, 't_caught': 10, 'arrival': 46}},
     'EX-TRV-01': {'T_car': 18, 'fuel': 3208, 'T_train': 15, 'train': 4335},
     'EX-TRV-02': {'n': 9, 'police_avg': 0.625, 'hv': 24.0, 'g': 1.324324, 'p_seg': 0.016389, 'p_total': 0.138188},
     'EX-TRV-03': {'cargo_base_value': 1600000, 'bribe_cost': 1300000, 'bribe_chance': 0.3475, 'bribe_possible_500k': False, 'confiscated_cash_500k': 500000, 'bribe_possible_2m': True, 'cash_after_bribe_2m': 700000},

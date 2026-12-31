@@ -77,6 +77,34 @@ C_{Bahn} = \lceil d \cdot k_{Bahn} \rceil
 
 Mit der Bahn steht nur der Rucksack zur Verfügung.
 
+**F-TRV-07 – Schwarzfahren (Einsteiger, PO 2026-12-30)**
+
+Einsteiger dürfen die Bahn **ohne Ticket** nutzen. Das ersetzt einen Einsteiger-Rabatt (ADR-027 Nachtrag,
+Balancing T-802).
+
+- Erlaubt nur mit der Bahn und nur bei $L_{Schmuggel} <$ `travel.fare_dodge_max_level` = 5. Danach gilt das volle
+  Ticket (F-TRV-03). Der Spieler wählt bei jeder Abfahrt: Ticket kaufen oder schwarzfahren.
+- Der Schaffner kontrolliert Tickets, keine Ware. Deshalb wird **immer** gewürfelt, auch ohne Ladung. Bei
+  Abfahrt wird für jedes Segment $j = 1 \dots n$ geprüft, ob
+  $U(\text{seed}, t_{Abfahrt}, \texttt{fare/<reise>}, j) < q$ mit $q$ = `travel.fare_dodge_catch`. Erwischt wird
+  höchstens einmal je Fahrt, im ersten getroffenen Segment, beim Tick $t_S = t_{Abfahrt} + \lceil T \cdot j / n \rceil$:
+
+```math
+p_{erwischt} = 1 - (1 - q)^n, \qquad t_{Ankunft} = t_{Abfahrt} + T + \begin{cases} D & \text{erwischt} \\ 0 & \text{sonst} \end{cases}
+```
+
+- **Folge:** Mit falschen Personalien gibt es **keine Strafe, kein Heat, keine Beschlagnahme**. Man wird „in der
+  Pampa ausgesetzt“, und die Fahrt dauert $D$ = `travel.fare_dodge_delay_ticks` = 36 Ticks (6 h) länger. Alle
+  späteren Ereignisse der Fahrt verschieben sich um $D$, auch eine Polizeikontrolle (F-TRV-04) in einem **späteren**
+  Segment. Fällt die Polizeikontrolle ins selbe Segment, findet sie zuerst statt und verschiebt sich nicht.
+- Die Polizeikontrolle bleibt davon unabhängig, mit eigenem Kontrollplan und eigenen Folgen (F-TRV-06).
+- XP für Schmuggel (F-PRF-02) wird wie bei einer normalen Fahrt vergeben.
+- Werte nach Simulation (Agent 5, `docs/balancing/SIMULATION_RESULTS.md` §10.12): $q$ = 0,10, $D$ = 36 ist die härteste
+  gemessene Variante, die das Ziel erreicht (90 Tage: A 0/0 %, Schuldenfalle B 3 %, C 13 %, gegenüber A 29/41 %,
+  B 16 %, C 24 % ohne Hilfe; Bot-Vorsprung unverändert). Auf 400 km wird man in gut einem Drittel der Fahrten erwischt.
+  Über 365 Tage gibt es keine Klippe beim Übergang auf Level 5: Schuldenfalle A 47 → 1 %, B 17 → 4 %, C 20 → 13 %;
+  A erreicht im Median Level 10.
+
 **F-TRV-05 – Ladungsheat**
 
 ```math
@@ -139,13 +167,16 @@ function depart(player, from, to, vehicle):
     require not traveling, Ladung <= Kapazität (F-TRD-06)
     d = distance(from, to)
     mode = TRAIN | VEHICLE                  # frei wählbar (PO 2026-12-10)
-    pay fuel_cost or train_cost             # F-TRV-02 / F-TRV-03, erst Bargeld, dann Bank
+    if mode == TRAIN and dodge and fare_dodge_allowed(L_schmuggel):    # F-TRV-07
+        delay = D if first segment j with U(seed, t, "fare/<id>", j) < q else 0   # kein Ticket
+    else:
+        pay fuel_cost or train_cost         # F-TRV-02 / F-TRV-03, erst Bargeld, dann Bank
     T = travel_ticks(d, speed)              # F-TRV-01
     p_seg = control_probability(...)        # F-TRV-04
     if cargo not empty:                     # nur mit Ware, nicht bei reinem Bargeld
         j = first segment in 1..n with U(seed, t, "trip/<id>", j) < p_seg   # höchstens eine Kontrolle
         if j: schedule control at t_K = t + ceil(T * j / n)
-    schedule arrival at t + T
+    schedule arrival at t + T + delay      # Ereignisse nach t_S verschieben sich um delay
 on control tick t_K: present choice; timeout after 3 ticks -> "Kooperieren" (F-TRV-06)
 on arrival at max(t + T, tick the control was resolved):
     player.city = to; heat (bei Beschlagnahme) in the destination city
@@ -158,6 +189,8 @@ on arrival at max(t + T, tick the control was resolved):
 - Fahrzeugwechsel nur in einer Stadt, nicht während der Reise. Verkauf eines Fahrzeugs: `travel.vehicle_resale_rate` = 60 % des Kaufpreises.
 - Reagiert der Spieler nicht innerhalb von `travel.control_decision_timeout_ticks` = 3 Ticks auf eine Kontrolle, gilt „Kooperieren“.
 - Abbruch einer Reise ist nicht möglich (verhindert „Kontrolle sehen → abbrechen“).
+- **Schwarzfahren** (F-TRV-07): Maßgeblich ist das Schmuggel-Level bei Abfahrt. Wer unterwegs Level 5 erreicht,
+  fährt die laufende Fahrt noch ohne Ticket zu Ende.
 - Der Kontrollplan wird bei Abfahrt fixiert – nachträgliche Heat-Änderungen wirken nicht.
 - Die **Ankunft wartet auf eine offene Kontrolle**: Ankunft bei $\max(t_{Abfahrt} + T,\ \text{Auflösungstick der Kontrolle})$.
 - Während einer Reise (auch bei offener Kontrolle) sind weder Direktwäsche (F-ML-07/08) noch Kredithai (F-ML-10)
@@ -207,6 +240,15 @@ Polizei attraktiv. Wer mit viel Bargeld reist, riskiert es komplett; deshalb loh
 | Reisezeit $\lceil 820/85 \cdot 6 \rceil$ | **58 Ticks** (9,7 h) |
 | Gewinn ohne Kontrolle | **1 600 069 ct** |
 | Erwartungswert $(1-p)R - C - C_{fuel} - p \cdot B$ bei $B$ = 3 000 € mitgeführtem Bargeld | **1 179 594 ct** |
+
+**EX-TRV-05 – Schwarzfahren Leipzig → Berlin**
+
+$d = 190$ km, $n = 2$ Segmente, $T = \lceil 190/120 \cdot 6 \rceil =$ **10 Ticks**. Gespartes Ticket **2 850 ct**.
+$p_{erwischt} = 1 - 0{,}9^2 =$ **0,19**. Erlaubt bei Schmuggel-Level 4 (**True**), nicht bei Level 5 (**False**)
+und nicht mit dem Fahrzeug (**False**).
+
+Mit Seed „EX“ und Reise `trip1`: Abfahrt in Tick **1**, nicht erwischt, Ankunft Tick **11**. Abfahrt in Tick **0**,
+erwischt in Segment **2** (Tick **10**), Ankunft $0 + 10 + 36 =$ Tick **46**.
 
 ## 8. Balancing-Ziele & Exploit-Analyse
 

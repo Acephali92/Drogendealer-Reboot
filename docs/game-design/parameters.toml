@@ -708,6 +708,9 @@ bribe_success_max = 0.9
 control_decision_timeout_ticks = 3 # danach automatisch "Kooperieren"
 debt_repayment_rate = 0.5         # Anteil künftiger Verkaufserlöse zur Tilgung von Schulden (z. B. aus F-ML-06)
 vehicle_resale_rate = 0.6
+fare_dodge_max_level = 5           # F-TRV-07: Schwarzfahren nur bis Schmuggel-Level < 5 (PO 2026-12-30)
+fare_dodge_catch = 0.10           # Erwischt-Wahrscheinlichkeit je Segment (A5, SIMULATION_RESULTS §10.12: F4)
+fare_dodge_delay_ticks = 36       # „in der Pampa ausgesetzt“: 6 h Zeitverlust (F4)
 
 [vehicles.kleinwagen]
 image = "vehicles/kleinwagen.webp"
@@ -1281,6 +1284,8 @@ ships = "ships/_fallback.svg"
 # Wertebereiche für die Invariantenprüfung: "abschnitt.schluessel" = [min, max]
 # -----------------------------------------------------------------------------
 [bounds]
+"travel.fare_dodge_catch" = [0.0, 0.5]
+"travel.fare_dodge_delay_ticks" = [0, 144]
 "reputation.billig_max_q" = [0.6, 0.95]
 "reputation.teuer_min_q" = [1.1, 1.6]
 "knowledge.max_days" = [10, 60]
