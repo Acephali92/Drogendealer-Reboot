@@ -1586,6 +1586,59 @@ Werte: Klischee-Treue im laufenden Markt; unter Startkapital ohne Schuldenfalle 
   - Mit derselben Methode war der Anstieg bei C mit Köln 1,4 nicht signifikant (Δ +5,6 [−2,8; +13,9], 24 Seeds).
   - **Ergebnis:** Agent 2s Kriterium ist erfüllt, die Schuldenfalle bei C ist nicht signifikant schlechter. Köln 1,5 ist unbedenklich.
 
+### 10.12 F-TRV-07 Schwarzfahren für Einsteiger (PO-Entscheidung statt L2) [gemessen]
+
+- **Regel** (Entwurf Agent 2, #172) [Regel]:
+  - Bis unter Schmuggel-Level 5 darf man Bahn fahren, ohne zu zahlen.
+  - Je angefangenem Segment von 100 km wird man mit Wahrscheinlichkeit q erwischt, höchstens einmal je Fahrt.
+  - Wer erwischt wird, kommt D Ticks später an. Geld und Ware bleiben unberührt.
+  - Eine Polizeikontrolle im selben Segment kommt zuerst. Nur Kontrollen in späteren Segmenten verschieben sich um D.
+- **Sim-Umsetzung:**
+  - Optionen `fareDodgeQ`, `fareDodgeDelay` und `fareDodgeLevel` (Standard 5). Ohne diese Optionen ist alles bitgleich.
+  - Die Bots planen mit Fahrpreis 0 und der erwarteten Verspätung D·(1−(1−q)^n). [Annahme] Bots fahren immer schwarz, solange sie dürfen.
+- **Setup:**
+  - Population `t802-bots`: A–E, X, Y, H, S mit fairInfo und Wiederanlauf (`botRestart`), main bc94c61
+  - 90 Tage × 24 Seeds, gepaart (`t120-final`), 0 Invariantenverletzungen in allen Läufen
+  - Basis `t802-bots` und Referenz L2 (`t802-lever-o2`), beide mit `--opt botRestart=true`
+- **Varianten:** F1 q 0,05 / D 18 Ticks (3 h), F2 0,10 / 18, F3 0,05 / 36, F4 0,10 / 36
+
+Werte: unter Startkapital ohne Schuldenfalle / Schuldenfalle (alle Spieler des Profils).
+
+| Lauf | A | B | C | E | erwischt | X ÷ E | Gini |
+|---|---|---|---|---|---|---|---|
+| Basis | 29 / 41 % | 3 / 16 % | 0 / 24 % | 0 / 3 % | – | 1,46 [1,05; 1,84] | 0,69 |
+| L2 | 6 / 2 % | 0 / 8 % | 0 / 13 % | 0 / 6 % | – | 1,59 [0,93; 2,30] | 0,65 |
+| F1 | **0 / 0 %** | 0 / 3 % | 2 / 7 % | 0 / 3 % | 20,7 % | 1,24 [1,10; 1,98] | 0,60 |
+| F2 | **0 / 0 %** | 1 / 1 % | 1 / 14 % | 0 / 0 % | 36,6 % | 1,53 [1,19; 1,96] | 0,61 |
+| F3 | **0 / 0 %** | 1 / 4 % | 0 / 6 % | 0 / 0 % | 20,6 % | 1,35 [0,93; 1,67] | 0,61 |
+| F4 | **0 / 0 %** | 0 / 3 % | 0 / 13 % | 0 / 3 % | 35,9 % | 1,18 [0,96; 1,92] | 0,60 |
+
+Schuldenfalle gepaart gegen die Basis, Δ in Prozentpunkten mit Bootstrap-95-%-Intervall über die Seeds:
+
+| Lauf | A | B | C | E |
+|---|---|---|---|---|
+| L2 | −38,5 [−43,9; −33,0] | −7,9 [−13,9; −1,9] | −11,1 [−18,1; −4,2] | +2,8 [−2,8; +8,3] |
+| F1 | −40,7 [−46,5; −35,6] | −13,0 [−17,6; −7,9] | −16,7 [−22,2; −11,1] | ±0,0 [−4,2; +4,2] |
+| F2 | −40,7 [−46,5; −35,6] | −14,4 [−19,0; −10,2] | −9,7 [−19,4; ±0,0] | −2,8 [−6,9; ±0,0] |
+| F3 | −40,7 [−46,5; −35,6] | −12,0 [−16,7; −7,4] | −18,1 [−25,0; −11,1] | −2,8 [−6,9; ±0,0] |
+| F4 | −40,7 [−46,5; −35,6] | −12,5 [−16,7; −8,3] | −10,4 [−18,1; −2,8] | ±0,0 [−5,6; +5,6] |
+
+- **Alle vier Varianten erreichen das Ziel** von Agent 2 (A ≤ 10 %, Schuldenfalle B ≤ 10 %). Sie sind dabei mindestens so gut wie L2. Bei B sind sie besser als L2, und zwar bei allen vier Varianten.
+- **Härteste Variante, die das Ziel erreicht: F4** (q 0,10, D 36 Ticks).
+- **Die Erwischt-Quote stimmt mit der statischen Vorprüfung überein:** 21 % bzw. 36 % der Schwarzfahrten. Statisch erwartet waren 19 % bzw. 34 % bei 400 km.
+- **Eine Verspätung von 6 h statt 3 h kostet Einsteiger kaum etwas.** A und B liegen bei F3/F4 so gut wie bei F1/F2. Bei C ist die Schuldenfalle mit q 0,10 etwas höher (13–14 % statt 6–7 %), aber auch dann deutlich unter der Basis.
+- **Bot-Vorsprung:** X ÷ E ändert sich in keiner Variante signifikant, die Intervalle überlappen mit der Basis.
+- **Ungleichheit:** Der Gini sinkt von 0,69 auf 0,60, weil die Verlierer der Basis wegfallen.
+- **Markt:** P/P* liegt bei 0,99–1,03 wie in der Basis, die Klischee-Treue bleibt bei 0,935 (32 Klischees). Das Handelsvolumen steigt um 4–8 %.
+- **Auffälligkeiten:**
+  - **A übertrifft mit Schwarzfahren sogar das Vollwissen.** Median-Vermögen 9,4–9,8 Tsd. € gegen 409 € in der Basis; mit Vollwissen ohne Schwarzfahren waren es auf main 6 / 6 % (§10.8).
+  - **Schwarzfahren ist für A wichtiger als jede Information.** A erreicht im Median erst um Tag 90 Schmuggel-Level 5. Bei F4 liegen am Tag 90 noch 15 von 24 A-Spielern darunter (Basis 10 von 24), weil Verspätungen die XP bremsen. A fährt also fast die ganze Zeit umsonst.
+  - **D** (ineffizient) hat bei F2/F4 8–12 % „unter Startkapital ohne Schuldenfalle“ statt 0 %. Die Falle sinkt dafür von 97 auf 82–87 %, es ist also eine Verschiebung, keine Verschlechterung.
+- [Hypothese] **Offene Frage: Gibt es eine Klippe beim Level-5-Übergang?**
+  - Ab Level 5 zahlt A wieder den vollen Bahnpreis. Dann fehlt genau die Marge, an der A in der Basis gescheitert ist (§10.1).
+  - Der 90-Tage-Lauf zeigt das nicht, weil A erst um Tag 90 an diese Schwelle kommt.
+  - Prüfen lässt sich das nur mit einem Lauf über 365 Tage.
+
 ## 11. Bot-Vorsprung und Verhaltenssignale (T-802 b, ADR-026)
 
 > `t802-bots`: 90 Tage × 24 Seeds, fairInfo, Parameter vor #137. Beobachtet werden A–E sowie mit E-Strategie (Fehlerquote 0, Rundkurs, Amortisation):
