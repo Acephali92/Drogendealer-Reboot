@@ -40,14 +40,14 @@ So lädst du sie hoch: siehe [`README.md`](README.md), Abschnitt „Bilder hochl
 | ☐ | `mp.webp` | Maschinenpistole |
 | ☐ | `sturmgewehr.webp` | Sturmgewehr |
 
-## Fahrzeuge – sucht Agent 4 (Ordner `vehicles/`)
+## Fahrzeuge – sucht Agent 4 (Ordner `vehicles/`), erledigt mit #176 (Fluent Emoji, MIT)
 
 | ☐ | Datei | Fahrzeug |
 |---|-------|----------|
-| ☐ | `kleinwagen.webp` | Kleinwagen |
-| ☐ | `transporter.webp` | Transporter |
-| ☐ | `sportwagen.webp` | Sportwagen |
-| ☐ | `lkw.webp` | LKW |
+| ☑ | `kleinwagen.webp` | Kleinwagen |
+| ☑ | `transporter.webp` | Transporter |
+| ☑ | `sportwagen.webp` | Sportwagen |
+| ☑ | `lkw.webp` | LKW |
 
 ## Noch offen, wer sie liefert
 
@@ -58,8 +58,8 @@ So lädst du sie hoch: siehe [`README.md`](README.md), Abschnitt „Bilder hochl
 | ☐ | `armor/` | `plattenweste.webp` | Plattenweste |
 | ☐ | `crew/` | `schlaeger.webp` | Schläger |
 | ☐ | `crew/` | `profi.webp` | Profi |
-| ☐ | `ships/` | `shuttle.webp` | Shuttle (Raumschiff) |
-| ☐ | `ships/` | `frachter.webp` | Frachter (Raumschiff) |
-| ☐ | `ships/` | `kreuzer.webp` | Kreuzer (Raumschiff) |
+| ☑ | `ships/` | `shuttle.webp` | Shuttle (Raumschiff) |
+| ☑ | `ships/` | `frachter.webp` | Frachter (Raumschiff) |
+| ☑ | `ships/` | `kreuzer.webp` | Kreuzer (Raumschiff) |
 
 Die Zuordnung Objekt → Datei steht in `docs/game-design/parameters.toml` (Feld `image`). Diese Liste ist nur eine Übersicht; kommt ein neues Objekt dazu, gilt `parameters.toml`.
